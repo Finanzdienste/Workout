@@ -209,6 +209,21 @@ Zwischen zwei Sätzen soll die App so wenig Aufmerksamkeit wie möglich kosten:
   das erste Pausensignal.
 * **Ein Griff pro Satz.** Die Satz-Knöpfe liegen außerhalb des aufklappbaren
   Bereichs und sind 48 px hoch – Abhaken ohne Zielen, ohne vorher aufzuklappen.
+* **Die Satz-Knöpfe auf der ersten Seite – auch mit dem Rand des Handys
+  (v275).** *„Die Sätze zum abhaken sollen direkt zu sehen sein wenn man nach
+  ganz oben scrollt"*: Bei Tobi standen sie in der Fokusansicht zur Hälfte
+  unter der Leiste. Die Ansicht ist bis zu den Knöpfen eine Bildschirmseite,
+  die Figur nimmt, was übrig bleibt – gerechnet war die Seite aber als
+  Bildschirmhöhe minus 130 px (Kopfzeile, Leiste, Rand). Als App auf dem
+  Startbildschirm zeichnet die Seite unter die Statusleiste; Kopfzeile und
+  Leiste werden um diesen Rand (`safe-area-inset-top`, unten
+  `safe-area-inset-bottom`) höher, die Seite rechnete ihn nicht mit und war
+  genau um ihn zu hoch – bei Tobi (412 × 835, oben 40 px) um 40 px. Jetzt zieht
+  `.fo` in `css/styles.css` beide Ränder ab, in der Pause ebenso. Im Test sieht
+  man den Fehler nur mit dem Rand: `tests/test-pause-knoepfe.mjs` stellt ihn
+  über CDP nach (`Emulation.setSafeAreaInsetsOverride`), frisch und wie bei
+  Tobi (Supersätze, Aufwärmen, Haltung und Plattfuß), vor dem ersten Satz und
+  in der Pause – gegen v274 5 von 15 Prüfungen rot.
 * **Fortschrittsleiste.** Über der Fokus-Ansicht ein Kasten je Übung, darunter
   ein Feld je Satz: was steht, wo man gerade ist, was noch kommt. Die Breite
   folgt der Satzzahl, ein Tipp auf einen Kasten springt dorthin.

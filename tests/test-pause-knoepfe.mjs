@@ -10,6 +10,20 @@
  *
  * Geprüft wird, was ein Finger trifft: elementFromPoint auf die Mitte jedes
  * Knopfs, ohne zu scrollen.
+ *
+ * Und seit v275 mit dem Rand, den das Handy selbst belegt (safe-area): Als App
+ * auf dem Startbildschirm zeichnet die Seite unter die Statusleiste, und
+ * Kopfzeile und Leiste werden um diesen Rand höher. Die Fokusansicht rechnete
+ * ihn nicht mit – bei Tobi (412 × 835, oben 40 px) standen die Satzknöpfe
+ * zur Hälfte unter der Leiste:
+ *
+ *     „Die Sätze zum abhaken sollen direkt zu sehen sein wenn man nach ganz
+ *      oben scrollt"
+ *
+ * Nachgestellt über CDP (Emulation.setSafeAreaInsetsOverride), schon vor dem
+ * ersten Satz und in der Pause; einmal frisch, einmal wie bei Tobi
+ * (Supersätze, Aufwärmen, Haltung und Plattfuß, also mehr Zeilen über den
+ * Knöpfen).
  */
 import { chromium } from 'playwright';
 import { URL } from './umgebung.mjs';
@@ -48,6 +62,64 @@ for (const [w, h] of [[360, 740], [390, 844], [414, 896]]) {
   check(r.scrollY === 0 && r.treffer.length > 0 && r.treffer.every(Boolean),
     `${w}×${h}: jeder Satz-Knopf ist ohne Scrollen antippbar (${r.treffer.map((x) => (x ? '✓' : '✗')).join(' ')})`);
   await page.close();
+}
+
+// --- Mit dem Rand des Handys (v275) ------------------------------------
+const TOBI = {
+  greeted: true, name: 'T', focus: 'cut', mode: 'db', supersatz: true, aufwaermen: true,
+  injuries: ['haltung', 'plattfuss'],
+};
+const lage = (p) => p.evaluate(() => {
+  const leiste = document.getElementById('tabbar').getBoundingClientRect();
+  const bar = document.getElementById('restBar');
+  const pauseOben = bar && !bar.hidden ? bar.getBoundingClientRect().top : Infinity;
+  const knoepfe = [...document.querySelectorAll('.focus-sets button')];
+  return {
+    scrollY: window.scrollY,
+    pause: !!bar && !bar.hidden,
+    unten: Math.round(Math.max(...knoepfe.map((bt) => bt.getBoundingClientRect().bottom))),
+    leiste: Math.round(Math.min(leiste.top, pauseOben)),
+    treffer: knoepfe.map((bt) => {
+      const q = bt.getBoundingClientRect();
+      const e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+      return e === bt || bt.contains(e);
+    }),
+  };
+});
+for (const [w, h, oben, unten, zustand, wer] of [
+  [412, 835, 40, 0, TOBI, 'wie bei Tobi'], [412, 835, 40, 24, TOBI, 'wie bei Tobi, unten 24'],
+  [360, 740, 24, 0, { greeted: true, name: 'T' }, 'frisch'], [390, 844, 40, 0, { greeted: true, name: 'T' }, 'frisch'],
+]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errs.push(e.message));
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+    insets: { top: oben, topMax: oben, bottom: unten, bottomMax: unten, left: 0, leftMax: 0, right: 0, rightMax: 0 },
+  });
+  await page.addInitScript((s) => {
+    if (sessionStorage.getItem('gesaet')) return;
+    sessionStorage.setItem('gesaet', '1');
+    localStorage.setItem('workout.state.v1', JSON.stringify(s));
+  }, zustand);
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.locator('[data-act="start-session"]').first().click();
+  await page.waitForTimeout(600);
+  const vorher = await lage(page);
+  const name = `${w}×${h}, oben ${oben}${unten ? `, unten ${unten}` : ''} px (${wer})`;
+  check(vorher.scrollY === 0 && vorher.treffer.length > 0 && vorher.unten <= vorher.leiste && vorher.treffer.every(Boolean),
+    `${name}: vor dem ersten Satz stehen alle Satz-Knöpfe über der Leiste (unten ${vorher.unten}, Leiste ${vorher.leiste})`);
+  // Im Supersatz kommt nach dem ersten Satz gleich der Partner, ohne Pause –
+  // weiter abhaken, bis eine läuft (höchstens dreimal).
+  let pause = await lage(page);
+  for (let k = 0; k < 3 && !pause.pause; k++) {
+    await page.locator('.focus-set[aria-pressed="false"]').first().click();
+    await page.waitForTimeout(600);
+    pause = await lage(page);
+  }
+  check(pause.pause && pause.scrollY === 0 && pause.treffer.length > 0 && pause.treffer.every(Boolean),
+    `${name}: in der Pause ist jeder Satz-Knopf ohne Scrollen antippbar (${pause.treffer.map((x) => (x ? '✓' : '✗')).join(' ')})`);
+  await ctx.close();
 }
 
 check(errs.length === 0, `keine Fehler${errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''}`);

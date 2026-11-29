@@ -618,13 +618,21 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px)); }
 /* Eine Bildschirmseite bis zu den Satzknoepfen: Kopf, Fortschritt, Figur,
    Name, Gewicht, Knoepfe. Die Figur bekommt, was uebrig bleibt - der Rest
    nimmt, was er braucht. Hinweis und Erklaerung stehen darunter und duerfen
-   scrollen. */
+   scrollen.
+   130 px sind Kopfzeile (56), Leiste (58) und der obere Rand der Ansicht
+   (16). Dazu kommen seit v275 die Raender, die das Handy selbst belegt
+   (safe-area): Als App auf dem Startbildschirm zeichnet die Seite unter die
+   Statusleiste, Kopfzeile und Leiste werden um diese Raender hoeher - die
+   Seite hier rechnete sie nicht mit und war genau um sie zu hoch. Bei Tobi
+   (412 x 835, oben 40 px) standen die Satzknoepfe zur Haelfte unter der
+   Leiste: „Die Sätze zum abhaken sollen direkt zu sehen sein wenn man nach
+   ganz oben scrollt". */
 .fo {
   display: flex;
   flex-direction: column;
   gap: 0;
-  min-height: calc(100vh - 130px);
-  min-height: calc(100dvh - 130px);
+  min-height: calc(100vh - 130px - env(safe-area-inset-top, 0px) - var(--safe-b));
+  min-height: calc(100dvh - 130px - env(safe-area-inset-top, 0px) - var(--safe-b));
 }
 .fo .focus-fig {
   flex: 1 1 auto;
@@ -1312,7 +1320,7 @@ body.resting .view { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 100p
    Pixel Breite traf ein Tipp auf die Mitte jedes Satz-Knopfs die Leiste statt
    den Knopf. In der Pause wird die Figur deshalb um die Höhe der Leiste
    kleiner; die Knöpfe stehen dann darüber. */
-body.resting .fo { min-height: calc(100dvh - 130px - var(--rest-h, 70px)); }
+body.resting .fo { min-height: calc(100dvh - 130px - env(safe-area-inset-top, 0px) - var(--safe-b) - var(--rest-h, 70px)); }
 /* Die Figur allein reicht dafür nicht: Ihre Zeichnung bekommt beim Einblenden
    eine feste Höhe und hält damit den Rahmen offen. In der Pause nimmt sie
    deshalb nur, was übrig bleibt, und die Zeichnung passt sich an. */

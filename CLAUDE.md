@@ -183,7 +183,14 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Sendung der App, die Termine zeigen, ob verschoben wurde. Den Stand von To Do
   sieht man dort nicht, nur in der App (v257) oder im Protokoll in Apps Script.
 
-## Stand (25.11.2026)
+## Stand (29.11.2026)
+- Workout v275: In der Fokusansicht stehen die Satz-Knöpfe auch auf dem Handy
+  ganz über der Leiste – `.fo` zieht den Rand der Statusleiste
+  (`safe-area-inset-top`/`-bottom`) ab, den die App auf dem Startbildschirm
+  belegt. Tobi: „Die Sätze zum abhaken sollen direkt zu sehen sein wenn man
+  nach ganz oben scrollt“. Nachgestellt in `tests/test-pause-knoepfe.mjs`
+  über CDP (`Emulation.setSafeAreaInsetsOverride`) – ohne Rand sieht man den
+  Fehler im Test nicht.
 - Workout v274: *Meine Apps* unter `apps/` – je App Ampel, 14 Tage und wer
   (Tobi über das Widget, Uwe, Freizeit-Leute, Konten von Frag mal); Body
   Check misst mit Absicht nichts, Boxenstopp ist blind für Amy und Marielle.
