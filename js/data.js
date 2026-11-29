@@ -113,7 +113,7 @@ export const EXERCISES = [
     "detail": [
       [
         "Untergrund",
-        "Auf Laminat oder Fliesen reichen zwei Handtücher. Auf Teppich rutscht nichts – dort die Fersen auf die Stuhlkante legen und von dort langsam ausstrecken."
+        "Am besten in Socken direkt auf Laminat oder Fliesen, die Matte nur unter Rücken und Schultern – Socken rutschen von selbst, und es gibt nichts zu verlieren. Auf einer glatten Matte rutscht ein Handtuch unter der Ferse weg: dann klein falten, die Ferse mittig drauf und die Fußspitzen hochziehen. Auf Teppich rutscht nichts – dort die Fersen auf die Stuhlkante legen und von dort langsam ausstrecken."
       ],
       [
         "Die Hüfte ist der Punkt",
@@ -141,7 +141,7 @@ export const EXERCISES = [
       "name": "Sliding Leg Curl",
       "reps": "8–15",
       "equip": "Handtuch, glatter Boden",
-      "cue": "Rücken am Boden, Fersen auf je einem Handtuch, glatter Boden. Hüfte oben halten und beide Fersen zugleich langsam wegschieben, dann kontrolliert heranziehen – einmal hin und zurück mit beiden Beinen ist eine Wiederholung. Sackt die Hüfte ab oder kommst du nicht zurück, schiebe weniger weit weg – der halbe Weg mit hoher Hüfte ist mehr wert als der ganze mit durchhängendem Becken. Notfalls mit den Händen am Boden nachhelfen.",
+      "cue": "Rücken am Boden, die Fersen in Socken auf glattem Boden – oder auf je einem Handtuch. Hüfte oben halten und beide Fersen zugleich langsam wegschieben, dann kontrolliert heranziehen – einmal hin und zurück mit beiden Beinen ist eine Wiederholung. Sackt die Hüfte ab oder kommst du nicht zurück, schiebe weniger weit weg – der halbe Weg mit hoher Hüfte ist mehr wert als der ganze mit durchhängendem Becken. Notfalls mit den Händen am Boden nachhelfen.",
       "rest": 120,
       "pattern": "legcurl",
       "shares": {
@@ -163,7 +163,7 @@ export const EXERCISES = [
       "name": "Sliding Leg Curl",
       "reps": "8–15",
       "equip": "Handtuch, glatter Boden",
-      "cue": "Rücken am Boden, Fersen auf je einem Handtuch. Hüfte oben halten und beide Fersen zugleich langsam wegschieben, dann kontrolliert heranziehen – einmal hin und zurück mit beiden Beinen ist eine Wiederholung. Die Hüfte darf nie absacken – das ist der eigentliche Reiz. Langsam ausstrecken, etwa drei Sekunden. Zu schwer? Weniger weit wegschieben; der halbe Weg mit hoher Hüfte ist mehr wert als der ganze mit durchhängendem Becken. Notfalls mit den Händen am Boden nachhelfen. Braucht glatten Boden – auf Teppich rutscht nichts; dort stattdessen die Fersen auf die Stuhlkante, Hüfte oben halten und langsam ausstrecken.",
+      "cue": "Rücken am Boden, die Fersen in Socken auf glattem Boden – oder auf je einem Handtuch. Hüfte oben halten und beide Fersen zugleich langsam wegschieben, dann kontrolliert heranziehen – einmal hin und zurück mit beiden Beinen ist eine Wiederholung. Die Hüfte darf nie absacken – das ist der eigentliche Reiz. Langsam ausstrecken, etwa drei Sekunden. Zu schwer? Weniger weit wegschieben; der halbe Weg mit hoher Hüfte ist mehr wert als der ganze mit durchhängendem Becken. Notfalls mit den Händen am Boden nachhelfen. Braucht glatten Boden – auf Teppich rutscht nichts; dort stattdessen die Fersen auf die Stuhlkante, Hüfte oben halten und langsam ausstrecken.",
       "rest": 120,
       "pattern": "legcurl",
       "shares": {
@@ -976,6 +976,10 @@ export const EXERCISES = [
     "tier": 2,
     "detail": [
       [
+        "Untergrund",
+        "Am besten in Socken direkt auf Laminat oder Fliesen, die Matte nur unter Rücken und Schultern – die Socke rutscht von selbst, und es gibt nichts zu verlieren. Auf einer glatten Matte rutscht ein Handtuch unter der Ferse weg: dann klein falten, die Ferse mittig drauf und die Fußspitze hochziehen."
+      ],
+      [
         "Aufteilen, wenn es zu schwer ist",
         "Mit einem Bein hinausschieben, mit beiden zurückziehen. So bekommst du die schwere Phase einbeinig und schaffst trotzdem alle Wiederholungen."
       ],
@@ -997,7 +1001,7 @@ export const EXERCISES = [
       "name": "Einbeiniger Sliding Leg Curl",
       "reps": "6–12 je Bein",
       "equip": "Handtuch, glatter Boden",
-      "cue": "Rücken am Boden, eine Ferse auf einem Handtuch, glatter Boden, das andere Bein angewinkelt in der Luft. Hüfte oben halten und die Ferse langsam wegschieben, dann kontrolliert heranziehen. Die Hüfte darf dabei nicht absacken und nicht zur Seite kippen.",
+      "cue": "Rücken am Boden, eine Ferse in Socke auf glattem Boden – oder auf einem Handtuch –, das andere Bein angewinkelt in der Luft. Hüfte oben halten und die Ferse langsam wegschieben, dann kontrolliert heranziehen. Die Hüfte darf dabei nicht absacken und nicht zur Seite kippen.",
       "rest": 120,
       "pattern": "legcurl1",
       "shares": {
@@ -1019,7 +1023,7 @@ export const EXERCISES = [
       "name": "Einbeiniger Sliding Leg Curl",
       "reps": "6–12 je Bein",
       "equip": "Handtuch, glatter Boden",
-      "cue": "Rücken am Boden, eine Ferse auf einem Handtuch, das andere Bein angewinkelt in der Luft. Hüfte oben halten und die Ferse langsam wegschieben, dann kontrolliert heranziehen – ohne dass die Hüfte absackt oder zur Seite kippt. Ist das Herausschieben zu schwer: hinaus einbeinig, zurück mit beiden Beinen. Braucht glatten Boden – auf Teppich rutscht nichts; dort stattdessen die Fersen auf die Stuhlkante, Hüfte oben halten und langsam ausstrecken.",
+      "cue": "Rücken am Boden, eine Ferse in Socke auf glattem Boden – oder auf einem Handtuch –, das andere Bein angewinkelt in der Luft. Hüfte oben halten und die Ferse langsam wegschieben, dann kontrolliert heranziehen – ohne dass die Hüfte absackt oder zur Seite kippt. Ist das Herausschieben zu schwer: hinaus einbeinig, zurück mit beiden Beinen. Braucht glatten Boden – auf Teppich rutscht nichts; dort stattdessen die Fersen auf die Stuhlkante, Hüfte oben halten und langsam ausstrecken.",
       "rest": 120,
       "pattern": "legcurl1",
       "shares": {

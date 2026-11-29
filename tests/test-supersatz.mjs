@@ -1294,5 +1294,51 @@ for (const mode of ['db', 'bw']) {
 // Mit Hanteln ist das Tobis Fall im Cut: Schulterdrücken mit Kurzhanteln, Seitheben mit dem Band.
 check(schulterGeprueft === 2, `im Cut gibt es mit und ohne Hanteln ein Paar aus zwei Schulterübungen (${schulterGeprueft} von 2)`);
 
+// --- 15. Im Paar sagt die Rüstzeile, wo die fehlenden Scheiben stecken (v276) ---
+// „Die Hanteln sind bisschen komisch oder? Wieso nicht 10 kg plus 2 je Seite?"
+// Cut, Einheit 19: Goblet Squat 20 kg im Wechsel mit Langhantelrudern 24 kg,
+// im Vorrat nur zwei 10er. Beide Aufbauten bleiben stehen; die 10er stecken
+// an der Kurzhantel, die Stange bekommt 5 + 2,5 + 2,5 + 2 je Seite – für sich
+// allein wären es 10 + 2. Die Zeile sagt jetzt, warum. Mit vier 10ern hat
+// jede ihre eigene Belegung, und dann steht auch kein Grund da.
+{
+  const GS = 'goblet-squat';
+  const RU = 'einarmiges-kh-rudern';   // heißt „Langhantelrudern", der Schlüssel blieb
+  const stand = (scheiben) => ({
+    greeted: true, name: 'T', focus: 'cut', shift: 0, log: {}, supersatz: true, mode: 'db',
+    weights: { [GS]: 20, [RU]: 24 },
+    scheiben: { stange: { kh: null, sz: null, lh: null }, scheiben },
+  });
+  const blick = async (p, nm) => {
+    await zeige(p, nm);
+    return { hin: (await leisteAuf(p)).hin, ruest: await ruestZeile(p) };
+  };
+  const zeilen = async (scheiben) => {
+    const p = await neueSeite();
+    await mitStand(p, stand(scheiben));
+    const nm = await p.evaluate(async (ids) => {
+      const { EX_BY_ID } = await import('./js/uebung.js');
+      return ids.map((id) => EX_BY_ID.get(id).db.name);
+    }, [GS, RU]);
+    await starte(p, 19);
+    const gs = await blick(p, nm[0]);
+    const ru = await blick(p, nm[1]);
+    await p.context().close();
+    return { nm, gs, ru };
+  };
+  const zwei = await zeilen([[1.25, 4], [2, 2], [2.5, 4], [5, 2], [10, 2]]);
+  console.log('     zwei 10er – Goblet Squat:', zwei.gs.ruest, '· Rudern:', zwei.ru.ruest);
+  check(zwei.gs.hin.includes(`Im Wechsel mit ${zwei.nm[1]}`),
+    `Cut Einheit 19: ${zwei.nm[0]} im Wechsel mit ${zwei.nm[1]} (${zwei.gs.hin})`);
+  check(/Kurzhantel auf 20 kg eine Hantel \(je Seite 1× 10 kg\)$/.test(zwei.gs.ruest),
+    `beim Goblet Squat die 10er, ohne Grund dahinter (${zwei.gs.ruest})`);
+  check(/Stange auf 24 kg .*\(je Seite 1× 5 \+ 2× 2,5 \+ 1× 2 kg\) – die 10er stecken an der Kurzhantel \(Goblet Squat\)$/.test(zwei.ru.ruest),
+    `beim Rudern der Grund: „… – die 10er stecken an der Kurzhantel (Goblet Squat)" (${zwei.ru.ruest})`);
+  const vier = await zeilen([[1.25, 4], [2, 2], [2.5, 4], [5, 2], [10, 4]]);
+  console.log('     vier 10er – Rudern:', vier.ru.ruest);
+  check(/\(je Seite 1× 10 \+ 1× 2 kg\)$/.test(vier.ru.ruest) && !/stecken/.test(vier.ru.ruest + vier.gs.ruest),
+    `mit vier 10ern 10 + 2 je Seite, und kein Grund (${vier.ru.ruest})`);
+}
+
 console.log(`\n${fails ? fails + ' FEHLER' : 'alle Prüfungen bestanden'}`);
 await browser.close();

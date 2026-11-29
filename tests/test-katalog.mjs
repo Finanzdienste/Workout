@@ -208,6 +208,28 @@ const unklar = handtuch.filter((s) => !/beide \S+ zugleich/.test(s.cue)).map((s)
 check(handtuch.some((s) => s.k === 'sliding-leg-curl.db') && unklar.length === 0,
   `ein Handtuch je Ferse, aber beide zugleich – so steht es im Hinweis${unklar.length ? ': fehlt bei ' + unklar.join(', ') : ''}`);
 
+// --- Sliding Leg Curl: in Socken statt auf dem Handtuch (v276) -------------
+//
+// „Beim sliding leg curl verlier ich immer das Handtuch. Weil ich so viel
+// Druck auf den Fersen hab und die matte auf der ich das mach recht rutschig
+// ist" – mitten im Training. Der Hinweis sagt jetzt beides: Socken direkt auf
+// glattem Boden, die Matte nur unter dem Rücken; und wie das Handtuch hält,
+// wenn es doch eins sein muss.
+const slc = await page.evaluate(async () => {
+  const { EXERCISES } = await import('./js/data.js');
+  return ['sliding-leg-curl', 'einbeiniger-sliding-leg-curl'].map((id) => {
+    const e = EXERCISES.find((x) => x.id === id);
+    const untergrund = ((e.detail || []).find(([t]) => t === 'Untergrund') || [])[1] || '';
+    return { id, db: e.db.cue, bw: e.bw.cue, untergrund };
+  });
+});
+slc.forEach((x) => {
+  check(/Socke/.test(x.db) && /Socke/.test(x.bw) && /Handtuch/.test(x.db),
+    `${x.id}: der Hinweis nennt Socken zuerst, das Handtuch als zweiten Weg`);
+  check(/Matte nur unter Rücken und Schultern/.test(x.untergrund) && /klein falten/.test(x.untergrund),
+    `${x.id}: „Untergrund" sagt, wohin die Matte gehört und wie das Handtuch hält`);
+});
+
 // --- Klimmzüge: ruhig hängen statt schwingen (v259) -------------------------
 //
 // „Irgendwie schwing ich bei den chin ups ziemlich hin und her" – mitten im

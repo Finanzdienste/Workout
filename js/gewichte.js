@@ -10,7 +10,7 @@ import { EX_BY_ID, repsBereich } from './uebung.js';
 import { esc, fmtNum } from './text.js';
 import { levelFaktor } from './stufen.js';
 import {
-  belegungAlsText, belegungText, erreichbar, gepflegt, nachbar, normSatz, raste, stangeZaehlt,
+  belegung, belegungAlsText, belegungText, erreichbar, gepflegt, nachbar, normSatz, raste, stangeZaehlt,
 } from './scheiben.js';
 
 /** Der eingetragene Scheibensatz – oder ein leerer, wenn nichts eingetragen ist. */
@@ -444,6 +444,40 @@ function vorherAufgebaut(list, i, ablauf) {
  * lag, weiß die Zeile nicht – sie kennt nur den Aufbau davor, und der ist der
  * des Partners. Also: aufbauen, und die erste in Ruhe lassen.
  */
+/** Wo die Scheiben eines Geräts stecken – „an der Kurzhantel", „an der Stange". */
+const AN_GERAET = {
+  kh1: 'an der Kurzhantel', kh2: 'an den Kurzhanteln', lh: 'an der Stange', sz: 'an der SZ-Stange', ruck: 'im Rucksack',
+};
+
+/**
+ * Im Supersatz: Welche Scheiben fehlen dieser Übung, weil der Partner sie
+ * hält? (v276)
+ *
+ *     „Die Hanteln sind bisschen komisch oder? Wieso nicht 10 kg plus 2 je
+ *      Seite?"
+ *
+ * Cut, Langhantelrudern 24 kg im Wechsel mit dem Goblet Squat 20 kg, zwei
+ * 10er im Vorrat: Beide Aufbauten bleiben stehen (zusammenBelegung() in
+ * js/scheiben.js), die 10er stecken an der Kurzhantel, und die Stange bekam
+ * „je Seite 1× 5 + 2× 2,5 + 1× 2 kg" – richtig, aber ohne Grund, und für
+ * sich allein wäre es 10 + 2 gewesen. Jetzt steht der Grund dahinter: die
+ * Größen, von denen diese Übung allein mehr nähme, als sie im Paar bekommt,
+ * und die der Partner trägt. Sonst nichts.
+ */
+function woSieStecken(id, kg, mit) {
+  const ex = EX_BY_ID.get(id);
+  if (!ex || !mit.belegung || !mit.partner || !mit.partnerBelegung) return '';
+  const allein = belegung(kg, ex.equip, meinSatz());
+  if (!allein) return '';
+  const zahl = (b, w) => (b.find(([x]) => Math.abs(x - w) < 1e-9) || [0, 0])[1];
+  const fehlen = allein.map(([w]) => w)
+    .filter((w) => zahl(allein, w) > zahl(mit.belegung, w) && zahl(mit.partnerBelegung, w) > 0);
+  if (!fehlen.length) return '';
+  const p = setupOf(mit.partner.id, workingWeight(mit.partner.id));
+  const wo = (p && AN_GERAET[p.fam]) || 'beim Partner';
+  return ` – die ${fehlen.map((w) => `${fmtNum(w)}er`).join(' und ')} stecken ${wo} (${mit.partner.name})`;
+}
+
 export function ruestHint(n, mode, list, i, mit = {}) {
   if (mode !== 'db') return '';
   const id = list[i].id;
@@ -455,7 +489,7 @@ export function ruestHint(n, mode, list, i, mit = {}) {
   // dahin: Welche Scheiben, wie viele, auf welche Seite. Das ist die Zeile, die
   // den Umbau kurz macht.
   const lade = ladeText(id, cur.kg, mit.belegung || null);
-  let wie = lade ? ` <span class="ruest-lade">(${esc(lade)})</span>` : '';
+  let wie = lade ? ` <span class="ruest-lade">(${esc(lade)})${esc(woSieStecken(id, cur.kg, mit))}</span>` : '';
   // Lässt sich das Gewicht mit dem Vorrat gar nicht stecken – gesetzt, bevor
   // die Scheiben eingetragen waren, oder frei eingetippt –, blieb die Zeile
   // ohne Scheiben und ohne Grund: „Aufbauen: Kurzhanteln auf 12 kg", und an

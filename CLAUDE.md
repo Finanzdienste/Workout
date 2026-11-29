@@ -184,7 +184,16 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   sieht man dort nicht, nur in der App (v257) oder im Protokoll in Apps Script.
 
 ## Stand (29.11.2026)
-- Workout v275: In der Fokusansicht stehen die Satz-Knöpfe auch auf dem Handy
+- Workout v276: Im Supersatz sagt die Rüstzeile, warum eine Übung anders
+  belegt ist als allein – „… – die 10er stecken an der Kurzhantel (Goblet
+  Squat)" (`woSieStecken()` in `js/gewichte.js`). Tobi: „Wieso nicht 10 kg
+  plus 2 je Seite?" (Goblet Squat ↔ Langhantelrudern, beide Aufbauten bleiben
+  stehen). Sliding Leg Curl: zuerst Socken auf glattem Boden, das Handtuch als
+  zweiter Weg, Absatz „Untergrund" (Tobi verlor auf der Matte das Handtuch).
+  Die Seitenpause bleibt halb (Tobi: „entscheide du wie es Sinn macht";
+  README „Je Bein: zwei Haken, zwei Pausen"). Tests: `test-supersatz.mjs`
+  Abschnitt 15, `test-katalog.mjs`.
+- Davor v275: In der Fokusansicht stehen die Satz-Knöpfe auch auf dem Handy
   ganz über der Leiste – `.fo` zieht den Rand der Statusleiste
   (`safe-area-inset-top`/`-bottom`) ab, den die App auf dem Startbildschirm
   belegt. Tobi: „Die Sätze zum abhaken sollen direkt zu sehen sein wenn man
@@ -349,9 +358,15 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   den Grund (Protokoll, nach drei Stunden Mail und Startseite).
   Apps-Script-Projekt: „Unbenanntes Projekt“, erkennbar am Trigger
   `stuendlich` – im Editor vor *Ausführen* die Funktion wählen und speichern.
-- Offen bei Tobi: ob ihm die halbe Seitenpause reicht (sonst die volle nach
-  jeder Seite); „Neue Version“ für den Code von v258 bereitstellen. Die
-  Kalender-Erinnerung steht auf „keine“.
+- Offen bei Tobi: „Neue Version“ für den Code von v258 bereitstellen – die
+  Klickfolge hat er am 29.11. im Detail bekommen (script.google.com →
+  „Unbenanntes Projekt" → Bereitstellen → Bereitstellungen verwalten → Stift →
+  Version: Neue Version → Bereitstellen). Ohne sie läuft die Web-App (das,
+  was die App anspricht) noch mit älterem Code, der stündliche Abgleich hat
+  seit dem 14.11. den neuen: Hakt To Do wieder, steht der Grund sicher im
+  Protokoll und in der Mail, in der App womöglich nur „seit … nicht mehr
+  angeglichen".
+  Die Kalender-Erinnerung steht auf „keine“.
 
 ## Cloud-Sitzungen (Claude Code im Browser oder in der Claude-App)
 - Chromium für playwright 1.56.1 lädt `npx playwright install chromium` von

@@ -2509,7 +2509,13 @@ function ruestMit(n, mode, it) {
   const beide = partner ? paarBelegung(it, partner, mode) : null;
   const zweiteHantel = !!partner && eigeneGriffe(it, partner, mode)
     && ablauf.indexOf(partner.id) < ablauf.indexOf(it.id) && scheibenReichen(it, partner, mode);
-  return { ablauf, belegung: (beide && beide.get(it.id)) || null, zweiteHantel };
+  // Der Partner und seine Belegung: Nimmt er Scheiben, die diese Übung für
+  // sich bekäme, sagt die Rüstzeile, wo sie stecken (v276, ruestHint()).
+  return {
+    ablauf, belegung: (beide && beide.get(it.id)) || null, zweiteHantel,
+    partner: partner ? { id: partner.id, name: partner.name } : null,
+    partnerBelegung: (beide && partner && beide.get(partner.id)) || null,
+  };
 }
 
 /**

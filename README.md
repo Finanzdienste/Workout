@@ -995,6 +995,14 @@ Seitenpause ist für den Atem, nicht für den Muskel. Wem sie nicht reicht:
 „+30 s". Die Leiste sagt die Seite zuerst („Satz 1 von 3, rechts · …"), weil
 sie hinten abkürzt.
 
+**Nachgefragt am 29.11.: bleibt halb.** Auf die Frage, ob ihm die halbe
+Seitenpause reicht oder nach jeder Seite die volle kommen soll: *„entscheide du
+wie es Sinn macht"*. Sie bleibt halb, aus dem Grund oben: Jedes Bein hat bis zu
+seinem nächsten Satz schon anderthalb Satzpausen und die Arbeit der anderen
+Seite. Die volle Pause nach jeder Seite gäbe dem Muskel nichts mehr und machte
+drei Sätze Split Squat um knapp vier Minuten länger (3 × 75 s). Reicht der
+Atem nicht: „+30 s".
+
 **Ein Satz bleibt ein Satz.** Gezählt wird er erst mit der zweiten Seite – im
 Kopf („0/18 Sätze"), in der Statistik, in der Nacharbeit, im Kalender. Im
 Protokoll steht die erste Seite als `seite: 'l'` oder `'r'` am Satz; mit der
@@ -8862,6 +8870,20 @@ Namen einbeinig oder einarmig ist, hat „je Bein" (oder „je Arm") bei den
 Wiederholungen, und ein Handtuch je Ferse ohne „je Bein" heißt im Hinweis
 „beide … zugleich" – das Zweite gegen v253 rot.
 
+**In Socken statt auf dem Handtuch (v276).** *„Beim sliding leg curl verlier
+ich immer das Handtuch. Weil ich so viel Druck auf den Fersen hab und die
+matte auf der ich das mach recht rutschig ist"* – auf einer glatten Matte
+rutscht das Handtuch unter der Ferse weg statt mit ihr über den Boden. Der
+Hinweis nennt jetzt zuerst Socken auf glattem Boden und das Handtuch als
+zweiten Weg, in beiden Fassungen und auch beim einbeinigen Sliding Leg Curl.
+Unter *Mehr zur Ausführung* steht ein Absatz **Untergrund**: in Socken direkt
+auf Laminat oder Fliesen, die Matte nur unter Rücken und Schultern – Socken
+rutschen von selbst, und es gibt nichts zu verlieren; muss es doch ein
+Handtuch sein, klein falten, die Ferse mittig drauf, die Fußspitzen hoch. Das
+Gerät bleibt „Handtuch, glatter Boden" (ein Handtuch hat jeder, und auf
+Teppich braucht es die Stuhlkante, wie bisher). `tests/test-katalog.mjs`
+prüft beide Übungen, gegen v275 rot.
+
 ### Hochnehmen und ablegen
 
 *„Sag am besten bei jeder Übung auch immer wie man das Gewicht am besten
@@ -9495,6 +9517,25 @@ im Hauptthread, bei jedem Neuzeichnen. Jetzt sind es wenige Millisekunden, mit
 derselben Antwort – `tests/test-supersatz.mjs` prüft das an 3000 zufälligen
 Sätzen gegen die alte Aufzählung. Wird es trotzdem zu viel, heißt die Antwort
 „weiß ich nicht" statt einer eingefrorenen App.
+
+**Die Rüstzeile sagt, wo die fehlenden Scheiben stecken (v276).**
+
+> *„Die Hanteln sind bisschen komisch oder? Wieso nicht 10 kg plus 2 je Seite?"*
+
+Cut, Einheit 19: Goblet Squat 20 kg im Wechsel mit Langhantelrudern 24 kg, im
+Vorrat zwei 10er. Beide Aufbauten bleiben stehen (oben), also hängen die 10er
+an der Kurzhantel, und die Stange bekommt je Seite 5 + 2,5 + 2,5 + 2 kg – für
+sich allein wären es 10 + 2. Gerechnet war das richtig, nur sagte die Zeile
+nicht, warum, und so sah es nach einem Rechenfehler aus. Jetzt hängt
+`woSieStecken()` in `js/gewichte.js` den Grund an, sobald die gemeinsame
+Belegung einer Übung von einer Größe weniger Scheiben gibt, als sie allein
+bekäme, und genau diese Größe beim Partner steckt: *„Aufbauen: Stange auf
+24 kg Scheiben gesamt (je Seite 1× 5 + 2× 2,5 + 1× 2 kg) – die 10er stecken an
+der Kurzhantel (Goblet Squat)"*. Wo die Belegung dieselbe ist wie allein – beim
+Goblet Squat, oder bei beiden, wenn vier 10er daliegen –, steht kein Grund.
+Dafür reicht `ruestMit()` in `js/app.js` den Partner und dessen Belegung mit
+durch. Geprüft in `tests/test-supersatz.mjs`, Abschnitt 15 (zwei und vier
+10er), gegen v275 rot.
 
 **Zwei Übungen mit je einer Kurzhantel nehmen jede ihre eigene (seit v249).**
 
