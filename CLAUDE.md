@@ -358,15 +358,12 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   den Grund (Protokoll, nach drei Stunden Mail und Startseite).
   Apps-Script-Projekt: „Unbenanntes Projekt“, erkennbar am Trigger
   `stuendlich` – im Editor vor *Ausführen* die Funktion wählen und speichern.
-- Offen bei Tobi: „Neue Version“ für den Code von v258 bereitstellen – die
-  Klickfolge hat er am 29.11. im Detail bekommen (script.google.com →
-  „Unbenanntes Projekt" → Bereitstellen → Bereitstellungen verwalten → Stift →
-  Version: Neue Version → Bereitstellen). Ohne sie läuft die Web-App (das,
-  was die App anspricht) noch mit älterem Code, der stündliche Abgleich hat
-  seit dem 14.11. den neuen: Hakt To Do wieder, steht der Grund sicher im
-  Protokoll und in der Mail, in der App womöglich nur „seit … nicht mehr
-  angeglichen".
-  Die Kalender-Erinnerung steht auf „keine“.
+- Am 29.11. hat Tobi den Code von v258 auch als „Neue Version“ bereitgestellt
+  (script.google.com → „Unbenanntes Projekt“ → Bereitstellen →
+  Bereitstellungen verwalten → Stift → Version: Neue Version →
+  Bereitstellen): Web-App und stündlicher Abgleich laufen jetzt auf demselben
+  Code. Offen bei Tobi ist nichts mehr; die Kalender-Erinnerung steht auf
+  „keine“.
 
 ## Cloud-Sitzungen (Claude Code im Browser oder in der Claude-App)
 - Chromium für playwright 1.56.1 lädt `npx playwright install chromium` von

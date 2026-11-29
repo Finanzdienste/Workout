@@ -4425,6 +4425,16 @@ Do nichts mehr offen – das Training von 21:19 stand schon als erledigt.
 Warum To Do anderthalb Tage nicht durchkam, ist damit nicht mehr zu sehen. Kommt es wieder, steht der Grund im
 Protokoll, nach drei Stunden in einer Mail und auf der Startseite der App.
 
+**Und am 29.11.: bereitgestellt.** Bis dahin lief nur der stündliche Abgleich
+mit diesem Code (ein Auslöser aus `einrichten` nimmt den gespeicherten), die
+Web-App noch mit der Fassung der letzten Bereitstellung – was die App über To
+Do erfährt, kam also noch vom älteren Code. Auf die Frage *„was für n Editor?
+Erklär mal im detail"* bekam Tobi Schritt 4 als Klickfolge (script.google.com,
+„Unbenanntes Projekt", *Bereitstellen → Bereitstellungen verwalten → Stift →
+Version: Neue Version → Bereitstellen*) und antwortete: *„Okay hab bereit
+gestellt"*. Seitdem laufen beide auf demselben Code; die Adresse blieb
+dieselbe.
+
 ## Übungsvorrat
 
 ### Die Langhantel war ein Jahr lang unsichtbar
