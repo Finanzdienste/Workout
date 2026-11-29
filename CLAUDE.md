@@ -100,6 +100,11 @@ offline funktionieren.“ Das gilt für jede Änderung und jede neue Funktion:
   App. Antworten knapp und direkt.
 - Jede Rückmeldung wird eine Änderung an der App, nicht bloß eine Erklärung.
   Sagt er „Entscheide du“, entscheiden und in einem Satz begründen.
+- **Eine Frage ist eine Frage:** beantworten, nichts umbauen. Eine Änderung
+  nur, wenn er sie will oder wenn die App sichtbar etwas falsch macht – und
+  sonst höchstens in einem Satz anbieten. Tobi, 29.11.: „Das war btw kein
+  Befehl dass du was umstellen sollst sondern nur eine frage“ (auf „Ist das
+  optimal?“ war ein Hinweis zur Pause gebaut worden; nicht ausgeliefert).
 - Nachfragen nur, wenn die Antwort etwas ändert – meist Zahlen, die nur er
   kennt („Wie viele saubere Chin-ups schaffst du?“).
 - Was er selbst tun muss (in der App einstellen, im Apps-Script-Editor
