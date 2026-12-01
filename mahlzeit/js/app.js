@@ -21,7 +21,7 @@ import * as LZ from './lebenszeichen.js';
 import * as UHR from './uhr.js';
 import * as E from './erinnerung.js';
 
-export const FASSUNG = 'v22';
+export const FASSUNG = 'v23';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -2788,6 +2788,22 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     if (!ebene) location.reload();
   });
   navigator.serviceWorker.register('./sw.js').catch(() => {});
+  /*
+   * v23: Das iPhone hält die App vom Home-Bildschirm im Speicher. Holt Uwe
+   * sie nur wieder nach vorn, wird nichts neu geladen – und der Browser sieht
+   * nicht nach, ob es eine neue Fassung gibt. Tobi, 1.12.2026: „Iwie ist bei
+   * Uwe noch v19“ (v22 war seit Stunden draußen). Darum beim Zurückkommen
+   * und wenn das Netz wiederkommt selbst nachsehen, höchstens alle zehn
+   * Minuten. Gibt es eine neue, lädt die App wie oben einmal neu.
+   */
+  let zuletztNachgesehen = -Infinity;
+  const nachNeuemSehen = () => {
+    if (performance.now() - zuletztNachgesehen < 10 * 60 * 1000) return;
+    zuletztNachgesehen = performance.now();
+    Promise.resolve().then(() => navigator.serviceWorker.getRegistration()).then((r) => r && r.update()).catch(() => {});
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') nachNeuemSehen(); });
+  window.addEventListener('online', nachNeuemSehen);
 }
 
 // Der Freischalt-Code aus dem Link („#ki=ABCDE-FGHJK"): merken und aus der

@@ -135,7 +135,7 @@ function pushNachbauen(antwort) {
     getSubscription: async () => window.__push.abo,
     subscribe: async (o) => { window.__push.arg = { sichtbar: o.userVisibleOnly, bytes: o.applicationServerKey.length }; window.__push.abos++; window.__push.abo = abo; return abo; },
   } };
-  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve(reg), register: async () => reg, addEventListener() {}, controller: null } });
+  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve(reg), register: async () => reg, getRegistration: async () => reg, addEventListener() {}, controller: null } });
   window.Notification = { get permission() { return window.__push.erlaubnis; }, requestPermission: async () => { window.__push.gefragt++; window.__push.erlaubnis = window.__push.antwort; return window.__push.antwort; } };
 }
 export const pushSkript = (antwort) => `(${pushNachbauen.toString()})(${JSON.stringify(antwort)})`;

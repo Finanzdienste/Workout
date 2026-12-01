@@ -341,7 +341,11 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   „Werte von Uwe“ – `mahlzeit_werte` hat `dia`, `puls` und die Art `druck`
   (`mahlzeit/supabase/werte.sql`). Eine neue Art erst in `TOBI_ARTEN`
   eintragen, wenn die Tabelle sie kennt. Das Repo `Finanzdienste/Apps` lässt
-  sich mit `add_repo` (push) in die Sitzung holen – so ist a8 entstanden.
+  sich mit `add_repo` (push) in die Sitzung holen – so ist a8 entstanden. Mahlzeit v22:
+  In der Uhr-Anleitung heißt die Aktion „Health-Messungen suchen“ (nicht
+  „Health-Samples“) – die anderen Namen sind weiter nicht auf einem iPhone
+  geprüft. Mahlzeit v23: Die App fragt beim Zurückholen selbst nach einer
+  neuen Fassung – das iPhone hielt sie im Speicher, Uwe blieb auf v19.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

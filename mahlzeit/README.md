@@ -16,6 +16,33 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Neue Fassung auch ohne Neustart (v23, 1.12.2026)
+
+Tobi, am Nachmittag mit Uwes iPhone in der Hand: „Iwie ist bei Uwe noch
+v19“ – obwohl v22 seit Stunden ausgeliefert war.
+
+**Ursache:** Das iPhone hält eine App vom Home-Bildschirm im Speicher. Holt
+man sie nur wieder nach vorn, wird nichts neu geladen, und der Browser sieht
+nur bei einem echten Neuladen nach, ob es einen neuen Service Worker gibt.
+Uwe öffnet Mahlzeit mehrmals am Tag, aber fast nie neu – so blieb v19 stehen.
+(Dass die Datenbank v19 zeigte, kam dazu: Das Lebenszeichen geht höchstens
+alle drei Stunden.)
+
+**Was jetzt gilt:** Kommt die App nach vorn (`visibilitychange`) oder das
+Netz zurück (`online`), fragt sie selbst nach einer neuen Fassung
+(`registration.update()`), höchstens alle zehn Minuten. Gibt es eine,
+übernimmt sie wie bisher sofort und lädt einmal neu – nicht mitten in einer
+offenen Ebene, sondern wenn die zu ist.
+
+**Einmal noch von Hand:** Uwes iPhone läuft mit v19, das diese Abfrage noch
+nicht kennt. Einmal ganz schließen (vom unteren Rand nach oben wischen,
+halten, Mahlzeit nach oben wegwischen) und neu öffnen – ab dann kommt jede
+Fassung von selbst.
+
+Geprüft in `tests/test-mz-neue-fassung.mjs` (gegen v22 rot): nach vorn
+geholt fragt sie, gleich danach nicht noch einmal, zehn Minuten später
+wieder; eine neue Fassung mitten im Eintragen lädt erst beim Schließen.
+
 ## Die Aktion heißt „Health-Messungen suchen“ (v22, 1.12.2026)
 
 Tobi, beim Einrichten der Uhr auf Uwes iPhone: „Ich finde bei kurzbefehlen
