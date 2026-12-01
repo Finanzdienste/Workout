@@ -203,6 +203,26 @@ button, .knopf { font: inherit; color: inherit; }
 }
 .feld .einheit, .mit-einheit .einheit { color: var(--leise); white-space: nowrap; }
 .klein-feld { flex: 1 1 140px; }
+.feld.schmal { flex: 1 1 110px; }
+
+/* Medikamente und Ärzte (v20) */
+.medis, .aerzte { list-style: none; padding: 0; margin: .2rem 0 .6rem; }
+.medi { padding: .5rem 0; border-bottom: 1px solid var(--linie); }
+.medi.knapp { border-left: 4px solid var(--gefahr); padding-left: .6rem; }
+.medi p { margin: 0; }
+.medi-kopf, .arzt-kopf {
+  display: block; width: 100%; min-height: 44px; padding: .2rem 0; border: none; background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.medi-kopf > span { display: block; }
+.medi-kopf small, .arzt-kopf small { color: var(--leise); font-weight: 400; }
+.medi-stand { margin-top: .15rem; }
+.medi-arzt { color: var(--leise); font-size: .92rem; }
+.aerzte li { display: flex; align-items: center; gap: .5rem; border-bottom: 1px solid var(--linie); }
+.aerzte .arzt-kopf { flex: 1; min-width: 0; }
+.aerzte a.rund { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+a.knopf { text-decoration: none; display: inline-flex; align-items: center; }
+.karte h4 { margin: 1rem 0 .3rem; font-size: 1rem; }
 .werteliste li { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; border-bottom: 1px solid var(--linie); }
 .werteliste li > span:first-child { flex: 1; min-width: 0; }
 .werteliste .wert { font-weight: 700; white-space: nowrap; }

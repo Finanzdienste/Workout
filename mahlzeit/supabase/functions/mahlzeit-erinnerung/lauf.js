@@ -75,6 +75,40 @@ export function faellig(zeile, jetzt) {
   return { tag: ort.tag, text };
 }
 
+// --- Bescheid, bevor ein Medikament leer ist (Mahlzeit v20) -----------------------
+
+/*
+ * Tobi, 1.12.2026: „benachrichtung, wann die pillen wieder abgeholt werden
+ * müssen also fast leer sind“. In mahlzeit_rezept liegt je Handy nur ein
+ * Datum (ab): Von da an ist für mindestens ein Medikament ein neues Rezept
+ * fällig. Welches, weiß nur die App.
+ *
+ * Erinnert wird morgens an Werktagen (dann hat die Praxis offen), höchstens
+ * alle REZEPT_ABSTAND Tage, und nicht länger als REZEPT_ENDE Tage – wer die
+ * App nicht mehr benutzt, wird nicht ewig angetippt. Trägt Uwe die neue
+ * Packung ein, schickt die App ein späteres Datum, und es ist Ruhe.
+ */
+export const REZEPT_UHR = 9 * 60;
+export const REZEPT_FENSTER_MIN = 180;
+export const REZEPT_ABSTAND = 3;
+export const REZEPT_ENDE = 30;
+export const REZEPT_TEXT = 'Ein Medikament geht zur Neige. Zeit für ein neues Rezept – in Mahlzeit steht, welches.';
+
+const istTag = (t) => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t);
+const tageZwischen = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
+const wochenende = (tag) => [0, 6].includes(new Date(`${tag}T12:00:00Z`).getUTCDay());
+
+/** Ist diese Zeile aus mahlzeit_rezept jetzt dran? Zurück kommt null oder { tag, text }. */
+export function rezeptFaellig(zeile, jetzt) {
+  if (!istTag(zeile.ab)) return null;
+  const ort = ortszeit(jetzt, zeile.tz);
+  if (ort.min < REZEPT_UHR || ort.min > REZEPT_UHR + REZEPT_FENSTER_MIN) return null;
+  if (wochenende(ort.tag)) return null;
+  if (ort.tag < zeile.ab || tageZwischen(zeile.ab, ort.tag) > REZEPT_ENDE) return null;
+  if (istTag(zeile.gesendet) && tageZwischen(zeile.gesendet, ort.tag) < REZEPT_ABSTAND) return null;
+  return { tag: ort.tag, text: REZEPT_TEXT };
+}
+
 const PROBE_TEXT = 'Das ist eine Probe. So meldet sich Mahlzeit abends, wenn noch nichts eingetragen ist.';
 
 async function db(url, schluessel, pfad, init, holen) {
@@ -94,14 +128,14 @@ export async function vapidHolen({ url, schluessel, holen = fetch }) {
   return { oeffentlich: paar.oeffentlich, privat: paar.privat, subject: SUBJECT };
 }
 
-const nachricht = (text) => JSON.stringify({ titel: 'Mahlzeit', text, tag: 'mahlzeit-abend', url: './' });
+const nachricht = (text, marke) => JSON.stringify({ titel: 'Mahlzeit', text, tag: marke, url: './' });
 
-async function schicken(zeile, text, vapid, holen) {
+async function schicken(zeile, text, vapid, holen, { marke = 'mahlzeit-abend', ttl = FENSTER_MIN * 60 } = {}) {
   if (!zeile.abo || !dienstErlaubt(zeile.abo.endpoint)) return { status: 0, dienst: 'unbekannter Dienst' };
   const dienst = new URL(zeile.abo.endpoint).host;
   try {
-    // Zwei Stunden haltbar: Ein Handy, das erst nachts wieder Netz hat, soll dann nicht mehr brummen.
-    const status = await senden(zeile.abo, nachricht(text), vapid, { ttl: FENSTER_MIN * 60, topic: 'mahlzeit-abend', holen });
+    // Abends zwei Stunden haltbar: Ein Handy, das erst nachts wieder Netz hat, soll dann nicht mehr brummen.
+    const status = await senden(zeile.abo, nachricht(text, marke), vapid, { ttl, topic: marke, holen });
     return { status, dienst };
   } catch (e) {
     return { status: -1, dienst, fehler: String(e && e.message ? e.message : e).slice(0, 120) };
@@ -120,8 +154,30 @@ export async function lauf({ url, schluessel, vapid = null, holen = fetch, jetzt
   const zeilen = await db(url, schluessel, 'mahlzeit_erinnerung?select=kennung,abo,uhr,tz,tag,abends,gesamt,gesendet,at', { method: 'GET' }, holen);
   const dran = (zeilen || []).map((z) => ({ z, f: faellig(z, jetzt) })).filter((x) => x.f);
   const ergebnis = { zeilen: (zeilen || []).length, faellig: dran.length, gesendet: 0, tot: 0, versuche: [] };
-  if (!dran.length) return ergebnis;
+  // Die Medikamente (v20): eigene Tabelle, eigene Regeln, derselbe Versand.
+  // Scheitert das Lesen (etwa weil die Tabelle fehlt), läuft die Erinnerung am Abend trotzdem.
+  let rezepte = [];
+  try {
+    rezepte = await db(url, schluessel, 'mahlzeit_rezept?select=kennung,abo,tz,ab,gesendet&ab=not.is.null', { method: 'GET' }, holen);
+  } catch (e) {
+    ergebnis.versuche.push(`rezept lesen: ${String(e && e.message ? e.message : e).slice(0, 80)}`);
+  }
+  const rezeptDran = (rezepte || []).map((z) => ({ z, f: rezeptFaellig(z, jetzt) })).filter((x) => x.f);
+  ergebnis.rezept = { zeilen: (rezepte || []).length, faellig: rezeptDran.length, gesendet: 0, tot: 0 };
+  if (!dran.length && !rezeptDran.length) return ergebnis;
   if (!vapid) vapid = await vapidHolen({ url, schluessel, holen });
+  for (const { z, f } of rezeptDran) {
+    // Bis zum Abend haltbar: Wer das Handy morgens aus hat, sieht es mittags noch.
+    const r = await schicken(z, f.text, vapid, holen, { marke: 'mahlzeit-rezept', ttl: 8 * 3600 });
+    ergebnis.versuche.push(`rezept ${r.dienst} ${r.fehler || r.status}`);
+    if (r.status === 404 || r.status === 410 || r.status === 0) {
+      await db(url, schluessel, `mahlzeit_rezept?kennung=eq.${z.kennung}`, { method: 'DELETE' }, holen);
+      ergebnis.rezept.tot++;
+      continue;
+    }
+    if (r.status === 201 || r.status === 200) ergebnis.rezept.gesendet++;
+    await db(url, schluessel, `mahlzeit_rezept?kennung=eq.${z.kennung}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ gesendet: f.tag }) }, holen);
+  }
   for (const { z, f } of dran) {
     const r = await schicken(z, f.text, vapid, holen);
     ergebnis.versuche.push(`${r.dienst} ${r.fehler || r.status}`);

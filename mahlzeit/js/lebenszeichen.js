@@ -151,10 +151,16 @@ export async function melden(stand, { tag, fassung, alsApp, jetzt = Date.now(), 
 export const WERTE_ADRESSE = 'https://vjyohppohmvhhxgwouti.supabase.co/rest/v1/rpc/mahlzeit_werte_melden';
 const WERTE_ZULETZT = 'mahlzeit.wertegemeldet.v1';
 export const WERTE_TAGE = 60;
+/*
+ * Nur diese Arten gehen an Tobi. Der Blutdruck (v20) bleibt auf dem Handy:
+ * mahlzeit_werte nimmt nur diese fünf an (art-Prüfung) – eine sechste ließe
+ * die ganze Sendung scheitern –, und in der App steht, was mitgeht.
+ */
+export const TOBI_ARTEN = ['gewicht', 'zucker', 'hba1c', 'schlaf', 'schritte'];
 
 /** Die Werte ab einem Tag, so wie sie gehen – ohne alles andere aus dem Stand. */
 export function werteFuerTobi(stand, von) {
-  return (stand.werte || []).filter((w) => w.tag >= von).slice(-600).map((w) => ({
+  return (stand.werte || []).filter((w) => w.tag >= von && TOBI_ARTEN.includes(w.art)).slice(-600).map((w) => ({
     id: String(w.id), art: w.art, tag: w.tag, wert: w.wert,
     ...(w.uhr ? { uhr: w.uhr } : {}), ...(w.wann ? { wann: w.wann } : {}), ...(w.quelle ? { quelle: w.quelle } : {}),
   }));

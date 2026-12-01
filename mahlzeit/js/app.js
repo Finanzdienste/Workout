@@ -21,7 +21,7 @@ import * as LZ from './lebenszeichen.js';
 import * as UHR from './uhr.js';
 import * as E from './erinnerung.js';
 
-export const FASSUNG = 'v19';
+export const FASSUNG = 'v20';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -148,6 +148,7 @@ function kartenOben(stand, tag, h) {
       <button type="button" class="knopf leise" data-tun="hinweis-weg" data-hinweis="willkommen">Alles klar</button>
     </section>`;
   }
+  if (tag === h) html += mediHinweis(stand, h);
   // v14: Tobi möchte auch das Essen sehen. Bis v13 stand hier „nicht, was du
   // isst“ – also wird Uwe einmal gefragt, statt still mehr zu schicken. Nur
   // auf „Heute“, nur wenn schon etwas eingetragen ist, nicht gleich neben dem
@@ -559,6 +560,8 @@ function seiteWerte(stand) {
   const hba1c = R.werteVon(stand, 'hba1c');
   const schlaf = R.werteVon(stand, 'schlaf');
   const schritte = R.werteVon(stand, 'schritte');
+  const druck = R.werteVon(stand, 'druck');
+  const druckSchnitt = R.druckSchnitt(stand);
   const schlafSchnitt = R.werteSchnitt(stand, 'schlaf');
   const schritteSchnitt = R.werteSchnitt(stand, 'schritte');
   const verlauf = R.gewichtVerlauf(stand);
@@ -592,6 +595,20 @@ function seiteWerte(stand) {
     ${liste(zucker, (w) => `${R.zahl(w.wert)} mg/dl <small>${esc(R.ZUCKER_WANN.find((z) => z.id === w.wann)?.n || '')}${R.istHafertag(stand, w.tag) ? ' · 🌾' : ''}</small>`)}
     <p class="klein leise">Was die Werte für dich heißen, sagt dein Arzt. Unterzucker merkt man an Zittern, Schwitzen, Heißhunger oder Schwindel – dann Traubenzucker.</p>
   </section>
+  <section class="karte" id="karte-druck">
+    <h3>❤️ Blutdruck</h3>
+    <p class="klein">So, wie es auf dem Messgerät steht: oben der größere Wert, unten der kleinere.</p>
+    <form class="werteform" data-form="druck">
+      <label class="feld schmal"><span class="unsichtbar">Oberer Wert (systolisch)</span><input id="w-druck" inputmode="numeric" autocomplete="off" placeholder="oben, z. B. 135"></label>
+      <label class="feld schmal"><span class="unsichtbar">Unterer Wert (diastolisch)</span><input id="w-druck-dia" inputmode="numeric" autocomplete="off" placeholder="unten, z. B. 85"></label>
+      <label class="feld schmal"><span class="unsichtbar">Puls, wenn du magst</span><input id="w-druck-puls" inputmode="numeric" autocomplete="off" placeholder="Puls (wenn du magst)"></label>
+      <button type="submit" class="knopf haupt">Eintragen</button>
+    </form>
+    ${druckSchnitt ? `<p id="druck-schnitt">Schnitt der letzten ${druckSchnitt.anzahl} Messungen: <strong>${druckSchnitt.sys}/${druckSchnitt.dia}</strong></p>` : ''}
+    ${liste(druck, (w) => esc(R.druckText(w)))}
+    <p class="klein leise">Am besten im Sitzen, nach ein paar Minuten Ruhe. Was die Werte für dich heißen, sagt dein Arzt.</p>
+  </section>
+  ${medisHtml(stand, h)}
   <section class="karte" id="karte-schlaf">
     <h3>😴 Schlaf</h3>
     <p class="klein">Was deine Uhr für letzte Nacht anzeigt – in ihrer App oder in Apple Health unter „Schlaf“.</p>
@@ -623,6 +640,295 @@ function seiteWerte(stand) {
     </form>
     ${liste(hba1c, (w) => `${komma(w.wert)} %`)}
   </section>`;
+}
+
+// --- Medikamente und Ärzte (v20) -----------------------------------------------
+
+/*
+ * Tobi, 1.12.2026: „Blutdruck, welcher arzt, medikamente und benachrichtung,
+ * wann die pillen wieder abgeholt werden müssen also fast leer sind. Bei jedem
+ * Medikament Arzt“. Gerechnet wird in rechnen.js (mediStand): Vorrat und wie
+ * viele am Tag ergeben, wie lange es reicht; eine Woche vorher steht es auf
+ * „Heute“ und – wenn eingeschaltet – kommt morgens eine Mitteilung
+ * (erinnerung.js, rezept…). Bleibt alles auf dem Handy; für die Mitteilung
+ * geht nur ein Datum an den Server.
+ */
+let rezeptText = '';
+let rezeptLaeuft = false;
+
+const arztVon = (stand, id) => stand.aerzte.find((a) => a.id === id) || null;
+const anrufen = (arzt, text) => (arzt?.tel ? `<a class="knopf leise" href="tel:${esc(R.telLink(arzt.tel))}">📞 ${esc(text || arzt.n)}</a>` : '');
+
+function mediZeile(stand, m, h) {
+  const st = R.mediStand(m, h);
+  const arzt = arztVon(stand, m.arzt);
+  const reicht = R.mediReichtText(st);
+  return `<li class="medi${st.faellig ? ' knapp' : ''}" data-medi="${esc(m.id)}">
+    <button type="button" class="medi-kopf" data-tun="medi" data-id="${esc(m.id)}" aria-label="${esc(m.n)} bearbeiten">
+      <span class="medi-name"><strong>${esc(m.n)}</strong> <small>${esc([m.dosis, R.proTagText(m.proTag)].filter(Boolean).join(' · '))}</small></span>
+      <span class="medi-stand">${st.faellig ? '<strong>Neues Rezept holen:</strong> ' : ''}noch ${R.stueckText(st.rest)} Stück${reicht ? ` · ${esc(reicht)}` : ''}</span>
+      <span class="medi-arzt">${arzt ? `🩺 ${esc(arzt.n)}${arzt.fach ? ` · ${esc(arzt.fach)}` : ''}` : '🩺 kein Arzt eingetragen'}</span>
+    </button>
+    <div class="reihe">
+      <button type="button" class="knopf leise" data-tun="medi-voll" data-id="${esc(m.id)}">＋ Neue Packung</button>
+      ${st.faellig ? anrufen(arzt, `${arzt?.n} anrufen`) : ''}
+    </div>
+  </li>`;
+}
+
+function rezeptHtmlTeil() {
+  const an = E.rezeptZustand().an;
+  const hi = E.hindernis({ ios: geraet() === 'ios' });
+  const kann = !hi.grund;
+  return `<h4>🔔 Bescheid, bevor es leer ist</h4>
+    <p class="klein">Eine Woche, bevor ein Medikament leer ist, meldet sich Mahlzeit morgens mit einer Mitteilung – an Werktagen, wenn die Praxis offen hat. Auf „Heute“ steht es dann auch ohne Mitteilung.</p>
+    <div class="chips" role="group" aria-label="Mitteilung zu Medikamenten">
+      <button type="button" class="chip" data-tun="rezept-aus" aria-pressed="${!an}">aus</button>
+      <button type="button" class="chip" data-tun="rezept-an" aria-pressed="${an}" ${kann && !rezeptLaeuft ? '' : 'disabled'}>an</button>
+    </div>
+    ${kann ? '' : `<p class="klein" id="rezept-hindernis">${esc(hi.text)}</p>`}
+    <p class="klein" id="rezept-status" role="status">${esc(rezeptText)}</p>
+    <p class="klein leise">Dafür geht nur ein Datum an Tobis Server: ab wann erinnert werden soll. Nicht, welche Medikamente du nimmst.</p>`;
+}
+
+function medisHtml(stand, h) {
+  const rechnet = stand.medis.some((m) => m.proTag > 0);
+  return `<section class="karte" id="karte-medis">
+    <h3>💊 Medikamente</h3>
+    ${stand.medis.length
+    ? `<ul class="medis">${stand.medis.map((m) => mediZeile(stand, m, h)).join('')}</ul>`
+    : '<p class="klein">Trag ein, was du nimmst und wie viele du noch hast. Die App rechnet aus, wie lange es reicht, und sagt Bescheid, bevor es leer ist.</p>'}
+    <button type="button" class="knopf" data-tun="medi-neu" id="medi-neu">＋ Medikament</button>
+    ${stand.aerzte.length ? `<h4>Ärzte</h4>
+    <ul class="aerzte">${stand.aerzte.map((a) => `<li>
+      <button type="button" class="arzt-kopf" data-tun="arzt" data-id="${esc(a.id)}" aria-label="${esc(a.n)} bearbeiten"><strong>${esc(a.n)}</strong>${a.fach ? ` <small>${esc(a.fach)}</small>` : ''}${a.tel ? ` <small>${esc(a.tel)}</small>` : ''}</button>
+      ${a.tel ? `<a class="rund" href="tel:${esc(R.telLink(a.tel))}" aria-label="${esc(a.n)} anrufen">📞</a>` : ''}
+    </li>`).join('')}</ul>` : ''}
+    ${stand.medis.length ? '<button type="button" class="knopf leise" data-tun="arzt-neu" id="arzt-neu">＋ Arzt</button>' : ''}
+    ${rechnet ? rezeptHtmlTeil() : ''}
+    <p class="klein leise">Die App nimmt an, dass du sie nimmst wie verschrieben. Stimmt die Zahl nicht mehr: antippen und neu zählen. Medikamente und Ärzte bleiben auf deinem Handy.</p>
+  </section>`;
+}
+
+/** Auf „Heute“: was zur Neige geht – bis die neue Packung da ist (oder „Später“ für heute). */
+function mediHinweis(stand, h) {
+  if (stand.hinweise.mediSpaeter === h) return '';
+  const faellig = R.medisFaellig(stand, h);
+  if (!faellig.length) return '';
+  return `<section class="karte hinweis" id="medi-hinweis">
+    <h3>💊 Neues Rezept holen</h3>
+    <ul class="medis">${faellig.map(({ m, st, arzt }) => `<li class="medi knapp" data-medi="${esc(m.id)}">
+      <p><strong>${esc(m.n)}</strong> ${esc(R.mediReichtText(st))}${arzt ? ` – verschreibt ${esc(arzt.n)}` : ''}.</p>
+      <div class="reihe">
+        ${anrufen(arzt, 'Praxis anrufen')}
+        <button type="button" class="knopf leise" data-tun="medi-voll" data-id="${esc(m.id)}">Neue Packung geholt</button>
+      </div>
+    </li>`).join('')}</ul>
+    <button type="button" class="knopf leise" data-tun="hinweis-weg" data-hinweis="mediSpaeter">Später</button>
+  </section>`;
+}
+
+function mediHtml(stand) {
+  const m = ebene.id ? stand.medis.find((x) => x.id === ebene.id) : null;
+  if (ebene.id && !m) return '';
+  const wert = (v) => (v === undefined || v === null || v === '' ? '' : esc(R.stueckText(v)));
+  return `
+    <div class="ebene-kopf">
+      <button type="button" class="rund" data-tun="ebene-zu" aria-label="Schließen">✕</button>
+      <h2>${m ? esc(m.n) : 'Medikament'}</h2>
+    </div>
+    <form class="ebene-inhalt formular" data-form="medi">
+      <label>Wie heißt es?<input id="medi-name" autocomplete="off" maxlength="60" placeholder="steht auf der Packung" value="${esc(m?.n || '')}"></label>
+      <label>Stärke (wenn du magst)<input id="medi-dosis" autocomplete="off" maxlength="40" placeholder="z. B. 500 mg" value="${esc(m?.dosis || '')}"></label>
+      <label>Wie viele am Tag?<input id="medi-protag" inputmode="decimal" autocomplete="off" placeholder="z. B. 2 – eine halbe ist 0,5" value="${m ? wert(m.proTag) : ''}"></label>
+      <p class="klein leise">Nur bei Bedarf? Dann 0 – dann rechnet die App nicht aus, wie lange es reicht.</p>
+      <label>Wie viele hast du noch?<span class="mit-einheit"><input id="medi-vorrat" inputmode="decimal" autocomplete="off" placeholder="z. B. 48" value="${m ? wert(R.mediRest(m, heute())) : ''}"><span class="einheit">Stück</span></span></label>
+      <label>Wie viele sind in einer Packung? (wenn du magst)<span class="mit-einheit"><input id="medi-packung" inputmode="numeric" autocomplete="off" placeholder="z. B. 100" value="${wert(m?.packung)}"><span class="einheit">Stück</span></span></label>
+      <h3>Welcher Arzt verschreibt es?</h3>
+      ${stand.aerzte.length ? `<div class="chips" role="group" aria-label="Arzt" id="medi-aerzte">
+        ${stand.aerzte.map((a) => `<button type="button" class="chip" data-tun="medi-arzt" data-id="${esc(a.id)}" aria-pressed="${ebene.arzt === a.id}">${esc(a.n)}</button>`).join('')}
+        <button type="button" class="chip" data-tun="medi-arzt" data-id="" aria-pressed="${!ebene.arzt}">keiner</button>
+      </div>` : ''}
+      <label>${stand.aerzte.length ? 'Oder ein neuer Arzt' : 'Name'}<input id="medi-arzt-name" autocomplete="off" maxlength="60" placeholder="z. B. Dr. Müller"></label>
+      <label>Telefon der Praxis (wenn du magst)<input id="medi-arzt-tel" type="tel" inputmode="tel" autocomplete="off" maxlength="30" placeholder="zum Anrufen für das Rezept"></label>
+      <p class="fehler" id="medi-fehler" role="alert"></p>
+      <button type="submit" class="knopf haupt gross-knopf">Speichern</button>
+      ${m ? '<button type="button" class="knopf gefahr" data-tun="medi-weg" id="medi-weg">Löschen</button>' : ''}
+    </form>`;
+}
+
+function mediSpeichern() {
+  const fehler = (t, feld) => { $('#medi-fehler').textContent = t; $(feld)?.focus(); };
+  const n = $('#medi-name').value.replace(/\s+/g, ' ').trim();
+  if (!n) return fehler('Wie heißt das Medikament?', '#medi-name');
+  const proTag = R.leseZahl($('#medi-protag').value);
+  if (!Number.isFinite(proTag) || proTag > 20) return fehler('Wie viele am Tag? Eine Zahl, z. B. 2 – oder 0 für „bei Bedarf“.', '#medi-protag');
+  const vorrat = R.leseZahl($('#medi-vorrat').value);
+  if (!Number.isFinite(vorrat) || vorrat > 5000) return fehler('Wie viele hast du noch? Einmal nachzählen, z. B. 48.', '#medi-vorrat');
+  const packungText = $('#medi-packung').value.trim();
+  const packung = packungText ? R.leseZahl(packungText) : null;
+  if (packungText && (!Number.isFinite(packung) || packung < 1 || packung > 1000)) return fehler('Die Packung bitte als Zahl, z. B. 100 – oder leer lassen.', '#medi-packung');
+  const arztName = $('#medi-arzt-name').value.replace(/\s+/g, ' ').trim();
+  const telText = $('#medi-arzt-tel').value.trim();
+  if (telText && !arztName) return fehler('Zu der Telefonnummer fehlt der Name des Arztes.', '#medi-arzt-name');
+  if (telText && !R.telOrdnen(telText)) return fehler('Die Telefonnummer bitte nur mit Ziffern, z. B. 0123 456789.', '#medi-arzt-tel');
+  const h = heute();
+  const id = ebene.id || neueId('m');
+  let arzt = ebene.arzt || '';
+  aendern((s) => {
+    if (arztName) {
+      const schon = s.aerzte.find((a) => a.n.toLowerCase() === arztName.toLowerCase());
+      if (schon) {
+        arzt = schon.id;
+        if (telText) schon.tel = R.telOrdnen(telText);
+      } else {
+        arzt = neueId('a');
+        s.aerzte.push({ id: arzt, n: arztName.slice(0, 60), ...(telText ? { tel: R.telOrdnen(telText) } : {}) });
+      }
+    }
+    const dosis = $('#medi-dosis').value.replace(/\s+/g, ' ').trim().slice(0, 40);
+    const neu = { id, n: n.slice(0, 60), ...(dosis ? { dosis } : {}), arzt, proTag, vorrat, vorratTag: h, ...(packung ? { packung } : {}) };
+    const stelle = s.medis.findIndex((x) => x.id === id);
+    if (stelle >= 0) s.medis[stelle] = neu; else s.medis.push(neu);
+  });
+  schliesseEbene();
+  meldung('Gespeichert.');
+  rezeptNachmelden();
+  return null;
+}
+
+function mediWeg(id) {
+  let alt = null;
+  let stelle = -1;
+  aendern((s) => {
+    stelle = s.medis.findIndex((x) => x.id === id);
+    if (stelle >= 0) [alt] = s.medis.splice(stelle, 1);
+  });
+  schliesseEbene();
+  if (alt) meldung(`${alt.n} gelöscht.`, () => { aendern((s) => { s.medis.splice(stelle, 0, alt); }); zeige(); rezeptNachmelden(); });
+  rezeptNachmelden();
+}
+
+/** „Neue Packung“: ein Tipp, wenn die App die Packungsgröße kennt – sonst fragt sie einmal. */
+function mediVoll(id) {
+  const m = lesen().medis.find((x) => x.id === id);
+  if (!m) return;
+  let anzahl = m.packung;
+  if (!anzahl) {
+    const antwort = prompt(`Wie viele Stück sind in der neuen Packung ${m.n}?`, '');
+    if (antwort === null) return;
+    anzahl = R.leseZahl(antwort);
+    if (!Number.isFinite(anzahl) || anzahl < 1 || anzahl > 1000) { meldung('Bitte eine Zahl, z. B. 100.'); return; }
+  }
+  const h = heute();
+  const neu = { ...R.mediNachfuellen(m, anzahl, h), packung: anzahl };
+  aendern((s) => { s.medis = s.medis.map((x) => (x.id === id ? neu : x)); });
+  zeige();
+  const reicht = R.mediReichtText(R.mediStand(neu, h));
+  meldung(`${R.stueckText(anzahl)} dazu${reicht ? ` – ${reicht}` : ''}.`, () => { aendern((s) => { s.medis = s.medis.map((x) => (x.id === id ? m : x)); }); zeige(); rezeptNachmelden(); });
+  rezeptNachmelden();
+}
+
+function arztHtml(stand) {
+  const a = ebene.id ? arztVon(stand, ebene.id) : null;
+  if (ebene.id && !a) return '';
+  const seine = a ? stand.medis.filter((m) => m.arzt === a.id) : [];
+  return `
+    <div class="ebene-kopf">
+      <button type="button" class="rund" data-tun="ebene-zu" aria-label="Schließen">✕</button>
+      <h2>${a ? esc(a.n) : 'Arzt'}</h2>
+    </div>
+    <form class="ebene-inhalt formular" data-form="arzt">
+      <label>Name<input id="arzt-name" autocomplete="off" maxlength="60" placeholder="z. B. Dr. Müller" value="${esc(a?.n || '')}"></label>
+      <label>Was für ein Arzt? (wenn du magst)<input id="arzt-fach" autocomplete="off" maxlength="40" placeholder="z. B. Hausarzt, Diabetologe" value="${esc(a?.fach || '')}"></label>
+      <label>Telefon der Praxis (wenn du magst)<input id="arzt-tel" type="tel" inputmode="tel" autocomplete="off" maxlength="30" value="${esc(a?.tel || '')}"></label>
+      ${seine.length ? `<p class="klein" id="arzt-medis">Verschreibt: ${esc(seine.map((m) => m.n).join(', '))}</p>` : ''}
+      <p class="fehler" id="arzt-fehler" role="alert"></p>
+      <button type="submit" class="knopf haupt gross-knopf">Speichern</button>
+      ${a ? '<button type="button" class="knopf gefahr" data-tun="arzt-weg" id="arzt-weg">Löschen</button>' : ''}
+    </form>`;
+}
+
+function arztSpeichern() {
+  const fehler = (t, feld) => { $('#arzt-fehler').textContent = t; $(feld)?.focus(); };
+  const n = $('#arzt-name').value.replace(/\s+/g, ' ').trim();
+  if (!n) return fehler('Wie heißt der Arzt?', '#arzt-name');
+  const telText = $('#arzt-tel').value.trim();
+  if (telText && !R.telOrdnen(telText)) return fehler('Die Telefonnummer bitte nur mit Ziffern, z. B. 0123 456789.', '#arzt-tel');
+  const fach = $('#arzt-fach').value.replace(/\s+/g, ' ').trim().slice(0, 40);
+  const id = ebene.id || neueId('a');
+  aendern((s) => {
+    const neu = { id, n: n.slice(0, 60), ...(fach ? { fach } : {}), ...(telText ? { tel: R.telOrdnen(telText) } : {}) };
+    const stelle = s.aerzte.findIndex((x) => x.id === id);
+    if (stelle >= 0) s.aerzte[stelle] = neu; else s.aerzte.push(neu);
+  });
+  schliesseEbene();
+  meldung('Gespeichert.');
+  return null;
+}
+
+function arztWeg(id) {
+  let alt = null;
+  let stelle = -1;
+  let seine = [];
+  aendern((s) => {
+    stelle = s.aerzte.findIndex((x) => x.id === id);
+    if (stelle < 0) return;
+    [alt] = s.aerzte.splice(stelle, 1);
+    seine = s.medis.filter((m) => m.arzt === id).map((m) => m.id);
+    s.medis.forEach((m) => { if (m.arzt === id) m.arzt = ''; });
+  });
+  schliesseEbene();
+  if (alt) {
+    meldung(`${alt.n} gelöscht.`, () => {
+      aendern((s) => { s.aerzte.splice(stelle, 0, alt); s.medis.forEach((m) => { if (seine.includes(m.id)) m.arzt = id; }); });
+      zeige();
+    });
+  }
+}
+
+/** Der Server kennt nur einen Tag – nach jeder Änderung am Vorrat neu melden (ohne Netz später). */
+function rezeptNachmelden() {
+  E.statusMelden(lesen(), { tag: heute() });
+}
+
+async function rezeptAn() {
+  if (rezeptLaeuft || E.rezeptZustand().an) return;
+  rezeptLaeuft = true;
+  rezeptText = 'Einen Moment …';
+  zeige();
+  try {
+    await E.rezeptEinschalten(lesen(), { ios: geraet() === 'ios' });
+    rezeptText = 'Eingeschaltet – eine Woche, bevor ein Medikament leer ist.';
+    meldung('Mitteilung an 🔔');
+  } catch (e) {
+    rezeptText = e.message;
+    meldung(e.message);
+  }
+  rezeptLaeuft = false;
+  if (!ebene) zeige();
+}
+
+async function rezeptAus() {
+  if (!E.rezeptZustand().an) return;
+  rezeptText = 'Ausgeschaltet.';
+  const fertig = E.rezeptAusschalten();
+  zeige();
+  await fertig;
+}
+
+function druckEintragen() {
+  const d = R.leseDruck($('#w-druck').value, $('#w-druck-dia').value, $('#w-druck-puls').value);
+  if (d.fehler) {
+    meldung(d.fehler);
+    $('#w-druck').focus();
+    return;
+  }
+  const jetzt = new Date();
+  const w = { id: neueId('w'), art: 'druck', tag: heute(), uhr: `${String(jetzt.getHours()).padStart(2, '0')}:${String(jetzt.getMinutes()).padStart(2, '0')}`, wert: d.sys, dia: d.dia, ...(d.puls ? { puls: d.puls } : {}) };
+  aendern((s) => { s.werte.push(w); });
+  zeige();
+  meldung('Eingetragen.');
 }
 
 /** Ein schlichter Verlauf als Linie – ohne Bibliothek. */
@@ -686,7 +992,7 @@ function seiteMehr(stand) {
   </section>
   <section class="karte" id="karte-lebenszeichen">
     <h3>📶 Lebenszeichen an Tobi</h3>
-    <p>Damit Tobi weiß, ob dir die App etwas bringt, meldet sie höchstens alle drei Stunden, wie viele Einträge, Hafer-Mahlzeiten und Sporteinheiten du hast. Dazu gehen deine <strong>Werte</strong> an Tobi – Gewicht, Blutzucker, HbA1c, Schlaf und Schritte mit Datum, die letzten 60 Tage. ${stand.essenTeilen === true && stand.meldung !== false ? 'Und, weil du es erlaubt hast, <strong>was du isst</strong> – was, wie viel, die Kalorien, die letzten 60 Tage.' : 'Was du isst, geht nicht mit.'}</p>
+    <p>Damit Tobi weiß, ob dir die App etwas bringt, meldet sie höchstens alle drei Stunden, wie viele Einträge, Hafer-Mahlzeiten und Sporteinheiten du hast. Dazu gehen deine <strong>Werte</strong> an Tobi – Gewicht, Blutzucker, HbA1c, Schlaf und Schritte mit Datum, die letzten 60 Tage. ${stand.essenTeilen === true && stand.meldung !== false ? 'Und, weil du es erlaubt hast, <strong>was du isst</strong> – was, wie viel, die Kalorien, die letzten 60 Tage.' : 'Was du isst, geht nicht mit.'} Blutdruck, Medikamente und Ärzte bleiben auf deinem Handy.</p>
     <div class="chips" role="group" aria-label="Lebenszeichen">
       <button type="button" class="chip" data-tun="meldung" data-an="1" aria-pressed="${stand.meldung !== false}">an</button>
       <button type="button" class="chip" data-tun="meldung" data-an="" aria-pressed="${stand.meldung === false}">aus</button>
@@ -802,6 +1108,12 @@ function zeigeEbene() {
     $('#eigen-name').focus({ preventScroll: true });
   } else if (ebene.art === 'bearbeiten') {
     el.innerHTML = bearbeitenHtml(stand);
+  } else if (ebene.art === 'medi') {
+    el.innerHTML = mediHtml(stand);
+    if (!ebene.id) $('#medi-name')?.focus({ preventScroll: true });
+  } else if (ebene.art === 'arzt') {
+    el.innerHTML = arztHtml(stand);
+    if (!ebene.id) $('#arzt-name')?.focus({ preventScroll: true });
   }
 }
 
@@ -2043,6 +2355,24 @@ document.addEventListener('click', (ev) => {
     case 'erinnerung-an': erinnerungAn(el.dataset.uhr); break;
     case 'erinnerung-aus': erinnerungAus(); break;
     case 'erinnerung-probe': erinnerungProbe(); break;
+    case 'medi-neu': oeffneEbene({ art: 'medi', id: null, arzt: lesen().aerzte.length === 1 ? lesen().aerzte[0].id : '' }); break;
+    case 'medi': {
+      const m = lesen().medis.find((x) => x.id === el.dataset.id);
+      if (m) oeffneEbene({ art: 'medi', id: m.id, arzt: m.arzt || '' });
+      break;
+    }
+    case 'medi-arzt':
+      // Ohne neu zu zeichnen – sonst wäre weg, was schon in den Feldern steht.
+      ebene.arzt = el.dataset.id || '';
+      el.parentElement.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === el)));
+      break;
+    case 'medi-voll': mediVoll(el.dataset.id); break;
+    case 'medi-weg': mediWeg(ebene.id); break;
+    case 'arzt-neu': oeffneEbene({ art: 'arzt', id: null }); break;
+    case 'arzt': oeffneEbene({ art: 'arzt', id: el.dataset.id }); break;
+    case 'arzt-weg': arztWeg(ebene.id); break;
+    case 'rezept-an': rezeptAn(); break;
+    case 'rezept-aus': rezeptAus(); break;
     case 'protokoll': oeffneEbene({ art: 'protokoll', zeitraum: '7' }); break;
     case 'wie-vorher': wieVorherEintragen(el.dataset.z, el.dataset.quelle); break;
     case 'protokoll-zeitraum': ebene.zeitraum = el.dataset.z; zeigeEbene(); break;
@@ -2367,6 +2697,9 @@ document.addEventListener('submit', (ev) => {
   else if (form.dataset.form === 'ean') strichcodeGefunden($('#ean').value);
   else if (form.dataset.form === 'ki-code') freischalten(form);
   else if (form.dataset.form === 'rad') radEintragen();
+  else if (form.dataset.form === 'druck') druckEintragen();
+  else if (form.dataset.form === 'medi') mediSpeichern();
+  else if (form.dataset.form === 'arzt') arztSpeichern();
   else wertEintragen(form.dataset.form);
 });
 

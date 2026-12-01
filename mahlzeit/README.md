@@ -16,6 +16,93 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Blutdruck, Medikamente mit Arzt, Bescheid vor dem Leerwerden (v20, 1.12.2026)
+
+Tobi: „Blutdruck, welcher arzt, medikamente und benachrichtung, wann die
+pillen wieder abgeholt werden müssen also fast leer sind. Bei jedem
+Medikament Arzt“.
+
+**Was vorher war:** Unter *Werte* gab es Gewicht, Blutzucker, Schlaf,
+Schritte und HbA1c. Medikamente und Ärzte kannte die App nicht.
+
+**Was jetzt gilt:**
+- **Blutdruck** (*Werte → ❤️ Blutdruck*): oben, unten, Puls nach Wunsch –
+  auch „135/85“ in einem Feld. Mehrere Messungen am Tag, mit Uhrzeit; ab
+  drei Messungen steht der Schnitt der letzten sieben da. Wie alle Werte:
+  gezeigt, nicht bewertet. Im Ernährungsprotokoll steht er beim Tag mit.
+  Ein Wert der Art `druck`: `wert` oben, `dia` unten, `puls`
+  (`leseDruck`, `druckSchnitt` in `js/rechnen.js`).
+- **Medikamente** (*Werte → 💊 Medikamente*): Name, Stärke, wie viele am
+  Tag (auch 0,5; 0 heißt „bei Bedarf“), wie viele noch da sind, wie viele in
+  einer Packung – und **bei jedem der Arzt**, der es verschreibt. Die App
+  rechnet, wie lange der Vorrat reicht („noch 24 Stück · reicht noch 12 Tage
+  (bis Sa, 13.12.)“). Sie fragt nicht täglich, ob genommen wurde: Sie nimmt
+  an, dass es läuft wie verschrieben; wer nachzählt, tippt das Medikament an
+  und trägt die Zahl neu ein (`mediStand` in `js/rechnen.js`,
+  `stand.medis`).
+- **Ärzte** (`stand.aerzte`): Name, Fach, Telefon der Praxis. Ein neuer
+  Arzt lässt sich gleich beim Medikament mit anlegen; ist erst einer da,
+  ist er beim nächsten Medikament schon gewählt. Löscht man einen Arzt,
+  bleiben seine Medikamente (ohne Arzt).
+- **„Neues Rezept holen“:** Eine Woche, bevor ein Medikament leer ist
+  (`MEDI_VORLAUF = 7` – genug für Anruf, Rezept und Apotheke, auch über ein
+  Wochenende), steht es oben auf *Heute*: welches, wie lange es noch
+  reicht, wer es verschreibt, mit „📞 Praxis anrufen“ und „Neue Packung
+  geholt“. „Später“ blendet es für den Tag aus; weg ist es erst mit der
+  neuen Packung. Das geht ganz ohne Netz und ohne Erlaubnis.
+- **„＋ Neue Packung“:** Kennt die App die Packungsgröße, reicht ein Tipp
+  (mit Rückgängig); sonst fragt sie einmal und merkt es sich.
+- **Die Mitteilung** (*Werte → Medikamente → 🔔 Bescheid, bevor es leer
+  ist*, von selbst aus): werktags zwischen 9 und 12 Uhr – dann hat die
+  Praxis offen –, höchstens alle drei Tage, längstens 30 Tage; ein Stichtag
+  am Samstag meldet sich am Montag. Sie sagt nur „Ein Medikament geht zur
+  Neige … in Mahlzeit steht, welches“. Dasselbe Abo und dieselbe Kennung
+  wie die Erinnerung am Abend (v18); jede lässt sich für sich ausschalten,
+  das Abo wird erst aufgegeben, wenn beide aus sind.
+- **Was das Handy verlässt:** Für die Mitteilung nur **ein Datum** – ab
+  wann erinnert werden soll (`rezeptAb`: das früheste Medikament) – nach
+  `mahlzeit_rezept` über `mahlzeit_rezept_melden`. Keine Namen, keine
+  Mengen, keine Ärzte. Blutdruck, Medikamente und Ärzte gehen **nicht** an
+  Tobi; das steht in der Karte und unter *Mehr → Lebenszeichen*.
+  `werteFuerTobi` lässt nur die fünf bisherigen Arten durch (`TOBI_ARTEN`):
+  Die Tabelle `mahlzeit_werte` nimmt nur diese an – ein Blutdruck in der
+  Sendung ließe sie ganz scheitern, und Tobi bekäme gar keine Werte mehr.
+- **Ohne Netz:** Eintragen, Rechnen und der Hinweis auf *Heute* brauchen
+  kein Netz. Einschalten der Mitteilung braucht einmal Netz; ein geänderter
+  Stichtag (neue Packung, neu gezählt) wird nachgeschickt – beim Öffnen,
+  beim Weglegen, bei `online`.
+- **Sicherung:** Medikamente, Ärzte und Blutdruck sind in der Sicherung
+  (`ordnen` räumt beim Einlesen auf).
+
+**Server:** `supabase/rezept.sql` (Tabelle `mahlzeit_rezept`,
+`mahlzeit_rezept_melden`, der Anstoß alle 15 Minuten weckt jetzt auch für
+Medikamente), `supabase/functions/mahlzeit-erinnerung/lauf.js`
+(`rezeptFaellig`). Beides am 1.12. eingespielt und live mit einer Testzeile
+geprüft (anmelden, Durchlauf, abmelden). Auf einem echten Handy ist die
+Mitteilung noch nicht gesehen – wie die von v18.
+
+**Für Tobi nachsehen** (Supabase, SQL):
+
+```sql
+-- Hat Uwe die Mitteilung an, und ab wann ist ein Rezept fällig?
+select ab, gesendet, at from public.mahlzeit_rezept;
+```
+
+**Geprüft** in `tests/test-mz-medis.mjs` (82) und `tests/test-mz-erinnerung.mjs`:
+- Blutdruck lesen (auch vertauscht, in einem Feld), Schnitt, Liste, löschen
+- Vorrat: 30 Stück bei 2 am Tag reichen 15 Tage, fällig am 9.12., nicht am
+  8.; halbe Tabletten; „bei Bedarf“ ohne Rechnung; neue Packung
+- Medikament mit neuem Arzt anlegen, ändern, löschen, Rückgängig; Ärzte
+- der Hinweis auf *Heute*, „Später“, am nächsten Tag wieder da
+- an Tobi geht kein Blutdruck, kein Medikament, kein Arzt
+- Mitteilung: an den Server nur ein Datum; neuer Stichtag nach neuer
+  Packung; ohne Netz geändert und nachgeschickt; beide Mitteilungen
+  nebeneinander; iPhone im Browser
+- Server: wer wann dran ist (Werktag, Uhrzeit des Handys, drei Tage
+  Abstand, 30 Tage), was beim Push-Dienst ankommt, tote Abos; fehlt die
+  Tabelle, läuft die Erinnerung am Abend trotzdem
+- ganz ohne Netz: eintragen, speichern, Hinweis
+
 ## Nichts Persönliches im öffentlichen Repo, neue Kennung (v19, 27.11.2026)
 
 Dieses Repository ist öffentlich. In den Notizen standen Uwes Alter, Gewicht

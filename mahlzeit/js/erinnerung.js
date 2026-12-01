@@ -23,9 +23,11 @@
  * gemerkt ist nur, was wirklich ankam.
  */
 import { echtesGeraet } from './lebenszeichen.js';
+import { rezeptAb } from './rechnen.js';
 
 export const FUNKTION = 'https://vjyohppohmvhhxgwouti.supabase.co/functions/v1/mahlzeit-erinnerung';
 export const MELDEN = 'https://vjyohppohmvhhxgwouti.supabase.co/rest/v1/rpc/mahlzeit_erinnerung_melden';
+export const REZEPT_MELDEN = 'https://vjyohppohmvhhxgwouti.supabase.co/rest/v1/rpc/mahlzeit_rezept_melden';
 const OEFFENTLICH = 'sb_publishable_wTUNShIKMFjCOmZzQuuN-A_vFHPkKUI';
 const SCHLUESSEL = 'mahlzeit.erinnerung.v1';
 export const UHRZEITEN = ['19:00', '20:00', '21:00'];
@@ -34,9 +36,12 @@ export const STANDARD_UHR = '20:00';
 function lesen() {
   try {
     const z = JSON.parse(localStorage.getItem(SCHLUESSEL) || 'null') || {};
-    return { an: z.an === true, uhr: UHRZEITEN.includes(z.uhr) ? z.uhr : STANDARD_UHR, kennung: /^[a-z0-9]{20,40}$/.test(z.kennung || '') ? z.kennung : '', gemeldet: typeof z.gemeldet === 'string' ? z.gemeldet : '' };
+    return {
+      an: z.an === true, uhr: UHRZEITEN.includes(z.uhr) ? z.uhr : STANDARD_UHR, kennung: /^[a-z0-9]{20,40}$/.test(z.kennung || '') ? z.kennung : '', gemeldet: typeof z.gemeldet === 'string' ? z.gemeldet : '',
+      rezept: z.rezept === true, rezeptGemeldet: typeof z.rezeptGemeldet === 'string' ? z.rezeptGemeldet : '',
+    };
   } catch {
-    return { an: false, uhr: STANDARD_UHR, kennung: '', gemeldet: '' };
+    return { an: false, uhr: STANDARD_UHR, kennung: '', gemeldet: '', rezept: false, rezeptGemeldet: '' };
   }
 }
 
@@ -106,8 +111,8 @@ export function stand(daten, tag) {
 
 const zeitzone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin'; } catch { return 'Europe/Berlin'; } };
 
-async function melden(rumpf, holen) {
-  const r = await mitFrist((signal) => holen(MELDEN, {
+async function melden(rumpf, holen, adresse = MELDEN) {
+  const r = await mitFrist((signal) => holen(adresse, {
     method: 'POST',
     headers: { 'content-type': 'application/json', apikey: OEFFENTLICH },
     body: JSON.stringify(rumpf),
@@ -174,11 +179,81 @@ export async function ausschalten({ holen = (...a) => fetch(...a) } = {}) {
   try {
     if (z.kennung) await melden({ p_kennung: z.kennung, p_an: false }, holen);
   } catch { /* ohne Abo beim Push-Dienst kommt auch nichts mehr an */ }
+  if (!z.rezept) await aboAufgeben();
+}
+
+/** Das Abo beim Push-Dienst aufgeben – erst, wenn keine der beiden Mitteilungen es mehr braucht. */
+async function aboAufgeben() {
   try {
     const reg = await navigator.serviceWorker.ready;
     const abo = await reg.pushManager.getSubscription();
     if (abo) await abo.unsubscribe();
   } catch { /* kein Abo */ }
+}
+
+// --- Bescheid, bevor ein Medikament leer ist (v20) ------------------------------
+
+/*
+ * Tobi, 1.12.2026: „benachrichtung, wann die pillen wieder abgeholt werden
+ * müssen also fast leer sind“. Dasselbe Abo wie die Erinnerung am Abend,
+ * dieselbe Kennung, eine eigene Zeile beim Server (mahlzeit_rezept_melden,
+ * supabase/rezept.sql). Dorthin geht nur ein Datum: ab wann erinnert werden
+ * soll (rechnen.js rezeptAb – eine Woche, bevor das erste Medikament leer
+ * ist). Welche Medikamente es sind, bleibt auf dem Handy; die Mitteilung
+ * sagt nur „ein Medikament geht zur Neige“.
+ */
+export const rezeptZustand = () => ({ an: lesen().rezept });
+
+const rezeptAbdruck = (ab, abo) => `${ab || '-'}|${abo.endpoint}`;
+
+async function rezeptAblegen(z, abo, daten, holen) {
+  const ab = rezeptAb(daten);
+  await melden({ p_kennung: z.kennung, p_an: true, p_abo: abo, p_tz: zeitzone(), p_ab: ab }, holen, REZEPT_MELDEN);
+  return rezeptAbdruck(ab, abo);
+}
+
+/** Einschalten (nach einem Tipp). Wirft mit einem Satz, wenn es nicht geht. */
+export async function rezeptEinschalten(daten, { ios = false, holen = (...a) => fetch(...a) } = {}) {
+  const h = hindernis({ ios });
+  if (h.grund) throw new Error(h.text);
+  if (navigator.onLine === false) throw new Error('Zum Einschalten braucht es einmal Netz.');
+  if ((await Notification.requestPermission()) !== 'granted') throw new Error('Ohne Erlaubnis keine Mitteilungen.');
+  let abo;
+  try {
+    abo = await aboHolen(holen);
+  } catch (e) {
+    throw new Error(/Schlüssel/.test(e?.message || '') ? e.message : 'Das hat nicht geklappt. Ist das Handy online? Dann gleich noch einmal.');
+  }
+  const z = lesen();
+  z.kennung = z.kennung || neueKennung();
+  try {
+    z.rezeptGemeldet = await rezeptAblegen(z, alsJson(abo), daten, holen);
+  } catch {
+    throw new Error('Der Server ist gerade nicht erreichbar. Gleich noch einmal versuchen.');
+  }
+  z.rezept = true;
+  schreiben(z);
+}
+
+/** Ausschalten: sofort aus; beim Server abmelden, soweit erreichbar. */
+export async function rezeptAusschalten({ holen = (...a) => fetch(...a) } = {}) {
+  const z = lesen();
+  schreiben({ ...z, rezept: false, rezeptGemeldet: '' });
+  try {
+    if (z.kennung) await melden({ p_kennung: z.kennung, p_an: false }, holen, REZEPT_MELDEN);
+  } catch { /* ohne Netz: Die Zeile läuft beim Server von selbst aus (30 Tage nach dem Stichtag) */ }
+  if (!z.an) await aboAufgeben();
+}
+
+/** Den Stichtag nachmelden, wenn er sich geändert hat (neue Packung, anderer Vorrat) – oder das Abo. */
+async function rezeptStatusMelden(daten, holen) {
+  const z = lesen();
+  if (!z.rezept || !z.kennung) return false;
+  const abo = alsJson(await aboHolen(holen, { neu: false }));
+  if (rezeptAbdruck(rezeptAb(daten), abo) === z.rezeptGemeldet) return false;
+  const rezeptGemeldet = await rezeptAblegen(z, abo, daten, holen);
+  schreiben({ ...lesen(), rezeptGemeldet });
+  return true;
 }
 
 /**
@@ -188,17 +263,21 @@ export async function ausschalten({ holen = (...a) => fetch(...a) } = {}) {
  * Wirft nie.
  */
 export async function statusMelden(daten, { tag, holen = (...a) => fetch(...a) } = {}) {
+  let etwas = false;
   try {
-    const z = lesen();
-    if (!z.an || !z.kennung || !echtesGeraet()) return false;
+    if (!echtesGeraet()) return false;
     if (hindernis().grund || Notification.permission !== 'granted') return false;
+    // Die Medikamente zuerst und für sich: Scheitert das eine, geht das andere trotzdem.
+    try { etwas = await rezeptStatusMelden(daten, holen); } catch { /* später noch einmal */ }
+    const z = lesen();
+    if (!z.an || !z.kennung) return etwas;
     const abo = alsJson(await aboHolen(holen, { neu: false }));
-    if (abdruck(z.uhr, stand(daten, tag), abo) === z.gemeldet) return false;
+    if (abdruck(z.uhr, stand(daten, tag), abo) === z.gemeldet) return etwas;
     const gemeldet = await ablegen(z, abo, daten, tag, holen);
     schreiben({ ...lesen(), gemeldet });
     return true;
   } catch {
-    return false;
+    return etwas;
   }
 }
 

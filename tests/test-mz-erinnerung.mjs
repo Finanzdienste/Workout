@@ -15,7 +15,7 @@
 import { readFileSync } from 'node:fs';
 import * as L from '../mahlzeit/supabase/functions/mahlzeit-erinnerung/lauf.js';
 import * as W from '../mahlzeit/supabase/functions/mahlzeit-erinnerung/webpush.js';
-import { oeffne, pruefer, eintragen } from './mz-hilfe.mjs';
+import { oeffne, pruefer, eintragen, pushSkript } from './mz-hilfe.mjs';
 
 const { check, ende } = pruefer();
 
@@ -43,11 +43,18 @@ const auth = crypto.getRandomValues(new Uint8Array(16));
 const ABO = { endpoint: 'https://web.push.apple.com/QEtestabo', keys: { p256dh: W.b64url.zu(geraetPub), auth: W.b64url.zu(auth) } };
 const VAPID = { ...(await W.schluesselpaar()), subject: L.SUBJECT };
 
-function server(zeilen, { pushStatus = 201 } = {}) {
-  const log = { push: [], patch: [], geloescht: [] };
+function server(zeilen, { pushStatus = 201, rezepte = [], rezeptKaputt = false } = {}) {
+  const log = { push: [], patch: [], geloescht: [], rezeptPatch: [], rezeptGeloescht: [] };
   const holen = async (url, init = {}) => {
     const u = String(url);
     if (u.includes('/rest/v1/rpc/freizeit_push_schluessel')) return new Response(JSON.stringify({ oeffentlich: VAPID.oeffentlich, privat: VAPID.privat }));
+    if (u.includes('/rest/v1/mahlzeit_rezept')) {
+      if (rezeptKaputt) return new Response('{"message":"relation does not exist"}', { status: 404 });
+      const k = /kennung=eq\.([a-z0-9]+)/.exec(u)?.[1];
+      if ((init.method || 'GET') === 'GET') return new Response(JSON.stringify(rezepte.filter((z) => z.ab)));
+      if (init.method === 'PATCH') { log.rezeptPatch.push({ k, ...JSON.parse(init.body) }); Object.assign(rezepte.find((z) => z.kennung === k) || {}, JSON.parse(init.body)); return new Response(''); }
+      if (init.method === 'DELETE') { log.rezeptGeloescht.push(k); return new Response(''); }
+    }
     if (u.includes('/rest/v1/mahlzeit_erinnerung')) {
       const k = /kennung=eq\.([a-z0-9]+)/.exec(u)?.[1];
       if ((init.method || 'GET') === 'GET') return new Response(JSON.stringify(k ? zeilen.filter((z) => z.kennung === k) : zeilen));
@@ -96,6 +103,46 @@ check(r.ok === false && r.grund === 'grenze' && s.log.push.length === 5, 'die se
 r = await L.probe({ url: 'https://x.supabase.co', schluessel: 'geheim', kennung: 'unbekanntekennung2345678', holen: s.holen });
 check(r.grund === 'fehlt' && (await L.probe({ url: 'x', schluessel: 'y', kennung: 'kurz', holen: s.holen })).grund === 'kennung', 'unbekannte oder kaputte Kennung: nichts');
 
+// --- 1b. Medikamente (v20): „Ein Medikament geht zur Neige“ -------------------
+// Tobi, 1.12.2026: „benachrichtung, wann die pillen wieder abgeholt werden müssen also fast leer sind“.
+// Der 1.12.2026 ist ein Dienstag; 08:00 UTC = 09:00 in Berlin.
+const REZEPT = { kennung: 'rezeptkennung23456789abc', tz: 'Europe/Berlin', ab: '2026-12-01', gesendet: null };
+check(L.rezeptFaellig(REZEPT, um('2026-12-01T07:59:00Z')) === null, 'Medikamente: 8:59 – noch nicht');
+f = L.rezeptFaellig(REZEPT, um('2026-12-01T08:00:00Z'));
+check(f?.tag === '2026-12-01' && f.text === L.REZEPT_TEXT && !/\d|Uwe|mg/.test(f.text), `9:00 am Stichtag: „${f?.text}“ – ohne Namen, ohne Zahl`);
+check(L.rezeptFaellig(REZEPT, um('2026-12-01T11:01:00Z')) === null, 'nach 12 Uhr nicht mehr');
+check(L.rezeptFaellig({ ...REZEPT, ab: '2026-12-02' }, um('2026-12-01T08:00:00Z')) === null, 'vor dem Stichtag: still');
+check(L.rezeptFaellig({ ...REZEPT, ab: null }, um('2026-12-01T08:00:00Z')) === null && L.rezeptFaellig({ ...REZEPT, ab: 'quatsch' }, um('2026-12-01T08:00:00Z')) === null, 'ohne Stichtag: still');
+check(L.rezeptFaellig({ ...REZEPT, ab: '2026-12-05' }, um('2026-12-05T08:00:00Z')) === null && L.rezeptFaellig({ ...REZEPT, ab: '2026-12-05' }, um('2026-12-06T08:00:00Z')) === null, 'Samstag und Sonntag: still (die Praxis hat zu)');
+check(L.rezeptFaellig({ ...REZEPT, ab: '2026-12-05' }, um('2026-12-07T08:00:00Z')) !== null, 'Stichtag am Samstag: Montag früh');
+check(L.rezeptFaellig({ ...REZEPT, gesendet: '2026-12-01' }, um('2026-12-01T08:30:00Z')) === null && L.rezeptFaellig({ ...REZEPT, gesendet: '2026-12-01' }, um('2026-12-03T08:00:00Z')) === null, 'erinnert: zwei Tage Ruhe');
+check(L.rezeptFaellig({ ...REZEPT, gesendet: '2026-12-01' }, um('2026-12-04T08:00:00Z')) !== null, 'am dritten Tag danach noch einmal – solange keine neue Packung eingetragen ist');
+check(L.rezeptFaellig({ ...REZEPT, gesendet: '2026-12-28' }, um('2026-12-31T08:00:00Z')) !== null && L.rezeptFaellig({ ...REZEPT, gesendet: '2026-12-28' }, um('2027-01-04T08:00:00Z')) === null, 'nach 30 Tagen ist Schluss – niemand wird ewig angetippt');
+check(L.rezeptFaellig({ ...REZEPT, tz: 'America/New_York' }, um('2026-12-01T08:00:00Z')) === null && L.rezeptFaellig({ ...REZEPT, tz: 'America/New_York' }, um('2026-12-01T14:00:00Z')) !== null, 'nach der Uhr des Handys, nicht des Servers');
+
+const REZEPT_JETZT = um('2026-12-01T08:00:00Z');
+let rezepte = [{ ...REZEPT, abo: ABO }, { ...REZEPT, kennung: 'spaeterdran23456789abcde', ab: '2026-12-20', abo: ABO }, { ...REZEPT, kennung: 'fremderdienst23456789abc', abo: { ...ABO, endpoint: 'https://boese.example/x' } }];
+s = server([{ ...ZEILE, abo: ABO }], { rezepte });
+r = await L.lauf({ url: 'https://x.supabase.co', schluessel: 'geheim', holen: s.holen, jetzt: REZEPT_JETZT });
+check(r.faellig === 0 && r.rezept.zeilen === 3 && r.rezept.faellig === 2 && r.rezept.gesendet === 1 && r.rezept.tot === 1, `ein Durchlauf morgens: 2 fällig, 1 geschickt, 1 mit fremdem Dienst verworfen; die Erinnerung am Abend ist nicht dran (${JSON.stringify(r.rezept)})`);
+const rp = s.log.push[0];
+const rklar = JSON.parse((await W.entschluesseln(rp.body, { privat: geraet.privateKey, oeffentlich: geraetPub, auth })).text);
+check(s.log.push.length === 1 && rp.headers.Topic === 'mahlzeit-rezept' && rp.headers.TTL === '28800' && rklar.tag === 'mahlzeit-rezept' && rklar.text === L.REZEPT_TEXT, `an den Push-Dienst: Thema „mahlzeit-rezept“, acht Stunden haltbar – das Handy liest: „${rklar.text}“`);
+check(s.log.rezeptPatch.length === 1 && s.log.rezeptPatch[0].gesendet === '2026-12-01' && s.log.rezeptGeloescht.join() === 'fremderdienst23456789abc' && s.log.patch.length === 0, 'gemerkt: heute erinnert; die Zeile der Erinnerung am Abend bleibt unberührt');
+r = await L.lauf({ url: 'https://x.supabase.co', schluessel: 'geheim', holen: s.holen, jetzt: REZEPT_JETZT + 15 * 60000 });
+check(r.rezept.gesendet === 0 && s.log.push.length === 1, 'eine Viertelstunde später: kein zweites Mal');
+// Beides am selben Handy stört sich nicht: abends die eine, morgens die andere.
+rezepte = [{ ...REZEPT, kennung: ZEILE.kennung, abo: ABO }];
+s = server([{ ...ZEILE, abo: ABO }], { rezepte });
+r = await L.lauf({ url: 'https://x.supabase.co', schluessel: 'geheim', holen: s.holen, jetzt: JETZT });
+check(r.gesendet === 1 && r.rezept.faellig === 0 && s.log.push[0].headers.Topic === 'mahlzeit-abend', 'abends: nur die Erinnerung ans Abendessen');
+// Fehlt die Tabelle (Function vor dem SQL ausgeliefert), läuft der Abend trotzdem.
+s = server([{ ...ZEILE, abo: ABO }], { rezeptKaputt: true });
+r = await L.lauf({ url: 'https://x.supabase.co', schluessel: 'geheim', holen: s.holen, jetzt: JETZT });
+check(r.gesendet === 1 && r.rezept.zeilen === 0 && r.versuche.some((v) => v.startsWith('rezept lesen')), 'kann mahlzeit_rezept nicht gelesen werden, geht die Erinnerung am Abend trotzdem raus');
+const rezeptSql = readFileSync(new URL('../mahlzeit/supabase/rezept.sql', import.meta.url), 'utf8');
+check(/create table if not exists mahlzeit_rezept/.test(rezeptSql) && /mahlzeit_rezept_melden/.test(rezeptSql) && /isodow/.test(rezeptSql) && !/name|medikament text|dosis/i.test(rezeptSql.replace(/--.*$/gm, '').replace(/comment on[^;]*;/g, '')), 'rezept.sql: eine Tabelle mit Abo und Datum – keine Spalte für Namen oder Mengen');
+
 // --- 2. Der Service Worker ---------------------------------------------------
 const swText = readFileSync(new URL('../mahlzeit/sw.js', import.meta.url), 'utf8');
 const hoerer = {};
@@ -143,22 +190,7 @@ const STAND = {
 };
 const FUNKTION = /functions\/v1\/mahlzeit-erinnerung/;
 const MELDEN = /rpc\/mahlzeit_erinnerung_melden/;
-/* Der Push-Dienst des Browsers, nachgebaut: Erlaubnis, Abo, Kündigen – mit Zählern. */
-function pushNachbauen(antwort) {
-  window.__push = { erlaubnis: 'default', antwort, gefragt: 0, abos: 0, gekuendigt: 0, abo: null, arg: null };
-  const abo = {
-    endpoint: 'https://web.push.apple.com/QEtestabo', options: {},
-    toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }; },
-    unsubscribe: async () => { window.__push.gekuendigt++; window.__push.abo = null; return true; },
-  };
-  const reg = { pushManager: {
-    getSubscription: async () => window.__push.abo,
-    subscribe: async (o) => { window.__push.arg = { sichtbar: o.userVisibleOnly, bytes: o.applicationServerKey.length }; window.__push.abos++; window.__push.abo = abo; return abo; },
-  } };
-  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve(reg), register: async () => reg, addEventListener() {}, controller: null } });
-  window.Notification = { get permission() { return window.__push.erlaubnis; }, requestPermission: async () => { window.__push.gefragt++; window.__push.erlaubnis = window.__push.antwort; return window.__push.antwort; } };
-}
-const skript = (antwort) => `(${pushNachbauen.toString()})(${JSON.stringify(antwort)})`;
+const skript = pushSkript;
 const weg = (page) => page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
 const da = (page) => page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
 

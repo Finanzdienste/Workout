@@ -526,7 +526,164 @@ export function werteSchnitt(stand, art) {
   return { wert: Math.round(letzte.reduce((a, w) => a + w.wert, 0) / letzte.length), anzahl: letzte.length };
 }
 
-export const WERTE_ARTEN = ['gewicht', 'zucker', 'hba1c', 'schlaf', 'schritte'];
+export const WERTE_ARTEN = ['gewicht', 'zucker', 'hba1c', 'schlaf', 'schritte', 'druck'];
+
+// --- Blutdruck (v20) ---------------------------------------------------------
+
+/*
+ * Tobi, 1.12.2026: „Blutdruck, welcher arzt, medikamente und benachrichtung,
+ * wann die pillen wieder abgeholt werden müssen also fast leer sind. Bei jedem
+ * Medikament Arzt“. Ein Blutdruck ist ein Wert der Art „druck“: wert ist der
+ * obere (systolische), dia der untere, puls nach Wunsch. Wie alle Werte hier:
+ * gezeigt, nicht bewertet.
+ */
+export const DRUCK_GRENZEN = { sys: [60, 260], dia: [30, 160], puls: [30, 220] };
+
+/**
+ * Was jemand vom Messgerät abtippt: oben „135“ und unten „85“ – oder alles in
+ * einem Feld („135/85“, „135 85“, „135 zu 85“). Zurück kommt
+ * { sys, dia, puls } (puls null, wenn leer) oder { fehler } mit einem Satz.
+ */
+export function leseDruck(oben, unten = '', puls = '') {
+  let o = String(oben ?? '').trim();
+  let u = String(unten ?? '').trim();
+  const zusammen = o.match(/^(\d{2,3})\s*(?:\/|:|-|zu|auf|\s)\s*(\d{2,3})$/i);
+  if (zusammen && !u) [, o, u] = zusammen;
+  const sys = /^\d{2,3}$/.test(o) ? Number(o) : NaN;
+  const dia = /^\d{2,3}$/.test(u) ? Number(u) : NaN;
+  const innen = (n, [min, max]) => Number.isFinite(n) && n >= min && n <= max;
+  if (!innen(sys, DRUCK_GRENZEN.sys) || !innen(dia, DRUCK_GRENZEN.dia)) return { fehler: 'Blutdruck bitte so, wie er auf dem Gerät steht: oben z. B. 135, unten 85.' };
+  if (dia >= sys) return { fehler: 'Der obere Wert ist der größere – oben z. B. 135, unten 85.' };
+  const p = String(puls ?? '').trim();
+  if (!p) return { sys, dia, puls: null };
+  const pz = /^\d{2,3}$/.test(p) ? Number(p) : NaN;
+  if (!innen(pz, DRUCK_GRENZEN.puls)) return { fehler: 'Puls bitte als Zahl, z. B. 72 – oder leer lassen.' };
+  return { sys, dia, puls: pz };
+}
+
+/** „135/85“ oder „135/85 · Puls 72“. */
+export const druckText = (w) => `${zahl(w.wert)}/${zahl(w.dia)}${w.puls ? ` · Puls ${zahl(w.puls)}` : ''}`;
+
+/** Schnitt der letzten sieben Messungen (ab drei), sonst null: { sys, dia, anzahl }. */
+export function druckSchnitt(stand) {
+  const letzte = werteVon(stand, 'druck').slice(-7);
+  if (letzte.length < 3) return null;
+  const mittel = (f) => Math.round(letzte.reduce((a, w) => a + w[f], 0) / letzte.length);
+  return { sys: mittel('wert'), dia: mittel('dia'), anzahl: letzte.length };
+}
+
+// --- Medikamente und Ärzte (v20) ---------------------------------------------
+
+/*
+ * Ein Medikament: Name, Stärke (frei, „500 mg“), der Arzt, der es
+ * verschreibt, wie viele am Tag, und der Vorrat – wie viele an welchem Tag da
+ * waren. Daraus rechnet die App, wie lange es reicht. Sie fragt nicht jeden
+ * Tag, ob genommen wurde: Sie nimmt an, dass es läuft wie verschrieben, und
+ * wer nachzählt, trägt den Vorrat neu ein.
+ *
+ * MEDI_VORLAUF Tage, bevor es leer ist, heißt es „neues Rezept holen“ – eine
+ * Woche reicht für Anruf, Rezept und Apotheke, auch über ein Wochenende.
+ */
+export const MEDI_VORLAUF = 7;
+
+const text = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+const istTag = (t) => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t);
+const rund2 = (n) => Math.round(n * 100) / 100;
+
+export function aerzteOrdnen(roh) {
+  if (!Array.isArray(roh)) return [];
+  const ids = new Set();
+  return roh.filter((a) => a && typeof a === 'object' && typeof a.id === 'string' && text(a.n, 60) && !ids.has(a.id) && ids.add(a.id))
+    .map((a) => ({ id: a.id, n: text(a.n, 60), ...(text(a.fach, 40) ? { fach: text(a.fach, 40) } : {}), ...(telOrdnen(a.tel) ? { tel: telOrdnen(a.tel) } : {}) }));
+}
+
+/** Eine Telefonnummer, wie man sie tippt – nur Ziffern, +, Leerzeichen, / und -. Sonst ''. */
+export function telOrdnen(v) {
+  const t = text(v, 30);
+  return /^\+?[\d /()-]{3,30}$/.test(t) && (t.match(/\d/g) || []).length >= 3 ? t : '';
+}
+
+/** Für einen tel:-Link: nur + und Ziffern. */
+export const telLink = (tel) => String(tel || '').replace(/[^\d+]/g, '');
+
+export function medisOrdnen(roh, aerzte = []) {
+  if (!Array.isArray(roh)) return [];
+  const ids = new Set();
+  const zahlIn = (v, min, max) => (Number.isFinite(v) && v >= min && v <= max ? rund2(v) : null);
+  return roh.filter((m) => m && typeof m === 'object' && typeof m.id === 'string' && text(m.n, 60) && !ids.has(m.id) && ids.add(m.id))
+    .map((m) => {
+      const packung = zahlIn(m.packung, 1, 1000);
+      return {
+        id: m.id, n: text(m.n, 60),
+        ...(text(m.dosis, 40) ? { dosis: text(m.dosis, 40) } : {}),
+        arzt: aerzte.some((a) => a.id === m.arzt) ? m.arzt : '',
+        proTag: zahlIn(m.proTag, 0, 20) ?? 0,
+        vorrat: zahlIn(m.vorrat, 0, 5000) ?? 0,
+        vorratTag: istTag(m.vorratTag) ? m.vorratTag : '2000-01-01',
+        ...(packung ? { packung } : {}),
+      };
+    });
+}
+
+/** Wie viele an diesem Tag noch da sind (nie unter 0). */
+export function mediRest(m, tag) {
+  const tage = Math.max(0, abstand(m.vorratTag, tag));
+  return Math.max(0, rund2(m.vorrat - m.proTag * tage));
+}
+
+/**
+ * Wie es um ein Medikament steht:
+ *   rest     Stück heute
+ *   tage     so viele Tage reicht es noch, heute mitgezählt (null: „bei Bedarf“, proTag 0)
+ *   bis      der letzte Tag, für den es reicht (null, wenn schon leer oder bei Bedarf)
+ *   ab       ab diesem Tag heißt es „neues Rezept holen“ (null bei Bedarf)
+ *   faellig  ob es jetzt so weit ist
+ */
+export function mediStand(m, tag) {
+  const rest = mediRest(m, tag);
+  if (!(m.proTag > 0)) return { rest, tage: null, bis: null, ab: null, faellig: false };
+  const tage = Math.floor(rest / m.proTag + 1e-9);
+  const leer = plusTage(m.vorratTag, Math.floor(m.vorrat / m.proTag + 1e-9));
+  return { rest, tage, bis: tage > 0 ? plusTage(tag, tage - 1) : null, ab: plusTage(leer, -MEDI_VORLAUF), faellig: tage <= MEDI_VORLAUF };
+}
+
+/** „reicht noch 12 Tage (bis Sa, 13.12.)“, „reicht noch heute“, „ist leer“ – oder '' bei Bedarf. */
+export function mediReichtText(st) {
+  if (st.tage === null) return '';
+  if (st.tage <= 0) return 'ist leer';
+  if (st.tage === 1) return 'reicht noch heute';
+  return `reicht noch ${st.tage} Tage (bis ${datumKurz(st.bis)})`;
+}
+
+/** „2 am Tag“, „½ am Tag“, „1½ am Tag“, „bei Bedarf“. */
+export function proTagText(n) {
+  if (!(n > 0)) return 'bei Bedarf';
+  const ganz = Math.floor(n);
+  const rest = rund2(n - ganz);
+  const bruch = { 0.5: '½', 0.25: '¼', 0.75: '¾' }[rest];
+  if (bruch) return `${ganz || ''}${bruch} am Tag`;
+  return `${String(rund2(n)).replace('.', ',')} am Tag`;
+}
+
+/** „24“, „24,5“ */
+export const stueckText = (n) => String(rund2(n)).replace('.', ',');
+
+/** Die Medikamente, für die jetzt ein Rezept fällig ist – das knappste zuerst. */
+export function medisFaellig(stand, tag) {
+  return (stand.medis || []).map((m) => ({ m, st: mediStand(m, tag), arzt: (stand.aerzte || []).find((a) => a.id === m.arzt) || null }))
+    .filter((x) => x.st.faellig).sort((a, b) => a.st.tage - b.st.tage || a.m.n.localeCompare(b.m.n));
+}
+
+/** Der früheste Tag, ab dem für irgendein Medikament ein Rezept fällig ist – oder null. */
+export function rezeptAb(stand) {
+  const tage = (stand.medis || []).map((m) => mediStand(m, m.vorratTag).ab).filter(Boolean).sort();
+  return tage[0] || null;
+}
+
+/** Eine neue Packung: Was heute noch da ist plus die neue, mit heute als Stichtag. */
+export function mediNachfuellen(m, anzahl, tag) {
+  return { ...m, vorrat: rund2(Math.min(5000, mediRest(m, tag) + anzahl)), vorratTag: tag };
+}
 
 /** Werte einer Art, ältester zuerst. */
 export function werteVon(stand, art) {
@@ -554,6 +711,8 @@ export function leererStand() {
     // für beide Wege. Was gilt, beantwortet der Kollege selbst (art).
     hafer: { art: null, proMonat: 3, amStueck: 3, alleMonate: 1, tage: [] },
     werte: [],
+    aerzte: [],
+    medis: [],
     hinweise: {},
     sicherung: null,
     sport: sportOrdnen(null),
@@ -583,7 +742,9 @@ export function ordnen(roh) {
     if ([1, 2, 3, 4].includes(roh.hafer.alleMonate)) s.hafer.alleMonate = roh.hafer.alleMonate;
     if (Array.isArray(roh.hafer.tage)) s.hafer.tage = [...new Set(roh.hafer.tage.filter((t) => /^\d{4}-\d{2}-\d{2}$/.test(t)))].sort();
   }
-  if (Array.isArray(roh.werte)) s.werte = roh.werte.filter((w) => w && WERTE_ARTEN.includes(w.art) && Number.isFinite(w.wert) && /^\d{4}-\d{2}-\d{2}$/.test(w.tag));
+  if (Array.isArray(roh.werte)) s.werte = roh.werte.filter((w) => w && WERTE_ARTEN.includes(w.art) && Number.isFinite(w.wert) && /^\d{4}-\d{2}-\d{2}$/.test(w.tag) && (w.art !== 'druck' || Number.isFinite(w.dia)));
+  s.aerzte = aerzteOrdnen(roh.aerzte);
+  s.medis = medisOrdnen(roh.medis, s.aerzte);
   if (roh.hinweise && typeof roh.hinweise === 'object') s.hinweise = { ...roh.hinweise };
   if (typeof roh.sicherung === 'string') s.sicherung = roh.sicherung;
   s.sport = sportOrdnen(roh.sport);
@@ -637,10 +798,11 @@ export function protokollTage(stand, von, bis) {
         kcal: kcalVon(e), kh: khVon(e), ei: eiVon(e),
       })),
     })).filter((z) => z.eintraege.length);
-    const werte = (stand.werte || []).filter((w) => w.tag === tag && ['gewicht', 'zucker'].includes(w.art))
+    const werte = (stand.werte || []).filter((w) => w.tag === tag && ['gewicht', 'zucker', 'druck'].includes(w.art))
       .sort((a, b) => (a.uhr || '').localeCompare(b.uhr || ''))
       .map((w) => (w.art === 'gewicht'
         ? `Gewicht ${String(w.wert).replace('.', ',')} kg`
+        : w.art === 'druck' ? `Blutdruck ${druckText(w)}${w.uhr ? ` (${w.uhr})` : ''}`
         : `Blutzucker ${zahl(w.wert)} mg/dl${[ZUCKER_WANN.find((z) => z.id === w.wann)?.n, w.uhr].filter(Boolean).length ? ` (${[ZUCKER_WANN.find((z) => z.id === w.wann)?.n, w.uhr].filter(Boolean).join(', ')})` : ''}`));
     return { tag, zeiten, summe: summe(liste), hafer: istHafertag(stand, tag), werte };
   });

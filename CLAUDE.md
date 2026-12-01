@@ -329,7 +329,18 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Datei und Datenbank stimmen überein, ein Test dort wacht, dass keine
   Kennung zurückkommt. Uwes Handy hat am 27.11. um
   18:55 gewechselt (`mahlzeit_wechsel.fertig`), Werte und Name sind
-  mitgezogen; die Datenbank steht so wie in `geraet.sql`.
+  mitgezogen; die Datenbank steht so wie in `geraet.sql`. Mahlzeit v20
+  (1.12.): Blutdruck unter *Werte* (Art `druck`, `wert`/`dia`/`puls`),
+  Medikamente mit Arzt und Vorrat (`stand.medis`, `stand.aerzte`,
+  `mediStand` in `js/rechnen.js`): eine Woche vor dem Leerwerden „Neues
+  Rezept holen“ auf *Heute*, dazu eine Mitteilung werktags morgens
+  (`mahlzeit_rezept`, `supabase/rezept.sql`, `rezeptFaellig` in `lauf.js`) –
+  an den Server geht nur ein Datum. Blutdruck, Medikamente und Ärzte gehen
+  nicht an Tobi: `mahlzeit_werte` nimmt nur die fünf alten Arten an (ein
+  Blutdruck in der Sendung ließe sie scheitern), *Meine Apps* kennt sie auch
+  nicht. Will Tobi den Blutdruck sehen: erst die art-Prüfung der Tabelle und
+  `mahlzeit_lesen`/`werte.js` im Repo Apps erweitern, dann `TOBI_ARTEN`.
+  Test `tests/test-mz-medis.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,
