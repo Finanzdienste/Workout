@@ -56,9 +56,13 @@ check(R.telLink('0123 / 456-789') === '0123456789' && R.telLink('+49 (30) 12 34'
 const prot = R.protokollText({ tage: { [TAG]: [{ id: 'a', n: 'Apfel', p: '1 Stück', m: 1, kcal: 80, z: 'morgens' }] }, werte: [{ id: 'd', art: 'druck', tag: TAG, uhr: '07:20', wert: 135, dia: 85, puls: 72 }], hafer: { tage: [] } }, TAG, TAG);
 check(prot.includes('Werte: Blutdruck 135/85 · Puls 72 (07:20)'), 'im Ernährungsprotokoll steht der Blutdruck des Tages mit');
 
-// Was an Tobi geht: der Blutdruck nicht (die Tabelle dort nähme ihn nicht an – die ganze Sendung scheiterte).
-const fuerTobi = LZ.werteFuerTobi({ werte: [{ id: 'g', art: 'gewicht', tag: TAG, wert: 98.4 }, { id: 'd', art: 'druck', tag: TAG, wert: 135, dia: 85 }] }, plus(TAG, -60));
-check(fuerTobi.length === 1 && fuerTobi[0].art === 'gewicht' && LZ.TOBI_ARTEN.length === 5 && !LZ.TOBI_ARTEN.includes('druck'), 'an Tobi gehen weiter nur die fünf Arten – der Blutdruck bleibt auf dem Handy');
+// Was an Tobi geht (v21): auch der Blutdruck, mit unterem Wert und Puls – Tobi: „Ja, Blutdruck auch in Meine Apps“.
+// Eine Art, die die Tabelle beim Server nicht kennt, geht nicht mit (sie ließe sonst die ganze Sendung scheitern).
+const fuerTobi = LZ.werteFuerTobi({ werte: [{ id: 'g', art: 'gewicht', tag: TAG, wert: 98.4 }, { id: 'd', art: 'druck', tag: TAG, uhr: '07:20', wert: 135, dia: 85, puls: 72 }, { id: 'e', art: 'druck', tag: TAG, wert: 128, dia: 82 }, { id: 'x', art: 'neueart', tag: TAG, wert: 1 }] }, plus(TAG, -60));
+check(JSON.stringify(fuerTobi) === JSON.stringify([{ id: 'g', art: 'gewicht', tag: TAG, wert: 98.4 }, { id: 'd', art: 'druck', tag: TAG, wert: 135, uhr: '07:20', dia: 85, puls: 72 }, { id: 'e', art: 'druck', tag: TAG, wert: 128, dia: 82 }]), `an Tobi: Gewicht und Blutdruck (oben, unten, Puls) – eine unbekannte Art nicht (${JSON.stringify(fuerTobi)})`);
+check(!('dia' in fuerTobi[0]) && LZ.TOBI_ARTEN.join() === 'gewicht,zucker,hba1c,schlaf,schritte,druck', 'die anderen Werte gehen wie bisher, ohne neue Felder');
+const werteSql = (await import('node:fs')).readFileSync(new URL('../mahlzeit/supabase/werte.sql', import.meta.url), 'utf8');
+check(LZ.TOBI_ARTEN.every((a) => werteSql.includes(`'${a}'`)) && /dia numeric/.test(werteSql) && /puls numeric/.test(werteSql), 'werte.sql: Die Tabelle beim Server kennt jede Art, die die App schickt, mit „dia“ und „puls“');
 
 // --- 2. In der App -------------------------------------------------------------
 const STAND = { v: 1, hinweise: { willkommen: TAG, erinnerung: TAG, uhrSpaeter: TAG, installiert: TAG }, essenTeilen: false, tage: { [TAG]: [{ id: 'a', n: 'Apfel', p: '1 Stück', m: 1, kcal: 80, z: 'morgens' }] }, werte: [{ id: 'g', art: 'gewicht', tag: TAG, wert: 98.4 }] };
@@ -91,6 +95,7 @@ await page.click('#karte-druck button[type="submit"]');
 check((await page.locator('#druck-schnitt').innerText()).includes('131/84'), 'nach drei Messungen: der Schnitt (131/84)');
 const karteDruck = await page.locator('#karte-druck').innerText();
 check(!/zu hoch|zu niedrig|gut|normal|erhöht|optimal/i.test(karteDruck) && karteDruck.includes('sagt dein Arzt'), 'gezeigt, nicht bewertet – „Was die Werte für dich heißen, sagt dein Arzt.“');
+check(karteDruck.includes('Geht wie deine anderen Werte an Tobi'), 'beim Blutdruck steht, dass er an Tobi geht');
 await page.locator('#karte-druck [data-tun="wert-weg"]').first().click();
 check((await o.gespeichert()).werte.filter((x) => x.art === 'druck').length === 2, 'ein Wert lässt sich löschen');
 await page.click('#meldung [data-tun="rueckgaengig"]');
@@ -210,9 +215,18 @@ check(stand.aerzte.length === 2 && stand.medis[0].arzt === stand.aerzte[0].id &&
 // --- 3. Was das Handy verlässt ---------------------------------------------------
 await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
 await page.waitForTimeout(600);
-check(anTobi.length >= 1 && anTobi.every((t) => !/druck|135|Tablette|Beispiel|0123/.test(t)) && anTobi.at(-1).includes('gewicht'), `an Tobi: das Gewicht – kein Blutdruck, kein Medikament, kein Arzt (${anTobi.length} Sendungen)`);
+const letzte = JSON.parse(anTobi.at(-1) || '{}');
+const druckAnTobi = (letzte.p_werte || []).filter((x) => x.art === 'druck');
+check(anTobi.length >= 1 && druckAnTobi.length === 3 && druckAnTobi.some((x) => x.wert === 135 && x.dia === 85 && x.puls === 72 && x.uhr === '07:20') && (letzte.p_werte || []).some((x) => x.art === 'gewicht'), `an Tobi: Gewicht und die drei Blutdruck-Messungen, mit unterem Wert und Puls (${anTobi.length} Sendungen)`);
+check(anTobi.every((t) => !/Tablette|Spray|Beispiel|Muster|0123|500 mg|medis|aerzte/.test(t)), 'kein Medikament, kein Arzt, keine Telefonnummer in dem, was an Tobi geht');
 await page.click('#reiter-mehr');
-check((await page.locator('#karte-lebenszeichen').innerText()).includes('Blutdruck, Medikamente und Ärzte bleiben auf deinem Handy'), 'unter „Mehr“ steht es auch: bleibt auf dem Handy');
+const lz = await page.locator('#karte-lebenszeichen').innerText();
+check(lz.includes('Gewicht, Blutzucker, Blutdruck, HbA1c, Schlaf und Schritte') && lz.includes('Medikamente und Ärzte bleiben auf deinem Handy') && !lz.includes('Blutdruck, Medikamente'), 'unter „Mehr“ steht, was mitgeht (auch der Blutdruck) und was bleibt (Medikamente, Ärzte)');
+await page.click('[data-tun="meldung"][data-an=""]');
+await page.click('#reiter-werte');
+check(!(await page.locator('#karte-druck').innerText()).includes('an Tobi'), 'Lebenszeichen aus: beim Blutdruck steht nichts von Tobi');
+await page.click('#reiter-mehr');
+await page.click('[data-tun="meldung"][data-an="1"]');
 check(o.fehler.length === 0, `keine Fehler in der Seite ${o.fehler.join(' | ')}`);
 await o.browser.close();
 

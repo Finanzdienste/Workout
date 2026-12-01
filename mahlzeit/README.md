@@ -16,6 +16,40 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Der Blutdruck geht an Tobi (v21, 1.12.2026)
+
+Auf die Frage, ob der Blutdruck auch in „Meine Apps“ auftauchen soll, sagte
+Tobi: „Ja, Blutdruck auch in Meine Apps“.
+
+**Was vorher war (v20, ein paar Stunden):** Der Blutdruck blieb auf dem
+Handy, und so stand es in der App. `mahlzeit_werte` nahm nur fünf Arten an.
+
+**Was jetzt gilt:**
+- **Mahlzeit schickt den Blutdruck mit** wie die anderen Werte: Art `druck`,
+  `wert` oben, `dia` unten, `puls` nach Wunsch (`TOBI_ARTEN`,
+  `werteFuerTobi` in `js/lebenszeichen.js`). Uwe ist einverstanden, dass
+  Tobi seine Gesundheitswerte sieht (21.11., v10/v13).
+- **In der App steht es:** bei der Karte Blutdruck („Geht wie deine anderen
+  Werte an Tobi“) und unter *Mehr → Lebenszeichen* („Gewicht, Blutzucker,
+  Blutdruck, HbA1c, Schlaf und Schritte“). Derselbe Schalter stellt es ab.
+  Uwes Handy meldete sich am 1.12. noch mit v19 – den Satz von v20 („bleibt
+  auf deinem Handy“) hat er also vermutlich nie gesehen.
+- **Medikamente und Ärzte bleiben auf dem Handy.** Die würde Tobi nur mit
+  Uwes ausdrücklichem Ja bekommen (wie das Essen in v14).
+- **Der Server** (`supabase/werte.sql`, eingespielt am 1.12., live mit
+  Testwerten geprüft): zwei Spalten `dia` und `puls`, die Art `druck`. Neu
+  außerdem: Eine Art, die die Tabelle nicht kennt, wird ausgelassen, statt
+  die ganze Sendung scheitern zu lassen.
+- **Meine Apps a8** zeigt ihn unter „Werte von Uwe“ (Repo
+  `Finanzdienste/Apps`, README „Uwes Blutdruck“).
+
+**Geprüft** in `tests/test-mz-medis.mjs`:
+- an Tobi gehen Gewicht und Blutdruck (oben, unten, Puls), eine unbekannte
+  Art nicht
+- `werte.sql` kennt jede Art, die die App schickt
+- kein Medikament, kein Arzt, keine Telefonnummer in der Sendung
+- die Texte in der App; Lebenszeichen aus: kein Satz zu Tobi beim Blutdruck
+
 ## Blutdruck, Medikamente mit Arzt, Bescheid vor dem Leerwerden (v20, 1.12.2026)
 
 Tobi: „Blutdruck, welcher arzt, medikamente und benachrichtung, wann die
@@ -62,11 +96,11 @@ Schritte und HbA1c. Medikamente und Ärzte kannte die App nicht.
 - **Was das Handy verlässt:** Für die Mitteilung nur **ein Datum** – ab
   wann erinnert werden soll (`rezeptAb`: das früheste Medikament) – nach
   `mahlzeit_rezept` über `mahlzeit_rezept_melden`. Keine Namen, keine
-  Mengen, keine Ärzte. Blutdruck, Medikamente und Ärzte gehen **nicht** an
-  Tobi; das steht in der Karte und unter *Mehr → Lebenszeichen*.
-  `werteFuerTobi` lässt nur die fünf bisherigen Arten durch (`TOBI_ARTEN`):
-  Die Tabelle `mahlzeit_werte` nimmt nur diese an – ein Blutdruck in der
-  Sendung ließe sie ganz scheitern, und Tobi bekäme gar keine Werte mehr.
+  Mengen, keine Ärzte. Medikamente und Ärzte gehen **nicht** an Tobi; das
+  steht in der Karte und unter *Mehr → Lebenszeichen*. In v20 blieb auch der
+  Blutdruck auf dem Handy – seit v21 geht er mit (Abschnitt oben).
+  `werteFuerTobi` lässt nur durch, was die Tabelle `mahlzeit_werte` annimmt
+  (`TOBI_ARTEN`).
 - **Ohne Netz:** Eintragen, Rechnen und der Hinweis auf *Heute* brauchen
   kein Netz. Einschalten der Mitteilung braucht einmal Netz; ein geänderter
   Stichtag (neue Packung, neu gezählt) wird nachgeschickt – beim Öffnen,

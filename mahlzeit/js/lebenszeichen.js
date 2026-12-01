@@ -152,17 +152,20 @@ export const WERTE_ADRESSE = 'https://vjyohppohmvhhxgwouti.supabase.co/rest/v1/r
 const WERTE_ZULETZT = 'mahlzeit.wertegemeldet.v1';
 export const WERTE_TAGE = 60;
 /*
- * Nur diese Arten gehen an Tobi. Der Blutdruck (v20) bleibt auf dem Handy:
- * mahlzeit_werte nimmt nur diese fünf an (art-Prüfung) – eine sechste ließe
- * die ganze Sendung scheitern –, und in der App steht, was mitgeht.
+ * Nur diese Arten gehen an Tobi – die, die mahlzeit_werte annimmt
+ * (supabase/werte.sql) und die in der App als „geht an Tobi“ stehen. Seit v21
+ * auch der Blutdruck (Tobi, 1.12.2026: „Ja, Blutdruck auch in Meine Apps“),
+ * mit dem unteren Wert und dem Puls. Eine neue Art erst hier eintragen, wenn
+ * die Tabelle sie kennt.
  */
-export const TOBI_ARTEN = ['gewicht', 'zucker', 'hba1c', 'schlaf', 'schritte'];
+export const TOBI_ARTEN = ['gewicht', 'zucker', 'hba1c', 'schlaf', 'schritte', 'druck'];
 
 /** Die Werte ab einem Tag, so wie sie gehen – ohne alles andere aus dem Stand. */
 export function werteFuerTobi(stand, von) {
   return (stand.werte || []).filter((w) => w.tag >= von && TOBI_ARTEN.includes(w.art)).slice(-600).map((w) => ({
     id: String(w.id), art: w.art, tag: w.tag, wert: w.wert,
     ...(w.uhr ? { uhr: w.uhr } : {}), ...(w.wann ? { wann: w.wann } : {}), ...(w.quelle ? { quelle: w.quelle } : {}),
+    ...(w.art === 'druck' ? { dia: w.dia, ...(w.puls ? { puls: w.puls } : {}) } : {}),
   }));
 }
 

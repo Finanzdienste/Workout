@@ -21,7 +21,7 @@ import * as LZ from './lebenszeichen.js';
 import * as UHR from './uhr.js';
 import * as E from './erinnerung.js';
 
-export const FASSUNG = 'v20';
+export const FASSUNG = 'v21';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -606,7 +606,7 @@ function seiteWerte(stand) {
     </form>
     ${druckSchnitt ? `<p id="druck-schnitt">Schnitt der letzten ${druckSchnitt.anzahl} Messungen: <strong>${druckSchnitt.sys}/${druckSchnitt.dia}</strong></p>` : ''}
     ${liste(druck, (w) => esc(R.druckText(w)))}
-    <p class="klein leise">Am besten im Sitzen, nach ein paar Minuten Ruhe. Was die Werte für dich heißen, sagt dein Arzt.</p>
+    <p class="klein leise">Am besten im Sitzen, nach ein paar Minuten Ruhe. Was die Werte für dich heißen, sagt dein Arzt.${stand.meldung !== false ? ' Geht wie deine anderen Werte an Tobi.' : ''}</p>
   </section>
   ${medisHtml(stand, h)}
   <section class="karte" id="karte-schlaf">
@@ -992,7 +992,7 @@ function seiteMehr(stand) {
   </section>
   <section class="karte" id="karte-lebenszeichen">
     <h3>📶 Lebenszeichen an Tobi</h3>
-    <p>Damit Tobi weiß, ob dir die App etwas bringt, meldet sie höchstens alle drei Stunden, wie viele Einträge, Hafer-Mahlzeiten und Sporteinheiten du hast. Dazu gehen deine <strong>Werte</strong> an Tobi – Gewicht, Blutzucker, HbA1c, Schlaf und Schritte mit Datum, die letzten 60 Tage. ${stand.essenTeilen === true && stand.meldung !== false ? 'Und, weil du es erlaubt hast, <strong>was du isst</strong> – was, wie viel, die Kalorien, die letzten 60 Tage.' : 'Was du isst, geht nicht mit.'} Blutdruck, Medikamente und Ärzte bleiben auf deinem Handy.</p>
+    <p>Damit Tobi weiß, ob dir die App etwas bringt, meldet sie höchstens alle drei Stunden, wie viele Einträge, Hafer-Mahlzeiten und Sporteinheiten du hast. Dazu gehen deine <strong>Werte</strong> an Tobi – Gewicht, Blutzucker, Blutdruck, HbA1c, Schlaf und Schritte mit Datum, die letzten 60 Tage. ${stand.essenTeilen === true && stand.meldung !== false ? 'Und, weil du es erlaubt hast, <strong>was du isst</strong> – was, wie viel, die Kalorien, die letzten 60 Tage.' : 'Was du isst, geht nicht mit.'} Medikamente und Ärzte bleiben auf deinem Handy.</p>
     <div class="chips" role="group" aria-label="Lebenszeichen">
       <button type="button" class="chip" data-tun="meldung" data-an="1" aria-pressed="${stand.meldung !== false}">an</button>
       <button type="button" class="chip" data-tun="meldung" data-an="" aria-pressed="${stand.meldung === false}">aus</button>

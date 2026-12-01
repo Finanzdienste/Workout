@@ -335,12 +335,13 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   `mediStand` in `js/rechnen.js`): eine Woche vor dem Leerwerden „Neues
   Rezept holen“ auf *Heute*, dazu eine Mitteilung werktags morgens
   (`mahlzeit_rezept`, `supabase/rezept.sql`, `rezeptFaellig` in `lauf.js`) –
-  an den Server geht nur ein Datum. Blutdruck, Medikamente und Ärzte gehen
-  nicht an Tobi: `mahlzeit_werte` nimmt nur die fünf alten Arten an (ein
-  Blutdruck in der Sendung ließe sie scheitern), *Meine Apps* kennt sie auch
-  nicht. Will Tobi den Blutdruck sehen: erst die art-Prüfung der Tabelle und
-  `mahlzeit_lesen`/`werte.js` im Repo Apps erweitern, dann `TOBI_ARTEN`.
-  Test `tests/test-mz-medis.mjs`.
+  an den Server geht nur ein Datum. Medikamente und Ärzte gehen nicht an
+  Tobi. Test `tests/test-mz-medis.mjs`. Mahlzeit v21 / Meine Apps a8
+  (1.12.): Der Blutdruck geht wie die anderen Werte an Tobi und steht unter
+  „Werte von Uwe“ – `mahlzeit_werte` hat `dia`, `puls` und die Art `druck`
+  (`mahlzeit/supabase/werte.sql`). Eine neue Art erst in `TOBI_ARTEN`
+  eintragen, wenn die Tabelle sie kennt. Das Repo `Finanzdienste/Apps` lässt
+  sich mit `add_repo` (push) in die Sitzung holen – so ist a8 entstanden.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

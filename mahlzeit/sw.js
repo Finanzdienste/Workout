@@ -21,7 +21,7 @@
  * vergleicht beide).
  */
 
-const VERSION = 'v20';
+const VERSION = 'v21';
 const CACHE = `mahlzeit-${VERSION}`;
 
 const SHELL = [

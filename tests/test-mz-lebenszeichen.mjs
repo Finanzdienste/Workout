@@ -41,7 +41,7 @@ check(gesendet.length === 1, 'gleich wieder weggelegt: kein zweites (drei Stunde
 await o.page.evaluate(() => Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }));
 await o.page.click('#reiter-mehr');
 const karte = await o.page.locator('#karte-lebenszeichen').innerText();
-check(karte.includes('Gewicht, Blutzucker, HbA1c, Schlaf und Schritte') && karte.includes('Was du isst, geht nicht mit'), 'unter „Mehr" steht offen, was gemeldet wird – seit v13 auch die Werte');
+check(karte.includes('Gewicht, Blutzucker, Blutdruck, HbA1c, Schlaf und Schritte') && karte.includes('Was du isst, geht nicht mit'), 'unter „Mehr" steht offen, was gemeldet wird – seit v13 auch die Werte');
 await o.page.click('[data-tun="meldung"][data-an=""]');
 const st = await o.gespeichert();
 check(st.meldung === false, 'abgeschaltet und gemerkt');
