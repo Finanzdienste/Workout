@@ -16,6 +16,22 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Die Aktion heißt „Health-Messungen suchen“ (v22, 1.12.2026)
+
+Tobi, beim Einrichten der Uhr auf Uwes iPhone: „Ich finde bei kurzbefehlen
+kein "health Samples"“.
+
+**Was vorher war:** In der Anleitung *Für Tobi: Uhr verbinden* stand
+„Health-Samples suchen“ – so heißt die Aktion in der deutschen
+Kurzbefehle-App nicht (geschrieben ohne iPhone zum Nachsehen, v10).
+
+**Was jetzt gilt:** „Im Suchfeld `Health` tippen und `Health-Messungen
+suchen` antippen (nicht „Health-Messung protokollieren“)“. Die übrigen
+Namen der Anleitung sind weiter nicht auf einem echten iPhone geprüft – was
+Tobi beim Einrichten meldet, wird hier nachgezogen.
+
+Geprüft in `tests/test-mz-uhr.mjs` (die Namen der Aktionen in der Anleitung).
+
 ## Der Blutdruck geht an Tobi (v21, 1.12.2026)
 
 Auf die Frage, ob der Blutdruck auch in „Meine Apps“ auftauchen soll, sagte

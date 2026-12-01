@@ -21,7 +21,7 @@ import * as LZ from './lebenszeichen.js';
 import * as UHR from './uhr.js';
 import * as E from './erinnerung.js';
 
-export const FASSUNG = 'v21';
+export const FASSUNG = 'v22';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -2284,7 +2284,7 @@ function uhrHtml(stand) {
       <p class="klein">In der App <strong>Kurzbefehle</strong> (blau-rosa Symbol; fehlt sie: im App Store „Kurzbefehle“ laden).</p>
       <ol class="schritte">
         <li>Unten <strong>„Kurzbefehle“</strong>, oben rechts <strong>„+“</strong>. Oben auf den Namen tippen → <strong>„Umbenennen“</strong> → <code>Mahlzeit Uhr</code>.</li>
-        <li><strong>Schlaf:</strong> Im Suchfeld <code>Health-Samples suchen</code> → antippen. In der Aktion bei <strong>Typ</strong> <strong>„Schlafanalyse“</strong> wählen. <strong>„Filter hinzufügen“</strong> → <strong>„Startdatum“ · „ist in den letzten“ · 2 · „Tage“</strong>.</li>
+        <li><strong>Schlaf:</strong> Im Suchfeld <code>Health</code> tippen und <code>Health-Messungen suchen</code> antippen (nicht „Health-Messung protokollieren“). In der Aktion bei <strong>Typ</strong> <strong>„Schlafanalyse“</strong> wählen. <strong>„Filter hinzufügen“</strong> → <strong>„Startdatum“ · „ist in den letzten“ · 2 · „Tage“</strong>.</li>
         <li>Im Suchfeld <code>Wiederholen mit jedem</code> → antippen.</li>
         <li><code>Text</code> → antippen. Die Aktion muss <em>zwischen</em> „Wiederholen mit jedem“ und „Ende der Wiederholung“ stehen – sonst gedrückt halten und hineinziehen.</li>
         <li>In das Textfeld tippen, über der Tastatur ${v('Wiederholungsobjekt')} antippen. Dann das blaue ${v('Wiederholungsobjekt')} im Text antippen → <strong>„Wert“</strong>. Dahinter ein <code>|</code> tippen (Taste <strong>„#+=“</strong>).</li>

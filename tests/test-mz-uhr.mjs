@@ -120,7 +120,7 @@ await p.click('#uhr-hinweis [data-tun="uhr-einrichten"]');
 const k = (await o.gespeichert()).uhr?.k;
 check(/^[a-z0-9]{20}$/.test(k || '') && (await p.locator('#uhr-adresse').innerText()) === U.senderAdresse(k), 'Tobi richtet ein: Schlüssel angelegt, die Adresse steht da');
 const anleitung = await p.locator('#ebene').innerText();
-check(['Health-Samples suchen', 'Schlafanalyse', 'Wiederholen mit jedem', 'ISO 8601', 'Zeit einschließen', 'Text kombinieren', 'Gruppieren nach', 'Inhalte von URL abrufen', 'POST', 'JSON', 'schlaf', 'schritte', 'Sofort ausführen', '21:30'].every((w) => anleitung.includes(w)), 'die Anleitung nennt alle Aktionen und Einstellungen');
+check(['Health-Messungen suchen', 'Schlafanalyse', 'Wiederholen mit jedem', 'ISO 8601', 'Zeit einschließen', 'Text kombinieren', 'Gruppieren nach', 'Inhalte von URL abrufen', 'POST', 'JSON', 'schlaf', 'schritte', 'Sofort ausführen', '21:30'].every((w) => anleitung.includes(w)), 'die Anleitung nennt alle Aktionen und Einstellungen');
 await p.click('#uhr-nachsehen');
 await p.waitForFunction(() => document.querySelector('#uhr-status')?.textContent.includes('Noch nichts'));
 check(true, 'Nachsehen ohne Daten: „Noch nichts angekommen …“');
