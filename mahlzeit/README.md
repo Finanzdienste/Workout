@@ -16,6 +16,37 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## „Jetzt nachsehen“ und was beim letzten Lauf fehlte (v27, 2.12.2026)
+
+Tobi, mit Uwes iPhone: „Hier ist kein ist etwas angekommen?“ (unter *Mehr →
+Uhr*) – auf das Angebot, den Knopf dorthin zu legen: „Ja mach, außerdem
+stand da jetzt was von schlaf ist nicht angekommen“.
+
+**Ursache beim Schlaf, zwei Dinge:**
+- Die Läufe ab 10:44 (nach dem Umbau der Schritte, Filter „Quelle“) hatten
+  **keine einzige Schlaf-Zeile** – im Kurzbefehl ist beim Schlaf etwas
+  verstellt (vermutlich der Filter „Quelle“ beim Schlaf statt bei den
+  Schritten, oder das Feld „schlaf“ zeigt nicht mehr auf das erste „Text
+  kombinieren“). Die Werte vom ersten Lauf (10:03) liegen weiter beim Server.
+- Uwe hat Schlaf jeden Tag selbst eingetragen. **Selbst Eingetragenes bleibt
+  stehen** (v10), der Wert der Uhr wird für diesen Tag nicht übernommen. Die
+  Meldung rechnete nur mit übernommenen Uhr-Werten und sagte darum „Noch kein
+  Schlaf“, auch als der Server Schlaf hatte.
+
+**Was jetzt gilt:**
+- Die Karte *Mehr → Uhr* hat **„Jetzt nachsehen“**; die Antwort steht in der
+  Karte, die Anleitung muss nicht aufgehen.
+- Die Meldung rechnet mit dem, was beim Server liegt, und sagt bei einem
+  eigenen Eintrag „(hier steht dein eigener Eintrag, der bleibt)“.
+- Der Server sagt beim Abholen, wie viele Zeilen der **letzte** Lauf je Art
+  hatte (`letzter` aus `zeilenJeArt` in `supabase/functions/mahlzeit-uhr`,
+  ausgeliefert am 2.12.). Fehlt der Schlaf, heißt es: „Beim letzten Mal kam
+  kein Schlaf mit – im Kurzbefehl beim Schlaf prüfen: Typ „Schlaf“, kein
+  Filter „Quelle“, und beim Feld „schlaf“ das erste „Kombinierter Text“.“
+
+Geprüft in `tests/test-mz-uhr.mjs`: „Jetzt nachsehen“ in der Karte, kein
+Schlaf im letzten Lauf, eigener Eintrag bleibt und wird genannt, `zeilenJeArt`.
+
 ## Werte mit Reitern (v25, 2.12.2026)
 
 Tobi: „Außerdem ist das User interface noch immer ziemlich unübersichtlich.

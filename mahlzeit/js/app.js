@@ -21,7 +21,7 @@ import * as LZ from './lebenszeichen.js';
 import * as UHR from './uhr.js';
 import * as E from './erinnerung.js';
 
-export const FASSUNG = 'v26';
+export const FASSUNG = 'v27';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -2289,7 +2289,9 @@ function uhrStatusHtml(stand) {
   }
   const z = UHR.zuletztGeholt();
   return `<p id="uhr-stand">${z.angekommen ? `Verbunden. Zuletzt angekommen: <strong>${esc(zeitText(z.angekommen))}</strong>.` : 'Eingerichtet, aber noch nichts angekommen.'}</p>
-    <div class="reihe"><button type="button" class="knopf leise" data-tun="uhr-einrichten">Anleitung für Tobi</button>
+    ${uhrText ? `<p class="klein" id="uhr-karte-status" role="status">${esc(uhrText)}</p>` : ''}
+    <div class="reihe"><button type="button" class="knopf" data-tun="uhr-nachsehen" id="uhr-jetzt">Jetzt nachsehen</button>
+    <button type="button" class="knopf leise" data-tun="uhr-einrichten">Anleitung für Tobi</button>
     <button type="button" class="knopf leise" data-tun="uhr-trennen">Trennen</button></div>`;
 }
 
@@ -2356,6 +2358,34 @@ function uhrHtml(stand) {
 }
 
 let uhrLaeuft = false;
+/*
+ * Was „Ist etwas angekommen?“ / „Jetzt nachsehen“ sagt (v27). Gerechnet mit
+ * dem, was beim Server liegt – nicht nur mit dem, was die App übernommen hat:
+ * Hat Uwe für einen Tag selbst etwas eingetragen, bleibt seins stehen, und
+ * vorher hieß es dann fälschlich „Noch kein Schlaf“. Und ob der letzte Lauf
+ * Schlaf mitbrachte (daten.letzter): Tobi, 2.12.2026, nach dem Umstellen des
+ * Kurzbefehls: „außerdem stand da jetzt was von schlaf ist nicht angekommen“
+ * – die Läufe ab 10:44 hatten keine einzige Schlaf-Zeile.
+ */
+function uhrStatusText(daten, st) {
+  if (!daten) return 'Keine Verbindung. Ist das Handy online?';
+  if (!daten.zuletzt) return 'Noch nichts angekommen. Den Kurzbefehl einmal mit ▶ ausführen, dann noch mal nachsehen.';
+  const vomServer = (art) => (daten.werte || []).filter((w) => w.art === art).sort((a, b) => a.tag.localeCompare(b.tag)).at(-1);
+  const sl = vomServer('schlaf');
+  const sr = vomServer('schritte');
+  const eigen = (w) => w && (st.werte || []).some((x) => x.art === w.art && x.tag === w.tag && x.quelle !== 'uhr');
+  const teile = [`✓ Angekommen (${zeitText(daten.zuletzt)}).`];
+  if (daten.letzter && !daten.letzter.schlaf) {
+    teile.push('Beim letzten Mal kam kein Schlaf mit – im Kurzbefehl beim Schlaf prüfen: Typ „Schlaf“, kein Filter „Quelle“, und beim Feld „schlaf“ das erste „Kombinierter Text“.');
+  } else if (sl) teile.push(`Schlaf ${R.datumKurz(sl.tag)}: ${R.dauerText(sl.wert)}${eigen(sl) ? ' (hier steht dein eigener Eintrag, der bleibt)' : ''}.`);
+  else teile.push('Noch kein Schlaf – im Kurzbefehl Typ „Schlaf“ und „Zeit einschließen“ prüfen.');
+  if (daten.letzter && !daten.letzter.schritte) teile.push('Beim letzten Mal kamen keine Schritte mit.');
+  else if (sr) teile.push(`Schritte ${R.datumKurz(sr.tag)}: ${R.zahl(sr.wert)}${eigen(sr) ? ' (hier steht dein eigener Eintrag, der bleibt)' : ''}.`);
+  return teile.join(' ');
+}
+
+let uhrText = '';
+
 async function uhrHolen({ immer = false } = {}) {
   const k = lesen().uhr?.k;
   if (!k || uhrLaeuft) return;
@@ -2365,18 +2395,18 @@ async function uhrHolen({ immer = false } = {}) {
   uhrLaeuft = false;
   let neu = 0;
   if (daten) aendern((s) => { neu = UHR.uebernehmen(s, daten.werte, () => neueId('w')); });
-  if (immer && ebene?.art === 'uhr') {
-    const st = lesen();
-    const letzt = (art) => R.werteVon(st, art).filter((w) => w.quelle === 'uhr').at(-1);
-    const sl = letzt('schlaf');
-    const sr = letzt('schritte');
-    ebene.status = !daten
-      ? 'Keine Verbindung. Ist das Handy online?'
-      : !daten.zuletzt
-        ? 'Noch nichts angekommen. Den Kurzbefehl einmal mit ▶ ausführen, dann noch mal nachsehen.'
-        : `✓ Angekommen (${zeitText(daten.zuletzt)}).${sl ? ` Schlaf ${R.datumKurz(sl.tag)}: ${R.dauerText(sl.wert)}.` : ' Noch kein Schlaf – im Kurzbefehl Typ „Schlaf“ und „Zeit einschließen“ prüfen.'}${sr ? ` Schritte ${R.datumKurz(sr.tag)}: ${R.zahl(sr.wert)}.` : ''}`;
+  if (!immer) {
+    if (neu && !ebene) zeige();
+    return;
+  }
+  const text = uhrStatusText(daten, lesen());
+  if (ebene?.art === 'uhr') {
+    ebene.status = text;
     zeigeEbene();
-  } else if (neu && !ebene) zeige();
+  } else {
+    uhrText = text;
+    if (!ebene) zeige();
+  }
 }
 
 // --- Ereignisse ------------------------------------------------------------

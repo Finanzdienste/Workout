@@ -137,6 +137,30 @@ await werteReiter(p, 'schlaf');
 check((await p.locator('#karte-schlaf').innerText()).includes('7 Std 15 Min') && (await p.locator('#karte-schlaf').innerText()).includes('⌚'), 'Werte: Schlaf von der Uhr, mit ⌚');
 await p.click('#reiter-mehr');
 check((await p.locator('#karte-uhr').innerText()).includes('Zuletzt angekommen'), 'Mehr: verbunden, zuletzt angekommen');
+// v27: „Jetzt nachsehen“ direkt in der Karte – Tobi, 2.12.: „Hier ist kein ist etwas angekommen?“ – „Ja mach“.
+// Und: ob der letzte Lauf Schlaf mitbrachte; Tobi: „außerdem stand da jetzt was von schlaf ist nicht angekommen“.
+antwort = { werte: [{ art: 'schlaf', tag: '2026-11-21', wert: 435 }, { art: 'schritte', tag: '2026-11-21', wert: 5100 }], zuletzt: '2026-11-21T09:46:00Z', letzter: { schlaf: 0, schritte: 3 } };
+const abrufeVorher = abrufe.length;
+await p.click('#karte-uhr #uhr-jetzt');
+await p.waitForSelector('#uhr-karte-status');
+let kStatus = await p.locator('#uhr-karte-status').innerText();
+check(abrufe.length === abrufeVorher + 1 && kStatus.includes('✓ Angekommen') && kStatus.includes('Beim letzten Mal kam kein Schlaf mit') && kStatus.includes('kein Filter „Quelle“') && kStatus.includes('Schritte Sa, 21.11.: 5.100'), `Karte „Uhr“: „Jetzt nachsehen“ holt sofort und sagt, dass beim letzten Lauf kein Schlaf dabei war (${kStatus})`);
+check(await p.locator('#ebene').isHidden(), 'dafür muss die Anleitung nicht aufgehen');
+// Eigener Eintrag für denselben Tag: bleibt – und das steht da, statt „Noch kein Schlaf“
+await p.evaluate(() => {
+  const st = JSON.parse(localStorage.getItem('mahlzeit.stand.v1'));
+  st.werte = st.werte.filter((w) => !(w.art === 'schlaf' && w.tag === '2026-11-22'));
+  st.werte.push({ id: 'w-eigen', art: 'schlaf', tag: '2026-11-22', wert: 400 });
+  localStorage.setItem('mahlzeit.stand.v1', JSON.stringify(st));
+});
+antwort = { werte: [{ art: 'schlaf', tag: '2026-11-22', wert: 420 }], zuletzt: '2026-11-22T08:31:00Z', letzter: { schlaf: 4, schritte: 0 } };
+await p.click('#karte-uhr #uhr-jetzt');
+await p.waitForFunction(() => document.querySelector('#uhr-karte-status')?.textContent.includes('eigener Eintrag'));
+kStatus = await p.locator('#uhr-karte-status').innerText();
+check(kStatus.includes('Schlaf So, 22.11.: 7 Std (hier steht dein eigener Eintrag, der bleibt)') && kStatus.includes('kamen keine Schritte mit') && !kStatus.includes('Noch kein Schlaf'), `selbst eingetragen: kein „Noch kein Schlaf“, sondern ein Satz, dass seins bleibt (${kStatus})`);
+check((await o.gespeichert()).werte.find((w) => w.art === 'schlaf' && w.tag === '2026-11-22')?.wert === 400, 'der eigene Eintrag bleibt stehen');
+// Server: wie viele Zeilen je Art im letzten Lauf
+check(JSON.stringify(H.zeilenJeArt('schlaf:\nKern|a|b\nREM|c|d\nschritte:\n2026-11-21|100\n')) === '{"schlaf":2,"schritte":1}' && JSON.stringify(H.zeilenJeArt('schlaf:\n\nschritte:\nx|1')) === '{"schlaf":0,"schritte":1}' && JSON.stringify(H.zeilenJeArt('')) === '{"schlaf":0,"schritte":0}', 'zeilenJeArt zählt die Zeilen je Art aus dem rohen Eingang');
 // Beim nächsten Öffnen holt die App von selbst (Abstand vorbei)
 await p.evaluate(() => localStorage.removeItem('mahlzeit.uhr.v1'));
 antwort = { werte: [{ art: 'schritte', tag: '2026-11-21', wert: 2100 }], zuletzt: '2026-11-21T20:30:00Z' };

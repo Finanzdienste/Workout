@@ -38,8 +38,8 @@ export type Umgebung = {
   speichern: (k: string, werte: Wert[]) => Promise<void>;
   /** Was ankam, roh – zum Nachsehen, wenn etwas nicht stimmt. */
   eingang: (k: string, roh: string, anzahl: number) => Promise<void>;
-  /** Werte ab einem Tag und wann zuletzt etwas ankam. */
-  holen: (k: string, seit: string) => Promise<{ werte: Wert[]; zuletzt: string | null }>;
+  /** Werte ab einem Tag, wann zuletzt etwas ankam und wie viele Zeilen je Art der letzte Lauf hatte. */
+  holen: (k: string, seit: string) => Promise<{ werte: Wert[]; zuletzt: string | null; letzter?: { schlaf: number; schritte: number } | null }>;
 };
 
 export const MAX_ROH = 300_000;
@@ -113,6 +113,19 @@ export function schritteLesen(text: unknown): Wert[] {
     jeTag.set(datum.tag, (jeTag.get(datum.tag) ?? 0) + zahl);
   }
   return [...jeTag].filter(([, n]) => n > 0 && n <= 150_000).map(([tag, wert]) => ({ art: "schritte" as const, tag, wert }));
+}
+
+/** Aus dem, was roh in mahlzeit_uhr_eingang steht: wie viele nicht leere Zeilen je Art (v27). */
+export function zeilenJeArt(roh: unknown): { schlaf: number; schritte: number } {
+  const t = String(roh ?? "");
+  const teil = (von: string, bis: string | null) => {
+    const a = t.indexOf(von);
+    if (a < 0) return "";
+    const b = bis ? t.indexOf(bis, a + von.length) : -1;
+    return t.slice(a + von.length, b < 0 ? undefined : b);
+  };
+  const zaehlen = (x: string) => x.split(/\r?\n/).filter((z) => z.trim()).length;
+  return { schlaf: zaehlen(teil("schlaf:\n", "\nschritte:\n")), schritte: zaehlen(teil("\nschritte:\n", null)) };
 }
 
 const datumKurz = (tag: string) => `${tag.slice(8, 10)}.${tag.slice(5, 7)}.`;

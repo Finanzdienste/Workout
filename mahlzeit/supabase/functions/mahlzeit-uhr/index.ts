@@ -6,7 +6,7 @@
  * Der Kurzbefehl hat nur seine Adresse mit dem Schlüssel der App.
  */
 
-import { erstelleHandler, type Wert } from "./handler.ts";
+import { erstelleHandler, zeilenJeArt, type Wert } from "./handler.ts";
 
 function secretKey(): string {
   const neu = Deno.env.get("SUPABASE_SECRET_KEYS");
@@ -57,7 +57,9 @@ Deno.serve(erstelleHandler({
 
   async holen(k, seit) {
     const werte: Wert[] = await (await db(`mahlzeit_uhr?geraet=eq.${k}&tag=gte.${seit}&select=art,tag,wert&order=tag.asc`)).json();
-    const letzt = await (await db(`mahlzeit_uhr_eingang?geraet=eq.${k}&select=at&order=at.desc&limit=1`)).json();
-    return { werte, zuletzt: letzt[0]?.at ?? null };
+    const letzt = await (await db(`mahlzeit_uhr_eingang?geraet=eq.${k}&select=at,roh&order=at.desc&limit=1`)).json();
+    // v27: wie viele Zeilen der letzte Lauf je Art mitbrachte – so sieht die
+    // App, wenn beim letzten Mal kein Schlaf dabei war (Kurzbefehl verstellt).
+    return { werte, zuletzt: letzt[0]?.at ?? null, letzter: letzt[0] ? zeilenJeArt(letzt[0].roh) : null };
   },
 }));

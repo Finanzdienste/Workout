@@ -355,7 +355,11 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   den Schritten zählt der Kurzbefehl iPhone und Uhr doppelt („Gruppieren nach
   Tag“) – Tobi soll den Filter „Quelle ist <Uhr-App>“ setzen. Mahlzeit v25:
   *Werte* mit Reitern (eine Karte statt sieben untereinander), Tests öffnen
-  sie mit `werteReiter(page, …)` aus `tests/mz-hilfe.mjs`.
+  sie mit `werteReiter(page, …)` aus `tests/mz-hilfe.mjs`. Mahlzeit v27:
+  *Mehr → Uhr* hat „Jetzt nachsehen“; die Meldung sagt, wenn der letzte Lauf
+  keinen Schlaf hatte (Server `letzter`, `mahlzeit-uhr` v4), und dass Uwes
+  eigene Einträge stehen bleiben. Am 2.12. ab 10:44 kam vom Kurzbefehl kein
+  Schlaf mehr – offen bei Tobi.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,
