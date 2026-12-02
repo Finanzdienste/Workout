@@ -74,6 +74,9 @@ eigener Schlüssel.
 Geprüft in `tests/test-mz-uhr.mjs`: die Anleitung nennt die echten Namen,
 die falschen von vorher nicht mehr.
 
+v26: Auch der Satz nach „Ist etwas angekommen?“ sagt jetzt Typ „Schlaf“
+statt „Schlafanalyse“.
+
 ## Neue Fassung auch ohne Neustart (v23, 1.12.2026)
 
 Tobi, am Nachmittag mit Uwes iPhone in der Hand: „Iwie ist bei Uwe noch

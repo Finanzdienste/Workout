@@ -21,7 +21,7 @@ import * as LZ from './lebenszeichen.js';
 import * as UHR from './uhr.js';
 import * as E from './erinnerung.js';
 
-export const FASSUNG = 'v25';
+export const FASSUNG = 'v26';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -2374,7 +2374,7 @@ async function uhrHolen({ immer = false } = {}) {
       ? 'Keine Verbindung. Ist das Handy online?'
       : !daten.zuletzt
         ? 'Noch nichts angekommen. Den Kurzbefehl einmal mit ▶ ausführen, dann noch mal nachsehen.'
-        : `✓ Angekommen (${zeitText(daten.zuletzt)}).${sl ? ` Schlaf ${R.datumKurz(sl.tag)}: ${R.dauerText(sl.wert)}.` : ' Noch kein Schlaf – Typ „Schlafanalyse“ und „Zeit einschließen“ prüfen.'}${sr ? ` Schritte ${R.datumKurz(sr.tag)}: ${R.zahl(sr.wert)}.` : ''}`;
+        : `✓ Angekommen (${zeitText(daten.zuletzt)}).${sl ? ` Schlaf ${R.datumKurz(sl.tag)}: ${R.dauerText(sl.wert)}.` : ' Noch kein Schlaf – im Kurzbefehl Typ „Schlaf“ und „Zeit einschließen“ prüfen.'}${sr ? ` Schritte ${R.datumKurz(sr.tag)}: ${R.zahl(sr.wert)}.` : ''}`;
     zeigeEbene();
   } else if (neu && !ebene) zeige();
 }
