@@ -366,7 +366,10 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Nachfrage nach 60 Minuten (`einnahmeFaellig` in `lauf.js`, Spalten in
   `mahlzeit_rezept`, Anstoß alle 5 Minuten). An den Server nur Uhrzeit und
   Anzahl, keine Namen. Uwes Medikamente nie ins Repo oder in Tests. Die
-  erste echte Mitteilung (Probe) kam am 2.12. auf Uwes iPhone an.
+  erste echte Mitteilung (Probe) kam am 2.12. auf Uwes iPhone an. Mahlzeit v29:
+  Zucker als Nährstoff (`zu` je Eintrag, `ZUCKER` in `js/lebensmittel.js`,
+  Strichcode `sugars_100g`, KI `gesamt_zucker`/`zucker_100g` – `mahlzeit-ki`
+  v11), Tagesziel `stand.zuckerZiel` (ohne Angabe 50 g, 0 = keins).
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

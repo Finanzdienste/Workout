@@ -124,6 +124,7 @@ Regeln:
 - zutaten: je Zutat Name, Menge wie im Rezept, das angenommene rohe Gewicht in g und ihre kcal – bei einer Packung oder einem Strichcode leer.
 - Zahlen ohne Einheit. kcal auf ganze Zahlen, Gramm auf ganze Zahlen, Kohlenhydrate und Eiweiß auf eine Stelle.
 - Eiweiß (ei_100g, gesamt_ei) wie die Kohlenhydrate mitrechnen.
+- Zucker (zucker_100g, gesamt_zucker): wie „davon Zucker“ auf der Packung – aller Zucker, auch aus Obst und Milch; ein Teil der Kohlenhydrate, nie mehr als sie.
 - quelle: nur bei einer Suche (Fall 4), sonst leer.
 - hinweis: ein, zwei Sätze, was du angenommen hast (fehlende Mengen, Gewicht nach dem Kochen, unleserliche Stellen). Keine Ernährungs- oder Gesundheitsratschläge.
 - Ist nichts davon zu erkennen (kein Essen, unleserlich), art „unklar", alle Zahlen 0, und im hinweis, was gefehlt hat.`;
@@ -142,6 +143,8 @@ export const SCHEMA = {
     kh_100g: { type: "number" },
     gesamt_ei: { type: "number" },
     ei_100g: { type: "number" },
+    gesamt_zucker: { type: "number" },
+    zucker_100g: { type: "number" },
     quelle: { type: "string", description: "nur bei einer Suche: die Adresse, aus der die Werte stammen" },
     portion_text: { type: "string", description: "z. B. „1 Teller (450 g)\" oder „1 Riegel (50 g)\"" },
     portion_gramm: { type: "number" },
@@ -161,7 +164,7 @@ export const SCHEMA = {
     },
     hinweis: { type: "string" },
   },
-  required: ["art", "name", "ean", "portionen", "gesamt_gramm", "gesamt_kcal", "gesamt_kh", "kcal_100g", "kh_100g", "gesamt_ei", "ei_100g", "quelle", "portion_text", "portion_gramm", "zutaten", "hinweis"],
+  required: ["art", "name", "ean", "portionen", "gesamt_gramm", "gesamt_kcal", "gesamt_kh", "kcal_100g", "kh_100g", "gesamt_ei", "ei_100g", "gesamt_zucker", "zucker_100g", "quelle", "portion_text", "portion_gramm", "zutaten", "hinweis"],
   additionalProperties: false,
 };
 
@@ -337,10 +340,14 @@ export function ergebnisOrdnen(roh: Record<string, unknown>, treffer: Treffer[] 
   let kh100 = zahl(roh.kh_100g, 100, 1);
   const gesamtEi = zahl(roh.gesamt_ei, 3000, 1);
   let ei100 = zahl(roh.ei_100g, 100, 1);
+  // Zucker (v29): ein Teil der Kohlenhydrate – nie mehr als sie.
+  const gesamtZucker = Math.min(zahl(roh.gesamt_zucker, 3000, 1), gesamtKh || Infinity);
+  let zucker100 = Math.min(zahl(roh.zucker_100g, 100, 1), kh100 || 100);
   if (art === "rezept" && gesamtGramm >= 50 && gesamtKcal > 0) {
     kcal100 = Math.min(950, Math.round((gesamtKcal / gesamtGramm) * 100));
     kh100 = Math.min(100, Math.round((gesamtKh / gesamtGramm) * 1000) / 10);
     if (gesamtEi > 0) ei100 = Math.min(100, Math.round((gesamtEi / gesamtGramm) * 1000) / 10);
+    if (gesamtZucker > 0) zucker100 = Math.min(kh100, Math.round((gesamtZucker / gesamtGramm) * 1000) / 10);
   }
   // Nur eine Adresse aus den Suchergebnissen – keine, die sich die KI ausgedacht hat.
   const quelle = treffer.find((t) => t.url === String(roh.quelle ?? "").trim())?.url ?? (treffer.length && art !== "unklar" ? treffer[0].url : "");
@@ -361,6 +368,8 @@ export function ergebnisOrdnen(roh: Record<string, unknown>, treffer: Treffer[] 
     kh_100g: kh100,
     gesamt_ei: gesamtEi,
     ei_100g: ei100,
+    gesamt_zucker: gesamtZucker,
+    zucker_100g: zucker100,
     quelle,
     portion_text: kurz(roh.portion_text, 40),
     portion_gramm: zahl(roh.portion_gramm, 5000),

@@ -16,6 +16,45 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Zucker als Nährstoff, mit Tagesziel (v29, 2.12.2026)
+
+Tobi: „Lass noch Zucker in der app als Nährstoff bei den Rezepten und so
+ergänzen mit tagesziel und so“.
+
+**Was vorher war:** Die App zählte kcal, Kohlenhydrate und (seit v7) Eiweiß.
+
+**Was jetzt gilt:**
+- **Zucker je Portion** für alle rund 200 Sachen (`ZUCKER` in
+  `js/lebensmittel.js`) – aller Zucker, wie unter „davon Zucker“ auf der
+  Packung, auch der aus Obst und Milch; Richtwerte wie die kcal, nie mehr
+  als die Kohlenhydrate (der Test prüft es).
+- **Überall mitgezählt:** auf „Heute“ unter den Kalorien („… · 12 g
+  Zucker“), beim Lebensmittel (auch in Gramm und mit Menge), im
+  Ernährungsprotokoll, bei Hafertagen, „Wie gestern“.
+- **Selbst eintragen:** Feld „davon Zucker (wenn bekannt)“, auch bei den
+  eigenen Sachen.
+- **Strichcode:** Open Food Facts liefert `sugars_100g` – wird übernommen.
+- **KI (Rezepte, Fotos, Suche):** `gesamt_zucker` und `zucker_100g` im
+  Schema und in der Anweisung; `ergebnisOrdnen` lässt nie mehr Zucker zu als
+  Kohlenhydrate. Ausgeliefert am 2.12. (`mahlzeit-ki` v11), live geprüft
+  (Pfannkuchen-Rezept: 35 g Zucker).
+- **Tagesziel:** auf „Heute“ ein schmaler Balken „🍬 Zucker 32 g von 50 g ·
+  noch 18 g“ (drüber: „… g drüber“), wie bei den kcal ohne Urteil. Ohne
+  Einstellung 50 g – WHO und DGE nennen höchstens 50 g *zugesetzten* Zucker
+  am Tag, besser 25 g; die App zählt allen Zucker, darum steht das unter
+  *Mehr → Tagesziel → Zucker am Tag* (kein Ziel · 25 · 50 · 75 g)
+  ausdrücklich dabei (`stand.zuckerZiel`, 0 = kein Ziel).
+- **Alte Einträge** ohne Zucker zählen 0 – nur was ab jetzt eingetragen
+  wird, hat ihn.
+- **An Tobi** geht der Zucker noch nicht mit (das Essen in
+  `mahlzeit_essen` hat kcal, KH, Eiweiß) – das wäre eine Spalte mehr dort
+  und in Meine Apps.
+
+Geprüft in `tests/test-mz-zucker.mjs` (29): jedes Lebensmittel, Summe,
+Ziel, Protokoll, Strichcode, KI (auch die Grenze), in der App eintragen,
+Menge, drüber ohne Urteil, selbst eintragen, Ziel umstellen und abschalten,
+ohne Netz.
+
 ## Einnahme zur Uhrzeit, zum Abhaken – mit Mitteilung (v28, 2.12.2026)
 
 Tobi schickte ein Bild aus Uwes Medikamenten-App (um 19:00 drei Tabletten

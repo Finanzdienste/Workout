@@ -96,9 +96,18 @@ export function menge(m) {
 export const kcalVon = (e) => Math.round((e.kcal || 0) * (e.m || 1));
 export const khVon = (e) => Math.round((e.kh || 0) * (e.m || 1));
 export const eiVon = (e) => Math.round((e.ei || 0) * (e.m || 1));
+export const zuVon = (e) => Math.round((e.zu || 0) * (e.m || 1));
+
+/*
+ * Zucker-Tagesziel (v29): stand.zuckerZiel in g; fehlt es, gilt 50 g (WHO und
+ * DGE: höchstens 50 g zugesetzter Zucker am Tag). 0 heißt: kein Ziel.
+ */
+export const ZUCKER_ZIEL = 50;
+export const ZUCKER_ZIELE = [25, 50, 75];
+export const zuckerZiel = (stand) => (stand.zuckerZiel === 0 ? 0 : Number.isFinite(stand.zuckerZiel) ? stand.zuckerZiel : ZUCKER_ZIEL);
 
 export function summe(eintraege = []) {
-  return eintraege.reduce((s, e) => ({ kcal: s.kcal + kcalVon(e), kh: s.kh + khVon(e), ei: s.ei + eiVon(e) }), { kcal: 0, kh: 0, ei: 0 });
+  return eintraege.reduce((s, e) => ({ kcal: s.kcal + kcalVon(e), kh: s.kh + khVon(e), ei: s.ei + eiVon(e), zu: s.zu + zuVon(e) }), { kcal: 0, kh: 0, ei: 0, zu: 0 });
 }
 
 // --- Suche -----------------------------------------------------------------
@@ -403,7 +412,7 @@ const eine = (x) => Math.round(x * 10) / 10;
  * lässt sich auch in Gramm eintragen.
  */
 export function sacheAusKi(e, portionen, id) {
-  const basis = { id, n: e.name, kcal100: e.kcal_100g, kh100: e.kh_100g, ei100: e.ei_100g || 0, quelle: 'ki', hinweis: e.hinweis || '', ...(e.quelle ? { url: e.quelle } : {}) };
+  const basis = { id, n: e.name, kcal100: e.kcal_100g, kh100: e.kh_100g, ei100: e.ei_100g || 0, zu100: e.zucker_100g || 0, quelle: 'ki', hinweis: e.hinweis || '', ...(e.quelle ? { url: e.quelle } : {}) };
   if (e.art === 'packung') {
     const g = e.portion_gramm > 0 ? Math.round(e.portion_gramm) : 100;
     return {
@@ -413,6 +422,7 @@ export function sacheAusKi(e, portionen, id) {
       kcal: Math.round((e.kcal_100g * g) / 100),
       kh: Math.round((e.kh_100g * g) / 100),
       ei: Math.round(((e.ei_100g || 0) * g) / 100),
+      zu: Math.round(((e.zucker_100g || 0) * g) / 100),
       ean: e.ean || undefined,
     };
   }
@@ -421,6 +431,7 @@ export function sacheAusKi(e, portionen, id) {
   const kcal = e.gesamt_kcal > 0 ? Math.round(e.gesamt_kcal / n) : Math.round((e.kcal_100g * g) / 100);
   const kh = e.gesamt_kh > 0 ? Math.round(e.gesamt_kh / n) : Math.round((e.kh_100g * g) / 100);
   const ei = e.gesamt_ei > 0 ? Math.round(e.gesamt_ei / n) : Math.round(((e.ei_100g || 0) * g) / 100);
+  const zu = e.gesamt_zucker > 0 ? Math.round(e.gesamt_zucker / n) : Math.round(((e.zucker_100g || 0) * g) / 100);
   return {
     ...basis,
     p: g ? `1 Portion (${g} g)` : '1 Portion',
@@ -428,6 +439,7 @@ export function sacheAusKi(e, portionen, id) {
     kcal,
     kh,
     ei,
+    zu,
     portionen: n,
     zutaten: (e.zutaten || []).slice(0, 30),
   };
@@ -435,7 +447,7 @@ export function sacheAusKi(e, portionen, id) {
 
 /** kcal und Kohlenhydrate für so viele Gramm einer Sache mit Werten je 100 g. */
 export function fuerGramm(sache, g) {
-  return { kcal: Math.round(((sache.kcal100 || 0) * g) / 100), kh: eine(((sache.kh100 || 0) * g) / 100), ei: eine(((sache.ei100 || 0) * g) / 100) };
+  return { kcal: Math.round(((sache.kcal100 || 0) * g) / 100), kh: eine(((sache.kh100 || 0) * g) / 100), ei: eine(((sache.ei100 || 0) * g) / 100), zu: eine(((sache.zu100 || 0) * g) / 100) };
 }
 
 /** Eine Sache mit diesem Strichcode unter den eigenen – dann braucht es kein Netz. */
@@ -830,6 +842,7 @@ export function ordnen(roh) {
   s.medis = medisOrdnen(roh.medis, s.aerzte);
   s.genommen = genommenOrdnen(roh.genommen);
   if (typeof roh.druckUhr === 'string' && UHR_FORM.test(roh.druckUhr)) s.druckUhr = roh.druckUhr;
+  if (Number.isFinite(roh.zuckerZiel) && (roh.zuckerZiel === 0 || (roh.zuckerZiel >= 5 && roh.zuckerZiel <= 300))) s.zuckerZiel = Math.round(roh.zuckerZiel);
   if (roh.hinweise && typeof roh.hinweise === 'object') s.hinweise = { ...roh.hinweise };
   if (typeof roh.sicherung === 'string') s.sicherung = roh.sicherung;
   s.sport = sportOrdnen(roh.sport);
@@ -880,7 +893,7 @@ export function protokollTage(stand, von, bis) {
       n: z.n,
       eintraege: liste.filter((e) => (e.z || 'mittags') === z.id).map((e) => ({
         text: `${e.m !== 1 ? `${menge(e.m)} × ` : ''}${e.n}${e.p ? `, ${e.p}` : ''}`,
-        kcal: kcalVon(e), kh: khVon(e), ei: eiVon(e),
+        kcal: kcalVon(e), kh: khVon(e), ei: eiVon(e), zu: zuVon(e),
       })),
     })).filter((z) => z.eintraege.length);
     const werte = (stand.werte || []).filter((w) => w.tag === tag && ['gewicht', 'zucker', 'druck'].includes(w.art))
@@ -901,7 +914,7 @@ export function protokollText(stand, von, bis) {
   const teile = tage.map((t) => [
     `${datumLang(t.tag)}${t.hafer ? ' (Hafertag)' : ''}`,
     ...t.zeiten.flatMap((z) => [`${z.n}:`, ...z.eintraege.map((e) => `- ${e.text}: ${zahl(e.kcal)} kcal`)]),
-    `Summe: ${zahl(t.summe.kcal)} kcal · ${zahl(t.summe.kh)} g Kohlenhydrate · ${zahl(t.summe.ei)} g Eiweiß`,
+    `Summe: ${zahl(t.summe.kcal)} kcal · ${zahl(t.summe.kh)} g Kohlenhydrate · ${zahl(t.summe.ei)} g Eiweiß · ${zahl(t.summe.zu)} g Zucker`,
     ...(t.werte.length ? [`Werte: ${t.werte.join(' · ')}`] : []),
   ].join('\n'));
   return [kopf, ...teile, 'Die kcal sind Richtwerte aus der App „Mahlzeit“.'].join('\n\n');

@@ -289,4 +289,40 @@ const EIWEISS = {
 };
 LEBENSMITTEL.forEach((l) => { l.ei = EIWEISS[l.id]; });
 
+/*
+ * Zucker je Portion in g (v29) – aller Zucker, wie er auf der Packung unter
+ * „davon Zucker“ steht, also auch der aus Obst und Milch. Tobi, 2.12.2026:
+ * „Lass noch Zucker in der app als Nährstoff bei den Rezepten und so
+ * ergänzen mit tagesziel und so“. Richtwerte wie die kcal, gerundet.
+ */
+const ZUCKER = {
+  broetchen: 1, vollkornbroetchen: 1, koernerbroetchen: 1, laugenbrezel: 1, laugenbroetchen: 1, croissant: 4, schokocroissant: 12,
+  toast: 1, vollkorntoast: 1, mischbrot: 1, vollkornbrot: 1, knaeckebrot: 0, butter: 0, margarine: 0, marmelade: 12, honig: 8,
+  nussnougat: 11, kaese: 0, kaese_light: 0, frischkaese: 1, camembert: 0, salami: 0, schinken: 0, putenbrust: 0, leberwurst: 0,
+  fleischwurst: 0, mett: 0, ei: 0, ruehrei: 1, spiegelei: 0, bacon: 0, muesli: 9, knuspermuesli: 12, cornflakes: 4, haferflocken: 1,
+  porridge_milch: 13, milch: 10, vollmilch: 9, joghurt: 6, fruchtjoghurt: 20, quark: 5, skyr: 5, huettenkaese: 3,
+  kaesebroetchen: 1, wurstbroetchen: 1, mettbroetchen: 2, leberkaesbroetchen: 2, fischbroetchen: 4, frikadellenbroetchen: 2,
+  kaesekuchen: 18, obstkuchen: 22, streuselkuchen: 22, torte: 28, berliner: 15, donut: 14, muffin: 30, teilchen: 18, franzbroetchen: 18,
+  nussecke: 22, kekse: 3, schokokekse: 6, lebkuchen: 10, spekulatius: 7, stollen: 13,
+  schnitzel_pommes: 2, schnitzel: 1, currywurst_pommes: 12, currywurst: 10, pommes: 1, mayo: 0, ketchup: 4,
+  bratwurst_broetchen: 2, bratwurst: 0, bockwurst: 0, frikadelle: 1, leberkaese: 0, doener: 8, duerum: 8, doener_teller: 6,
+  falafel: 8, pizza_margherita: 10, pizza_salami: 10, tk_pizza: 10, pizzastueck: 5, spaghetti_bolo: 12, nudeln_tomate: 12,
+  nudeln_sahne: 6, lasagne: 10, kaesespaetzle: 4, nudeln: 1, reis: 0, kartoffeln: 1, pueree: 5, bratkartoffeln: 1,
+  kartoffelsalat_mayo: 4, kartoffelsalat_essig: 4, knoedel: 1, braten: 3, roulade: 4, gulasch: 6, haehnchenbrust: 0,
+  haehnchen_halb: 0, nuggets: 0, burger: 9, cheeseburger: 7, fastfood_pommes: 0, fischstaebchen: 1, lachs: 0, backfisch: 1,
+  sushi: 10, asia_nudeln: 15, asia_reis: 10, curry: 10, chili: 10, eintopf: 6, gemuesesuppe: 8, gruenkohl: 5, salat_klein: 4,
+  salat_gross: 7, wrap: 6, auflauf: 7, fertiggericht: 10,
+  schokolade: 13, schokolade_tafel: 52, schokoriegel: 25, gummibaerchen: 12, chips: 0, chips_tuete: 1, flips: 1, salzstangen: 0,
+  nuesse: 1, erdnuesse: 1, muesliriegel: 8, proteinriegel: 4, eis_kugel: 12, eis_stiel: 22, pudding: 18, popcorn: 25,
+  gebrannte_mandeln: 40, zucker: 4, apfel: 15, banane: 15, birne: 15, orange: 13, mandarine: 6, trauben: 16, erdbeeren: 10, beeren: 5,
+  kiwi: 7, melone: 16, gurke: 3, tomate: 2, paprika: 6, moehre: 4, rohkost: 6, gemuese: 6, avocado: 0, smoothie: 28,
+  wasser: 0, kaffee: 0, kaffee_milch: 1, kaffee_mz: 6, cappuccino: 7, latte: 12, kakao: 26, tee: 0, cola_dose: 35, cola_flasche: 53,
+  cola_zero: 0, limo: 44, eistee: 32, apfelschorle: 26, saft: 20, energy: 27, energy_gross: 55, eiweissshake: 2,
+  bier: 0, bier_klein: 0, weizen: 0, alkoholfrei: 12, radler: 25, wein: 2, sekt: 2, spritz: 12, schnaps: 0, longdrink: 24, gluehwein: 20,
+  overnight_oats: 2, overnight_oats_skyr: 9, overnight_oats_whey: 3, mp_haehnchen_blech: 8, mp_rinder_chili: 12,
+  mp_thunfisch_nudeln: 5, mp_puten_reis: 8, magerquark_beeren: 15,
+  hafer_wasser: 1, hafer_bruehe: 3,
+};
+LEBENSMITTEL.forEach((l) => { l.zu = ZUCKER[l.id]; });
+
 export const NACH_ID = new Map(LEBENSMITTEL.map((l) => [l.id, l]));
