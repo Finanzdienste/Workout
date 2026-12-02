@@ -16,6 +16,64 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Einnahme zur Uhrzeit, zum Abhaken – mit Mitteilung (v28, 2.12.2026)
+
+Tobi schickte ein Bild aus Uwes Medikamenten-App (um 19:00 drei Tabletten
+zum Abhaken, „Alle bestätigen“, darunter „Blutdruck“) und schrieb: „In ner
+anderen app kriegt er hier die Benachrichtigungen so. Das soll in unsere app
+übertragen werden.“ Dazu: „Hab btw grad push benachrichtung Probe gemacht und
+hat funktioniert“ – die erste Mitteilung von Mahlzeit auf einem echten Handy.
+
+**Was vorher war:** Mahlzeit kannte Medikamente nur mit Vorrat und
+„Neues Rezept holen“; wann sie genommen werden, wusste es nicht.
+
+**Was jetzt gilt:**
+- **Uhrzeit beim Medikament** (*Werte → 💊 Medizin*, „Um wie viel Uhr?“, bis
+  zu vier Zeiten). Je Uhrzeit nimmt man den Tagesbedarf geteilt durch die
+  Zahl der Zeiten: 1 am Tag um 19:00 = 1 Tablette um 19:00; 2 am Tag um 8 und
+  20 Uhr = je 1. „Bei Bedarf“ (0 am Tag) hat keine Uhrzeit.
+- **Blutdruck messen** bekommt eine eigene Uhrzeit (*Werte → ❤️ Blutdruck →
+  „Täglich messen um“*, `stand.druckUhr`).
+- **Auf „Heute“ oben „💊 Heute einnehmen“**: nach Uhrzeit, je Medikament
+  Name, Stärke und „1 Tablette“, ein Kreis zum Abhaken (noch einmal tippen
+  nimmt es zurück), bei mehreren „Alle bestätigen“. „Blutdruck messen“
+  führt zu *Werte → Blutdruck*; ist an dem Tag ein Wert eingetragen, ist er
+  erledigt. Abgehakt wird in `stand.genommen` (60 Tage, in der Sicherung).
+- **Mitteilung zur Uhrzeit** (derselbe Schalter wie „Bescheid, bevor es leer
+  ist“, jetzt „🔔 Mitteilungen zu Medikamenten und Blutdruck“): zur Uhrzeit
+  „19:00 Uhr: Zeit für deine 3 Tabletten – und Blutdruck messen. Abhaken in
+  Mahlzeit.“, eine Stunde später „Noch nicht abgehakt: …“, wenn die Uhrzeit
+  dann noch offen ist – mehr nicht. Hat sich die App 30 Tage nicht gemeldet,
+  hört es auf.
+- **Was an den Server geht:** je Uhrzeit nur, wie viele Medikamente und ob
+  Blutdruck (`planFuerServer`), dazu welche Uhrzeiten heute ganz abgehakt
+  sind – **keine Namen**. Darum sagt die Mitteilung „deine 3 Tabletten“ und
+  nicht, welche. Die Datenbank nimmt aus dem Plan nur `uhr`, `n`, `druck`.
+- **Ohne Netz** geht Abhaken wie immer; gemeldet wird beim nächsten Netz
+  (Öffnen, Weglegen, `online`). Bis dahin kann die Nachfrage kommen, obwohl
+  schon abgehakt ist.
+- **Der Vorrat** rechnet weiter „wie verschrieben“; das Abhaken ist für Uwe.
+- Der Anstoß der Datenbank läuft jetzt **alle 5 Minuten** (vorher 15), damit
+  die Mitteilung pünktlich kommt; die Function wird nur geweckt, wenn etwas
+  dran ist.
+
+**Server:** `supabase/rezept.sql` (Teil v28: Spalten `plan`, `erledigt_tag`,
+`erledigt`, `einnahme_gesendet`, `mahlzeit_rezept_melden` mit `p_plan`,
+`p_erledigt_tag`, `p_erledigt` – die alten Aufrufe mit fünf Angaben gehen
+weiter), `lauf.js` (`einnahmeFaellig`, `einnahmeText`). Eingespielt am 2.12.,
+live mit einer Testzeile geprüft (ein Name im Plan wird verworfen).
+
+**Einrichten bei Uwe** (einmal): *Werte → 💊 Medizin* → jedes Medikament
+antippen → bei „Um wie viel Uhr?“ die Zeit → Speichern; *Werte → ❤️
+Blutdruck* → „Täglich messen um“ → Erinnern; die Mitteilungen sind an, wenn
+„Bescheid, bevor es leer ist“ schon an war.
+
+**Geprüft** in `tests/test-mz-einnahme.mjs` (41): Plan, was an den Server
+geht, wann die Mitteilung kommt (zur Uhrzeit, Nachfrage, still nach
+Abhaken, neuer Tag, 30 Tage), ein Durchlauf mit nachgebautem Push-Dienst,
+in der App Uhrzeiten, Heute, „Alle bestätigen“, Blutdruck, Zurücknehmen,
+ohne Netz.
+
 ## „Jetzt nachsehen“ und was beim letzten Lauf fehlte (v27, 2.12.2026)
 
 Tobi, mit Uwes iPhone: „Hier ist kein ist etwas angekommen?“ (unter *Mehr →

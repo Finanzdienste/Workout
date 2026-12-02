@@ -246,13 +246,13 @@ await page.route(/rpc\/mahlzeit_rezept_melden/, (rt) => {
 });
 await page.route(/rpc\/mahlzeit_erinnerung_melden/, (rt) => { abend.push(JSON.parse(rt.request().postData() || '{}')); return rt.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"an":true}' }); });
 await werteReiter(page, 'medis');
-check(await page.locator('[data-tun="rezept-aus"]').getAttribute('aria-pressed') === 'true' && (await page.locator('#karte-medis').innerText()).includes('Bescheid, bevor es leer ist'), 'mit Medikamenten: „Bescheid, bevor es leer ist“ – erst einmal aus');
+check(await page.locator('[data-tun="rezept-aus"]').getAttribute('aria-pressed') === 'true' && (await page.locator('#karte-medis').innerText()).includes('Mitteilungen zu Medikamenten und Blutdruck') && (await page.locator('#karte-medis').innerText()).includes('eine Woche, bevor ein Medikament leer ist'), 'mit Medikamenten: „Mitteilungen zu Medikamenten und Blutdruck“ – erst einmal aus');
 await page.click('[data-tun="rezept-an"]');
 await page.waitForFunction(() => document.querySelector('[data-tun="rezept-an"]')?.getAttribute('aria-pressed') === 'true');
 let push = await page.evaluate(() => window.__push);
 let rumpf = gemeldet[0]?.rumpf || {};
 check(push.gefragt === 1 && push.abos === 1 && gemeldet.length === 1 && rumpf.p_an === true && /^[a-z0-9]{24}$/.test(rumpf.p_kennung) && rumpf.p_abo.endpoint.includes('web.push.apple.com') && gemeldet[0].apikey.startsWith('sb_publishable_'), 'ein Tipp: Erlaubnis, Abo, beim Server abgelegt');
-check(rumpf.p_ab === '2026-12-09' && Object.keys(rumpf).sort().join() === 'p_abo,p_ab,p_an,p_kennung,p_tz'.split(',').sort().join() && !/Tablette|Beispiel|500|30|100/.test(JSON.stringify({ ...rumpf, p_abo: null, p_kennung: '' })), `an den Server geht nur ein Datum (9.12. – eine Woche, bevor Tablette A leer ist), kein Name, keine Menge (${Object.keys(rumpf).join(' ')})`);
+check(rumpf.p_ab === '2026-12-09' && Object.keys(rumpf).sort().join() === 'p_ab,p_abo,p_an,p_erledigt,p_erledigt_tag,p_kennung,p_plan,p_tz' && JSON.stringify(rumpf.p_plan) === '[]' && !/Tablette|Beispiel|500|100/.test(JSON.stringify({ ...rumpf, p_abo: null, p_kennung: '' })), `an den Server geht nur ein Datum (9.12. – eine Woche, bevor Tablette A leer ist) und – ohne Uhrzeiten – ein leerer Plan; kein Name, keine Menge (${Object.keys(rumpf).join(' ')})`);
 check(abend.length === 0 && (await page.locator('#rezept-status').innerText()).includes('Eingeschaltet'), 'die Erinnerung am Abend bleibt, wie sie war (aus)');
 const kennung = rumpf.p_kennung;
 // Neue Packung → späterer Stichtag, von selbst nachgemeldet

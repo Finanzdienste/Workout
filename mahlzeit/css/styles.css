@@ -236,6 +236,25 @@ button, .knopf { font: inherit; color: inherit; }
 .aerzte a.rund { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 a.knopf { text-decoration: none; display: inline-flex; align-items: center; }
 .karte h4 { margin: 1rem 0 .3rem; font-size: 1rem; }
+
+/* Einnahme auf „Heute“ (v28) */
+.einnahme-zeit + .einnahme-zeit { margin-top: .6rem; }
+.einnahme-kopf { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: var(--haupt); }
+.einnahme-kopf strong { font-size: 1.05rem; }
+.klein-knopf { min-height: 40px; padding: .3rem .8rem; font-size: .95rem; }
+.einnahme-liste { list-style: none; padding: 0; margin: .2rem 0 0; }
+.einnahme-liste li { display: flex; align-items: center; gap: .6rem; padding: .45rem 0; border-bottom: 1px solid var(--linie); }
+.einnahme-liste li:last-child { border-bottom: none; }
+.einnahme-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.einnahme-text small { color: var(--leise); }
+.einnahme-liste li.erledigt .einnahme-text strong { color: var(--leise); }
+.haken {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--haupt);
+  background: transparent; color: var(--auf-haupt); font-size: 1.3rem; font-weight: 700; cursor: pointer;
+}
+.haken[aria-pressed="true"] { background: var(--haupt); }
+.zeiten { display: flex; flex-wrap: wrap; gap: .5rem; }
+.zeit-feld input { min-height: 48px; }
 .werteliste li { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; border-bottom: 1px solid var(--linie); }
 .werteliste li > span:first-child { flex: 1; min-width: 0; }
 .werteliste .wert { font-weight: 700; white-space: nowrap; }

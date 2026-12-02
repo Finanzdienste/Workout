@@ -141,7 +141,7 @@ s = server([{ ...ZEILE, abo: ABO }], { rezeptKaputt: true });
 r = await L.lauf({ url: 'https://x.supabase.co', schluessel: 'geheim', holen: s.holen, jetzt: JETZT });
 check(r.gesendet === 1 && r.rezept.zeilen === 0 && r.versuche.some((v) => v.startsWith('rezept lesen')), 'kann mahlzeit_rezept nicht gelesen werden, geht die Erinnerung am Abend trotzdem raus');
 const rezeptSql = readFileSync(new URL('../mahlzeit/supabase/rezept.sql', import.meta.url), 'utf8');
-check(/create table if not exists mahlzeit_rezept/.test(rezeptSql) && /mahlzeit_rezept_melden/.test(rezeptSql) && /isodow/.test(rezeptSql) && !/name|medikament text|dosis/i.test(rezeptSql.replace(/--.*$/gm, '').replace(/comment on[^;]*;/g, '')), 'rezept.sql: eine Tabelle mit Abo und Datum – keine Spalte für Namen oder Mengen');
+check(/create table if not exists mahlzeit_rezept/.test(rezeptSql) && /mahlzeit_rezept_melden/.test(rezeptSql) && /isodow/.test(rezeptSql) && !/\b(name|medikament|dosis)\s+(text|jsonb)/i.test(rezeptSql.replace(/--.*$/gm, '').replace(/comment on[^;]*;/g, '')), 'rezept.sql: eine Tabelle mit Abo und Datum – keine Spalte für Namen oder Mengen');
 
 // --- 2. Der Service Worker ---------------------------------------------------
 const swText = readFileSync(new URL('../mahlzeit/sw.js', import.meta.url), 'utf8');

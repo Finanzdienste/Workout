@@ -359,7 +359,14 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   *Mehr → Uhr* hat „Jetzt nachsehen“; die Meldung sagt, wenn der letzte Lauf
   keinen Schlaf hatte (Server `letzter`, `mahlzeit-uhr` v4), und dass Uwes
   eigene Einträge stehen bleiben. Am 2.12. ab 10:44 kam vom Kurzbefehl kein
-  Schlaf mehr – offen bei Tobi.
+  Schlaf mehr – Tobi hat es behoben („Gut hat geklappt“). Mahlzeit v28:
+  Einnahme zur Uhrzeit wie in Uwes Medikamenten-App – Uhrzeiten je
+  Medikament (`zeiten`), Blutdruck-Uhrzeit (`druckUhr`), „💊 Heute
+  einnehmen“ zum Abhaken (`genommen`), Mitteilung zur Uhrzeit und eine
+  Nachfrage nach 60 Minuten (`einnahmeFaellig` in `lauf.js`, Spalten in
+  `mahlzeit_rezept`, Anstoß alle 5 Minuten). An den Server nur Uhrzeit und
+  Anzahl, keine Namen. Uwes Medikamente nie ins Repo oder in Tests. Die
+  erste echte Mitteilung (Probe) kam am 2.12. auf Uwes iPhone an.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

@@ -109,6 +109,64 @@ export function rezeptFaellig(zeile, jetzt) {
   return { tag: ort.tag, text: REZEPT_TEXT };
 }
 
+// --- Einnahme zur Uhrzeit (Mahlzeit v28) ----------------------------------------
+
+/*
+ * Tobi, 2.12.2026, mit einem Bild aus Uwes Medikamenten-App: „In ner anderen
+ * app kriegt er hier die Benachrichtigungen so. Das soll in unsere app
+ * übertragen werden.“ In mahlzeit_rezept steht dafür der Plan des Tages
+ * (plan: [{ uhr, n, druck }] – wie viele Medikamente, ob Blutdruck; keine
+ * Namen) und was die App heute als ganz abgehakt gemeldet hat.
+ *
+ * Zur Uhrzeit (bis EINNAHME_FENSTER Minuten danach) kommt die erste
+ * Mitteilung, NACHFRAGE_MIN später eine zweite, wenn die Uhrzeit dann noch
+ * nicht abgehakt gemeldet ist. Mehr nicht. Hat sich die App EINNAHME_STILL
+ * Tage nicht gemeldet, hört es auf. Gemerkt wird je Uhrzeit in
+ * einnahme_gesendet: { '19:00': { tag, n, min } }.
+ */
+export const EINNAHME_FENSTER = 120;
+export const NACHFRAGE_MIN = 60;
+export const EINNAHME_STILL = 30;
+
+const minutenVon = (uhr) => {
+  const m = /^(\d{2}):(\d{2})$/.exec(uhr || '');
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+const tabletten = (n) => (n === 1 ? 'deine Tablette' : `deine ${n} Tabletten`);
+
+/** Der Text der Mitteilung für einen Plan-Eintrag – ohne Namen. */
+export function einnahmeText(p, stufe) {
+  const was = p.n > 0 && p.druck ? `${tabletten(p.n)} – und Blutdruck messen` : p.n > 0 ? tabletten(p.n) : 'Blutdruck messen';
+  return stufe === 1
+    ? `${p.uhr} Uhr: Zeit für ${was}. Abhaken in Mahlzeit.`.replace('Zeit für Blutdruck messen', 'Zeit zum Blutdruck messen')
+    : `Noch nicht abgehakt: ${was} (${p.uhr} Uhr).`;
+}
+
+/**
+ * Was aus dieser Zeile jetzt fällig ist: [{ uhr, stufe, text, tag, min }].
+ * stufe 1 = zur Uhrzeit, 2 = die Nachfrage.
+ */
+export function einnahmeFaellig(zeile, jetzt) {
+  const plan = Array.isArray(zeile.plan) ? zeile.plan : [];
+  if (!plan.length) return [];
+  if (!zeile.at || jetzt - new Date(zeile.at).getTime() > EINNAHME_STILL * 86400000) return [];
+  const ort = ortszeit(jetzt, zeile.tz);
+  const erledigt = zeile.erledigt_tag === ort.tag && Array.isArray(zeile.erledigt) ? zeile.erledigt : [];
+  const gesendet = zeile.einnahme_gesendet && typeof zeile.einnahme_gesendet === 'object' ? zeile.einnahme_gesendet : {};
+  const aus = [];
+  for (const p of plan) {
+    const ab = minutenVon(p && p.uhr);
+    if (ab === null || (!(p.n > 0) && !p.druck)) continue;
+    if (ort.min < ab || ort.min > ab + EINNAHME_FENSTER) continue;
+    if (erledigt.includes(p.uhr)) continue;
+    const g = gesendet[p.uhr];
+    const heute = g && g.tag === ort.tag;
+    if (!heute) aus.push({ uhr: p.uhr, stufe: 1, text: einnahmeText(p, 1), tag: ort.tag, min: ort.min });
+    else if (g.n === 1 && ort.min - g.min >= NACHFRAGE_MIN) aus.push({ uhr: p.uhr, stufe: 2, text: einnahmeText(p, 2), tag: ort.tag, min: ort.min });
+  }
+  return aus;
+}
+
 const PROBE_TEXT = 'Das ist eine Probe. So meldet sich Mahlzeit abends, wenn noch nichts eingetragen ist.';
 
 async function db(url, schluessel, pfad, init, holen) {
@@ -158,13 +216,15 @@ export async function lauf({ url, schluessel, vapid = null, holen = fetch, jetzt
   // Scheitert das Lesen (etwa weil die Tabelle fehlt), läuft die Erinnerung am Abend trotzdem.
   let rezepte = [];
   try {
-    rezepte = await db(url, schluessel, 'mahlzeit_rezept?select=kennung,abo,tz,ab,gesendet&ab=not.is.null', { method: 'GET' }, holen);
+    rezepte = await db(url, schluessel, 'mahlzeit_rezept?select=kennung,abo,tz,ab,gesendet,plan,erledigt,erledigt_tag,einnahme_gesendet,at', { method: 'GET' }, holen);
   } catch (e) {
     ergebnis.versuche.push(`rezept lesen: ${String(e && e.message ? e.message : e).slice(0, 80)}`);
   }
   const rezeptDran = (rezepte || []).map((z) => ({ z, f: rezeptFaellig(z, jetzt) })).filter((x) => x.f);
   ergebnis.rezept = { zeilen: (rezepte || []).length, faellig: rezeptDran.length, gesendet: 0, tot: 0 };
-  if (!dran.length && !rezeptDran.length) return ergebnis;
+  const einnahmeDran = (rezepte || []).map((z) => ({ z, fs: einnahmeFaellig(z, jetzt) })).filter((x) => x.fs.length);
+  ergebnis.einnahme = { faellig: einnahmeDran.reduce((n, x) => n + x.fs.length, 0), gesendet: 0, tot: 0 };
+  if (!dran.length && !rezeptDran.length && !einnahmeDran.length) return ergebnis;
   if (!vapid) vapid = await vapidHolen({ url, schluessel, holen });
   for (const { z, f } of rezeptDran) {
     // Bis zum Abend haltbar: Wer das Handy morgens aus hat, sieht es mittags noch.
@@ -177,6 +237,24 @@ export async function lauf({ url, schluessel, vapid = null, holen = fetch, jetzt
     }
     if (r.status === 201 || r.status === 200) ergebnis.rezept.gesendet++;
     await db(url, schluessel, `mahlzeit_rezept?kennung=eq.${z.kennung}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ gesendet: f.tag }) }, holen);
+  }
+  for (const { z, fs } of einnahmeDran) {
+    const gesendet = { ...(z.einnahme_gesendet && typeof z.einnahme_gesendet === 'object' ? z.einnahme_gesendet : {}) };
+    let weg = false;
+    for (const f of fs) {
+      // Zwei Stunden haltbar; je Uhrzeit ein eigenes Thema, damit 8 und 20 Uhr sich nicht ersetzen.
+      const r = await schicken(z, f.text, vapid, holen, { marke: `mahlzeit-einnahme-${f.uhr.replace(':', '')}`, ttl: EINNAHME_FENSTER * 60 });
+      ergebnis.versuche.push(`einnahme ${f.uhr}/${f.stufe} ${r.dienst} ${r.fehler || r.status}`);
+      if (r.status === 404 || r.status === 410 || r.status === 0) { weg = true; break; }
+      if (r.status === 201 || r.status === 200) ergebnis.einnahme.gesendet++;
+      gesendet[f.uhr] = { tag: f.tag, n: f.stufe, min: f.min };
+    }
+    if (weg) {
+      await db(url, schluessel, `mahlzeit_rezept?kennung=eq.${z.kennung}`, { method: 'DELETE' }, holen);
+      ergebnis.einnahme.tot++;
+      continue;
+    }
+    await db(url, schluessel, `mahlzeit_rezept?kennung=eq.${z.kennung}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ einnahme_gesendet: gesendet }) }, holen);
   }
   for (const { z, f } of dran) {
     const r = await schicken(z, f.text, vapid, holen);

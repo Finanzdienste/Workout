@@ -621,9 +621,91 @@ export function medisOrdnen(roh, aerzte = []) {
         vorrat: zahlIn(m.vorrat, 0, 5000) ?? 0,
         vorratTag: istTag(m.vorratTag) ? m.vorratTag : '2000-01-01',
         ...(packung ? { packung } : {}),
+        ...(zeitenOrdnen(m.zeiten).length ? { zeiten: zeitenOrdnen(m.zeiten) } : {}),
       };
     });
 }
+
+// --- Einnahme zur Uhrzeit (v28) ------------------------------------------------
+
+/*
+ * Tobi, 2.12.2026, mit einem Bild aus Uwes Medikamenten-App (19:00: drei
+ * Tabletten zum Abhaken, „Alle bestätigen“, dazu „Blutdruck“): „In ner
+ * anderen app kriegt er hier die Benachrichtigungen so. Das soll in unsere
+ * app übertragen werden.“
+ *
+ * Ein Medikament bekommt Uhrzeiten (zeiten, bis zu vier). Je Uhrzeit nimmt
+ * man den Tagesbedarf geteilt durch die Zahl der Zeiten – 1 am Tag um 19:00
+ * heißt 1 Stück um 19:00; 2 am Tag um 8 und 20 Uhr je 1. Blutdruck messen
+ * hat eine eigene Uhrzeit (stand.druckUhr). Abgehakt wird in stand.genommen
+ * je Tag: { 'm-…@19:00': '19:04', 'druck@19:00': … }. Der Vorrat rechnet
+ * weiter „wie verschrieben“ – das Abhaken ist für Uwe, nicht für die Rechnung.
+ */
+export const UHR_FORM = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const ZEITEN_MAX = 4;
+
+export function zeitenOrdnen(roh) {
+  if (!Array.isArray(roh)) return [];
+  return [...new Set(roh.filter((z) => typeof z === 'string' && UHR_FORM.test(z)))].sort().slice(0, ZEITEN_MAX);
+}
+
+/** Abgehakt je Tag, höchstens die letzten 60 Tage, nur gültige Einträge. */
+export function genommenOrdnen(roh, heute = null) {
+  if (!roh || typeof roh !== 'object') return {};
+  const aus = {};
+  const grenze = heute ? plusTage(heute, -60) : '0000-00-00';
+  Object.entries(roh).forEach(([tag, eintraege]) => {
+    if (!istTag(tag) || tag < grenze || !eintraege || typeof eintraege !== 'object') return;
+    const gut = Object.fromEntries(Object.entries(eintraege).filter(([k, v]) => /^[^@]{1,40}@([01]\d|2[0-3]):[0-5]\d$/.test(k) && UHR_FORM.test(String(v))));
+    if (Object.keys(gut).length) aus[tag] = gut;
+  });
+  return aus;
+}
+
+/** Wie viele je Uhrzeit: der Tagesbedarf geteilt durch die Zahl der Zeiten. */
+export const stueckJeMal = (m) => (m.proTag > 0 && m.zeiten?.length ? rund2(m.proTag / m.zeiten.length) : 0);
+
+/** „1 Tablette“, „2 Tabletten“, „½ Tablette“, „1,5 Tabletten“. */
+export function tablettenText(n, wort = 'Tablette') {
+  const bruch = { 0.5: '½', 0.25: '¼', 0.75: '¾' }[rund2(n)];
+  return `${bruch || String(rund2(n)).replace('.', ',')} ${n > 1 ? `${wort}n` : wort}`;
+}
+
+/**
+ * Was an einem Tag zu tun ist, nach Uhrzeit:
+ *   [{ uhr, eintraege: [{ key, art: 'medi'|'druck', m?, stueck?, erledigt, um }], fertig }]
+ * Blutdruck gilt auch als erledigt, wenn an dem Tag ein Wert eingetragen ist.
+ */
+export function einnahmePlan(stand, tag) {
+  const abgehakt = stand.genommen?.[tag] || {};
+  const jeUhr = new Map();
+  const dazu = (uhr, e) => { if (!jeUhr.has(uhr)) jeUhr.set(uhr, []); jeUhr.get(uhr).push(e); };
+  (stand.medis || []).forEach((m) => {
+    const st = stueckJeMal(m);
+    if (!st) return;
+    m.zeiten.forEach((uhr) => {
+      const key = `${m.id}@${uhr}`;
+      dazu(uhr, { key, art: 'medi', m, stueck: st, erledigt: !!abgehakt[key], um: abgehakt[key] || null });
+    });
+  });
+  if (stand.druckUhr && UHR_FORM.test(stand.druckUhr)) {
+    const key = `druck@${stand.druckUhr}`;
+    const gemessen = (stand.werte || []).some((w) => w.art === 'druck' && w.tag === tag);
+    dazu(stand.druckUhr, { key, art: 'druck', erledigt: !!abgehakt[key] || gemessen, um: abgehakt[key] || null });
+  }
+  return [...jeUhr].sort(([a], [b]) => a.localeCompare(b))
+    .map(([uhr, eintraege]) => ({ uhr, eintraege, fertig: eintraege.every((e) => e.erledigt) }));
+}
+
+/** Für die Mitteilung: je Uhrzeit nur, wie viele Medikamente und ob Blutdruck – keine Namen. */
+export function planFuerServer(stand, tag) {
+  return einnahmePlan(stand, tag).map((p) => ({
+    uhr: p.uhr, n: p.eintraege.filter((e) => e.art === 'medi').length, druck: p.eintraege.some((e) => e.art === 'druck'),
+  }));
+}
+
+/** Die Uhrzeiten, an denen heute alles abgehakt ist. */
+export const erledigteZeiten = (stand, tag) => einnahmePlan(stand, tag).filter((p) => p.fertig).map((p) => p.uhr);
 
 /** Wie viele an diesem Tag noch da sind (nie unter 0). */
 export function mediRest(m, tag) {
@@ -713,6 +795,7 @@ export function leererStand() {
     werte: [],
     aerzte: [],
     medis: [],
+    genommen: {},
     hinweise: {},
     sicherung: null,
     sport: sportOrdnen(null),
@@ -745,6 +828,8 @@ export function ordnen(roh) {
   if (Array.isArray(roh.werte)) s.werte = roh.werte.filter((w) => w && WERTE_ARTEN.includes(w.art) && Number.isFinite(w.wert) && /^\d{4}-\d{2}-\d{2}$/.test(w.tag) && (w.art !== 'druck' || Number.isFinite(w.dia)));
   s.aerzte = aerzteOrdnen(roh.aerzte);
   s.medis = medisOrdnen(roh.medis, s.aerzte);
+  s.genommen = genommenOrdnen(roh.genommen);
+  if (typeof roh.druckUhr === 'string' && UHR_FORM.test(roh.druckUhr)) s.druckUhr = roh.druckUhr;
   if (roh.hinweise && typeof roh.hinweise === 'object') s.hinweise = { ...roh.hinweise };
   if (typeof roh.sicherung === 'string') s.sicherung = roh.sicherung;
   s.sport = sportOrdnen(roh.sport);

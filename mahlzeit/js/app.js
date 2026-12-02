@@ -21,7 +21,7 @@ import * as LZ from './lebenszeichen.js';
 import * as UHR from './uhr.js';
 import * as E from './erinnerung.js';
 
-export const FASSUNG = 'v27';
+export const FASSUNG = 'v28';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -148,6 +148,7 @@ function kartenOben(stand, tag, h) {
       <button type="button" class="knopf leise" data-tun="hinweis-weg" data-hinweis="willkommen">Alles klar</button>
     </section>`;
   }
+  if (tag === h) html += einnahmeHtml(stand, h);
   if (tag === h) html += mediHinweis(stand, h);
   // v14: Tobi möchte auch das Essen sehen. Bis v13 stand hier „nicht, was du
   // isst“ – also wird Uwe einmal gefragt, statt still mehr zu schicken. Nur
@@ -633,6 +634,12 @@ function seiteWerte(stand) {
     </form>
     ${druckSchnitt ? `<p id="druck-schnitt">Schnitt der letzten ${druckSchnitt.anzahl} Messungen: <strong>${druckSchnitt.sys}/${druckSchnitt.dia}</strong></p>` : ''}
     ${liste(druck, (w) => esc(R.druckText(w)))}
+    <form class="werteform druck-uhr" data-form="druck-uhr">
+      <label class="feld schmal">Täglich messen um<input type="time" id="druck-uhr" value="${esc(stand.druckUhr || '')}"></label>
+      <button type="submit" class="knopf leise">${stand.druckUhr ? 'Ändern' : 'Erinnern'}</button>
+      ${stand.druckUhr ? '<button type="button" class="knopf leise" data-tun="druck-uhr-aus" id="druck-uhr-aus">Keine Erinnerung</button>' : ''}
+    </form>
+    ${stand.druckUhr ? `<p class="klein">Steht um ${esc(stand.druckUhr)} auf „Heute“ zum Abhaken.</p>${rezeptHtmlTeil()}` : ''}
     <p class="klein leise">Am besten im Sitzen, nach ein paar Minuten Ruhe. Was die Werte für dich heißen, sagt dein Arzt.${stand.meldung !== false ? ' Geht wie deine anderen Werte an Tobi.' : ''}</p>
   </section>`,
     medis: () => `
@@ -705,7 +712,7 @@ function mediZeile(stand, m, h) {
   const reicht = R.mediReichtText(st);
   return `<li class="medi${st.faellig ? ' knapp' : ''}" data-medi="${esc(m.id)}">
     <button type="button" class="medi-kopf" data-tun="medi" data-id="${esc(m.id)}" aria-label="${esc(m.n)} bearbeiten">
-      <span class="medi-name"><strong>${esc(m.n)}</strong> <small>${esc([m.dosis, R.proTagText(m.proTag)].filter(Boolean).join(' · '))}</small></span>
+      <span class="medi-name"><strong>${esc(m.n)}</strong> <small>${esc([m.dosis, R.proTagText(m.proTag), m.zeiten?.length && m.proTag > 0 ? `um ${m.zeiten.join(', ')}` : ''].filter(Boolean).join(' · '))}</small></span>
       <span class="medi-stand">${st.faellig ? '<strong>Neues Rezept holen:</strong> ' : ''}noch ${R.stueckText(st.rest)} Stück${reicht ? ` · ${esc(reicht)}` : ''}</span>
       <span class="medi-arzt">${arzt ? `🩺 ${esc(arzt.n)}${arzt.fach ? ` · ${esc(arzt.fach)}` : ''}` : '🩺 kein Arzt eingetragen'}</span>
     </button>
@@ -720,19 +727,19 @@ function rezeptHtmlTeil() {
   const an = E.rezeptZustand().an;
   const hi = E.hindernis({ ios: geraet() === 'ios' });
   const kann = !hi.grund;
-  return `<h4>🔔 Bescheid, bevor es leer ist</h4>
-    <p class="klein">Eine Woche, bevor ein Medikament leer ist, meldet sich Mahlzeit morgens mit einer Mitteilung – an Werktagen, wenn die Praxis offen hat. Auf „Heute“ steht es dann auch ohne Mitteilung.</p>
-    <div class="chips" role="group" aria-label="Mitteilung zu Medikamenten">
+  return `<h4>🔔 Mitteilungen zu Medikamenten und Blutdruck</h4>
+    <p class="klein">Zur Uhrzeit meldet sich Mahlzeit – und nach einer Stunde noch einmal, wenn noch nicht abgehakt ist. Und eine Woche, bevor ein Medikament leer ist, morgens an Werktagen. Auf „Heute“ steht alles auch ohne Mitteilung.</p>
+    <div class="chips" role="group" aria-label="Mitteilungen zu Medikamenten und Blutdruck">
       <button type="button" class="chip" data-tun="rezept-aus" aria-pressed="${!an}">aus</button>
       <button type="button" class="chip" data-tun="rezept-an" aria-pressed="${an}" ${kann && !rezeptLaeuft ? '' : 'disabled'}>an</button>
     </div>
     ${kann ? '' : `<p class="klein" id="rezept-hindernis">${esc(hi.text)}</p>`}
     <p class="klein" id="rezept-status" role="status">${esc(rezeptText)}</p>
-    <p class="klein leise">Dafür geht nur ein Datum an Tobis Server: ab wann erinnert werden soll. Nicht, welche Medikamente du nimmst.</p>`;
+    <p class="klein leise">Dafür gehen nur Uhrzeiten und Zahlen an Tobis Server – um 19:00 drei Tabletten, ab wann ein Rezept fällig ist. Nicht, welche Medikamente du nimmst.</p>`;
 }
 
 function medisHtml(stand, h) {
-  const rechnet = stand.medis.some((m) => m.proTag > 0);
+  const rechnet = stand.medis.some((m) => m.proTag > 0) || !!stand.druckUhr;
   return `<section class="karte" id="karte-medis">
     <h3>💊 Medikamente</h3>
     ${stand.medis.length
@@ -748,6 +755,44 @@ function medisHtml(stand, h) {
     ${rechnet ? rezeptHtmlTeil() : ''}
     <p class="klein leise">Die App nimmt an, dass du sie nimmst wie verschrieben. Stimmt die Zahl nicht mehr: antippen und neu zählen. Medikamente und Ärzte bleiben auf deinem Handy.</p>
   </section>`;
+}
+
+/** Auf „Heute“: was heute dran ist, nach Uhrzeit, zum Abhaken (v28). */
+function einnahmeHtml(stand, h) {
+  const plan = R.einnahmePlan(stand, h);
+  if (!plan.length) return '';
+  const alles = plan.every((p) => p.fertig);
+  const zeile = (e) => {
+    const titel = e.art === 'druck' ? 'Blutdruck messen' : e.m.n;
+    const unter = e.art === 'druck' ? (e.erledigt ? 'gemessen' : 'Tippen und eintragen') : [e.m.dosis, R.tablettenText(e.stueck)].filter(Boolean).join(' · ');
+    const tun = e.art === 'druck' && !e.erledigt ? 'druck-messen' : 'genommen';
+    return `<li class="${e.erledigt ? 'erledigt' : ''}"><span class="einnahme-text"><strong>${esc(titel)}</strong><small>${esc(unter)}${e.um && e.art === 'medi' ? ` · ✓ ${esc(e.um)}` : ''}</small></span>
+      <button type="button" class="haken" data-tun="${tun}" data-key="${esc(e.key)}" aria-pressed="${e.erledigt}" aria-label="${esc(titel)}: ${e.erledigt ? 'erledigt – antippen zum Zurücknehmen' : 'abhaken'}">${e.erledigt ? '✓' : ''}</button></li>`;
+  };
+  return `<section class="karte" id="einnahme">
+    <h3>💊 Heute ${alles ? '– alles erledigt ✓' : 'einnehmen'}</h3>
+    ${plan.map((p) => {
+    const offen = p.eintraege.filter((e) => e.art === 'medi' && !e.erledigt).length;
+    return `<div class="einnahme-zeit" data-uhr="${esc(p.uhr)}">
+      <div class="einnahme-kopf"><strong>${esc(p.uhr)}</strong>${offen > 1 ? `<button type="button" class="knopf leise klein-knopf" data-tun="alle-genommen" data-uhr="${esc(p.uhr)}">Alle bestätigen</button>` : ''}</div>
+      <ul class="einnahme-liste">${p.eintraege.map(zeile).join('')}</ul>
+    </div>`;
+  }).join('')}
+  </section>`;
+}
+
+/** Abhaken oder zurücknehmen – merkt die Uhrzeit, meldet den Stand für die Mitteilung nach (ohne Netz später). */
+function genommen(keys, an) {
+  const h = heute();
+  const jetzt = new Date();
+  const um = `${String(jetzt.getHours()).padStart(2, '0')}:${String(jetzt.getMinutes()).padStart(2, '0')}`;
+  aendern((s) => {
+    const tag = (s.genommen[h] ||= {});
+    keys.forEach((k) => { if (an) tag[k] = um; else delete tag[k]; });
+    if (!Object.keys(tag).length) delete s.genommen[h];
+  });
+  zeige();
+  E.statusMelden(lesen(), { tag: h });
 }
 
 /** Auf „Heute“: was zur Neige geht – bis die neue Packung da ist (oder „Später“ für heute). */
@@ -771,6 +816,8 @@ function mediHinweis(stand, h) {
   </section>`;
 }
 
+const zeitFeld = (z = '') => `<label class="zeit-feld"><span class="unsichtbar">Uhrzeit</span><input type="time" class="medi-uhr" value="${esc(z)}"></label>`;
+
 function mediHtml(stand) {
   const m = ebene.id ? stand.medis.find((x) => x.id === ebene.id) : null;
   if (ebene.id && !m) return '';
@@ -785,6 +832,10 @@ function mediHtml(stand) {
       <label>Stärke (wenn du magst)<input id="medi-dosis" autocomplete="off" maxlength="40" placeholder="z. B. 500 mg" value="${esc(m?.dosis || '')}"></label>
       <label>Wie viele am Tag?<input id="medi-protag" inputmode="decimal" autocomplete="off" placeholder="z. B. 2 – eine halbe ist 0,5" value="${m ? wert(m.proTag) : ''}"></label>
       <p class="klein leise">Nur bei Bedarf? Dann 0 – dann rechnet die App nicht aus, wie lange es reicht.</p>
+      <h3>Um wie viel Uhr?</h3>
+      <div id="medi-zeiten" class="zeiten">${(m?.zeiten?.length ? m.zeiten : ['']).map((z) => zeitFeld(z)).join('')}</div>
+      <button type="button" class="knopf leise" data-tun="medi-zeit-dazu" id="medi-zeit-dazu">＋ noch eine Uhrzeit</button>
+      <p class="klein leise">Zur Uhrzeit steht es auf „Heute“ zum Abhaken – und kommt als Mitteilung, wenn sie an ist. Leer lassen: keine Erinnerung.</p>
       <label>Wie viele hast du noch?<span class="mit-einheit"><input id="medi-vorrat" inputmode="decimal" autocomplete="off" placeholder="z. B. 48" value="${m ? wert(R.mediRest(m, heute())) : ''}"><span class="einheit">Stück</span></span></label>
       <label>Wie viele sind in einer Packung? (wenn du magst)<span class="mit-einheit"><input id="medi-packung" inputmode="numeric" autocomplete="off" placeholder="z. B. 100" value="${wert(m?.packung)}"><span class="einheit">Stück</span></span></label>
       <h3>Welcher Arzt verschreibt es?</h3>
@@ -808,6 +859,8 @@ function mediSpeichern() {
   if (!Number.isFinite(proTag) || proTag > 20) return fehler('Wie viele am Tag? Eine Zahl, z. B. 2 – oder 0 für „bei Bedarf“.', '#medi-protag');
   const vorrat = R.leseZahl($('#medi-vorrat').value);
   if (!Number.isFinite(vorrat) || vorrat > 5000) return fehler('Wie viele hast du noch? Einmal nachzählen, z. B. 48.', '#medi-vorrat');
+  const zeiten = R.zeitenOrdnen([...document.querySelectorAll('#medi-zeiten .medi-uhr')].map((i) => i.value));
+  if (zeiten.length && !(proTag > 0)) return fehler('Bei Bedarf (0 am Tag) gibt es keine feste Uhrzeit – trag ein, wie viele am Tag, oder lass die Uhrzeit leer.', '#medi-protag');
   const packungText = $('#medi-packung').value.trim();
   const packung = packungText ? R.leseZahl(packungText) : null;
   if (packungText && (!Number.isFinite(packung) || packung < 1 || packung > 1000)) return fehler('Die Packung bitte als Zahl, z. B. 100 – oder leer lassen.', '#medi-packung');
@@ -830,7 +883,7 @@ function mediSpeichern() {
       }
     }
     const dosis = $('#medi-dosis').value.replace(/\s+/g, ' ').trim().slice(0, 40);
-    const neu = { id, n: n.slice(0, 60), ...(dosis ? { dosis } : {}), arzt, proTag, vorrat, vorratTag: h, ...(packung ? { packung } : {}) };
+    const neu = { id, n: n.slice(0, 60), ...(dosis ? { dosis } : {}), arzt, proTag, vorrat, vorratTag: h, ...(packung ? { packung } : {}), ...(zeiten.length ? { zeiten } : {}) };
     const stelle = s.medis.findIndex((x) => x.id === id);
     if (stelle >= 0) s.medis[stelle] = neu; else s.medis.push(neu);
   });
@@ -941,8 +994,8 @@ async function rezeptAn() {
   rezeptText = 'Einen Moment …';
   zeige();
   try {
-    await E.rezeptEinschalten(lesen(), { ios: geraet() === 'ios' });
-    rezeptText = 'Eingeschaltet – eine Woche, bevor ein Medikament leer ist.';
+    await E.rezeptEinschalten(lesen(), { ios: geraet() === 'ios', tag: heute() });
+    rezeptText = 'Eingeschaltet – zur Uhrzeit und eine Woche, bevor ein Medikament leer ist.';
     meldung('Mitteilung an 🔔');
   } catch (e) {
     rezeptText = e.message;
@@ -2442,6 +2495,32 @@ document.addEventListener('click', (ev) => {
       el.parentElement.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === el)));
       break;
     case 'medi-voll': mediVoll(el.dataset.id); break;
+    case 'medi-zeit-dazu': {
+      const box = $('#medi-zeiten');
+      if (box && box.querySelectorAll('.medi-uhr').length < R.ZEITEN_MAX) {
+        box.insertAdjacentHTML('beforeend', zeitFeld(''));
+        [...box.querySelectorAll('.medi-uhr')].at(-1)?.focus();
+      }
+      if (box && box.querySelectorAll('.medi-uhr').length >= R.ZEITEN_MAX) el.hidden = true;
+      break;
+    }
+    case 'genommen': genommen([el.dataset.key], el.getAttribute('aria-pressed') !== 'true'); break;
+    case 'alle-genommen': {
+      const p = R.einnahmePlan(lesen(), heute()).find((x) => x.uhr === el.dataset.uhr);
+      if (p) genommen(p.eintraege.filter((e) => e.art === 'medi' && !e.erledigt).map((e) => e.key), true);
+      break;
+    }
+    case 'druck-messen':
+      zustand.werteReiter = 'druck';
+      wechsle('werte');
+      $('#w-druck')?.focus();
+      break;
+    case 'druck-uhr-aus':
+      aendern((s) => { delete s.druckUhr; });
+      zeige();
+      meldung('Keine Erinnerung mehr zum Blutdruck.');
+      E.statusMelden(lesen(), { tag: heute() });
+      break;
     case 'medi-weg': mediWeg(ebene.id); break;
     case 'arzt-neu': oeffneEbene({ art: 'arzt', id: null }); break;
     case 'arzt': oeffneEbene({ art: 'arzt', id: el.dataset.id }); break;
@@ -2782,6 +2861,14 @@ document.addEventListener('submit', (ev) => {
   else if (form.dataset.form === 'ki-code') freischalten(form);
   else if (form.dataset.form === 'rad') radEintragen();
   else if (form.dataset.form === 'druck') druckEintragen();
+  else if (form.dataset.form === 'druck-uhr') {
+    const uhr = $('#druck-uhr').value;
+    if (!R.UHR_FORM.test(uhr)) { meldung('Bitte eine Uhrzeit wählen, z. B. 19:00.'); return; }
+    aendern((s) => { s.druckUhr = uhr; });
+    zeige();
+    meldung(`Erinnerung zum Blutdruck um ${uhr}.`);
+    E.statusMelden(lesen(), { tag: heute() });
+  }
   else if (form.dataset.form === 'medi') mediSpeichern();
   else if (form.dataset.form === 'arzt') arztSpeichern();
   else wertEintragen(form.dataset.form);

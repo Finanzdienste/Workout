@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
       return antwort(r, r.ok ? 200 : r.grund === "grenze" ? 429 : r.grund === "fehlt" || r.grund === "abo" ? 404 : 502);
     }
     const ergebnis = await lauf({ url, schluessel });
-    if (ergebnis.faellig || ergebnis.rezept?.faellig) console.log("mahlzeit-erinnerung:", JSON.stringify(ergebnis));
+    if (ergebnis.faellig || ergebnis.rezept?.faellig || ergebnis.einnahme?.faellig) console.log("mahlzeit-erinnerung:", JSON.stringify(ergebnis));
     return antwort(ergebnis);
   } catch (e) {
     console.error("mahlzeit-erinnerung:", e);
