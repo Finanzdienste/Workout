@@ -120,7 +120,9 @@ await p.click('#uhr-hinweis [data-tun="uhr-einrichten"]');
 const k = (await o.gespeichert()).uhr?.k;
 check(/^[a-z0-9]{20}$/.test(k || '') && (await p.locator('#uhr-adresse').innerText()) === U.senderAdresse(k), 'Tobi richtet ein: Schlüssel angelegt, die Adresse steht da');
 const anleitung = await p.locator('#ebene').innerText();
-check(['Health-Messungen suchen', 'Schlafanalyse', 'Wiederholen mit jedem', 'ISO 8601', 'Zeit einschließen', 'Text kombinieren', 'Gruppieren nach', 'Inhalte von URL abrufen', 'POST', 'JSON', 'schlaf', 'schritte', 'Sofort ausführen', '21:30'].every((w) => anleitung.includes(w)), 'die Anleitung nennt alle Aktionen und Einstellungen');
+// Die Namen so, wie Tobi sie am 2.12.2026 auf Uwes iPhone gesehen hat (Mahlzeit v24).
+check(['Teilen großer Datenmengen erlauben', 'Health-Messungen suchen', '„Schlaf“', 'Wiederholen mit jedem', 'Mit jedem Objekt aus Health-Messungen wiederholen', 'Wiederholung beenden', 'Objekt wiederholen', 'ISO 8601', 'Zeit einschließen', 'Text kombinieren', 'Neue Zeilen', 'Gruppieren nach', 'Inhalte von URL abrufen', 'POST', 'Haupttext anfordern', 'JSON', 'Variable auswählen', 'schlaf', 'schritte', 'Kurzbefehl ausführen', '21:30'].every((w) => anleitung.includes(w)), 'die Anleitung nennt alle Aktionen und Einstellungen – mit den Namen von Uwes iPhone');
+check(!/Schlafanalyse|Ende der Wiederholung|Anfragetext|„Neue Zeile“/.test(anleitung), 'die falschen Namen von vorher stehen nicht mehr da');
 await p.click('#uhr-nachsehen');
 await p.waitForFunction(() => document.querySelector('#uhr-status')?.textContent.includes('Noch nichts'));
 check(true, 'Nachsehen ohne Daten: „Noch nichts angekommen …“');

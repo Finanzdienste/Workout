@@ -16,6 +16,40 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Die Uhr ist verbunden – Anleitung mit den echten Namen (v24, 2.12.2026)
+
+Am 2.12. um 10:03 hat Tobi den Kurzbefehl „Mahlzeit Uhr“ auf Uwes iPhone
+gebaut, Schritt für Schritt mit Bildern im Chat. Tobi: „Ich will bei Uwe
+nicht immer zwischen den Apps zur Anleitung wechseln“ – die Anleitung kam
+darum dort, die Korrekturen stehen jetzt auch hier in der App. Danach die
+beiden Automationen um 09:30 und 21:30 („Okay hab beides gemacht“). Der
+erste Lauf brachte drei Tage Schlaf und Schritte.
+
+**Was in der Anleitung anders heißt als gedacht** (v10, ohne iPhone geschrieben):
+- Typ **„Schlaf“**, nicht „Schlafanalyse“; Filter „ist innerhalb der letzten“.
+- **„Wiederholen mit jedem“** – Tobi erwischte zuerst „4-mal wiederholen“.
+  Es muss „Mit jedem Objekt aus Health-Messungen wiederholen“ heißen; wird
+  die Aktion nicht direkt unter „Health-Messungen suchen“ eingefügt, nimmt
+  sie etwas anderes (bei Tobi „Wiederholungsergebnisse“).
+- Die Variable heißt im Text **„Objekt wiederholen“**, „Wert“ ist schon gewählt.
+- Das Ende heißt **„Wiederholung beenden“**, das Trennzeichen **„Neue Zeilen“**.
+- Die Adresse kommt in die Aktion **„URL“**, darunter **„Inhalte von URL
+  abrufen“**; dort heißt der Anfragetext **„Haupttext anfordern“**.
+- **„Variable auswählen“** liegt in der Leiste über der Tastatur, erst nach
+  Wischen zu sehen.
+- **Neu:** iOS blockt das Senden („Diese Aktion versucht, 118 Health-Objekte
+  zu teilen. Dies ist nicht erlaubt.“), bis unter *Einstellungen → Apps →
+  Kurzbefehle → Erweitert* **„Teilen großer Datenmengen erlauben“** an ist.
+- **Automation** (neueres iOS): kein „Weiter“ – die Automation ist selbst ein
+  Kurzbefehl, darin **„Kurzbefehl ausführen“ → „Mahlzeit Uhr“**, „‹“ speichert.
+
+Ein fertiger Kurzbefehl zum Verschicken ging nicht: iOS nimmt nur signierte
+an (iCloud-Link von einem iPhone oder ein Mac), und jede Adresse ist Uwes
+eigener Schlüssel.
+
+Geprüft in `tests/test-mz-uhr.mjs`: die Anleitung nennt die echten Namen,
+die falschen von vorher nicht mehr.
+
 ## Neue Fassung auch ohne Neustart (v23, 1.12.2026)
 
 Tobi, am Nachmittag mit Uwes iPhone in der Hand: „Iwie ist bei Uwe noch

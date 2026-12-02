@@ -345,7 +345,12 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   In der Uhr-Anleitung heißt die Aktion „Health-Messungen suchen“ (nicht
   „Health-Samples“) – die anderen Namen sind weiter nicht auf einem iPhone
   geprüft. Mahlzeit v23: Die App fragt beim Zurückholen selbst nach einer
-  neuen Fassung – das iPhone hielt sie im Speicher, Uwe blieb auf v19.
+  neuen Fassung – das iPhone hielt sie im Speicher, Uwe blieb auf v19. Mahlzeit v24
+  (2.12.): Die Uhr ist verbunden – Kurzbefehl „Mahlzeit Uhr“ auf Uwes iPhone,
+  Automationen 09:30 und 21:30, erster Lauf um 10:03 mit drei Tagen Schlaf
+  und Schritte (`mahlzeit_uhr`). Die Anleitung in der App hat die echten
+  Namen von Uwes iPhone (README v24), inkl. „Teilen großer Datenmengen
+  erlauben“.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

@@ -21,7 +21,7 @@ import * as LZ from './lebenszeichen.js';
 import * as UHR from './uhr.js';
 import * as E from './erinnerung.js';
 
-export const FASSUNG = 'v23';
+export const FASSUNG = 'v24';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -2283,17 +2283,18 @@ function uhrHtml(stand) {
       <h3>2. Kurzbefehl bauen</h3>
       <p class="klein">In der App <strong>Kurzbefehle</strong> (blau-rosa Symbol; fehlt sie: im App Store „Kurzbefehle“ laden).</p>
       <ol class="schritte">
-        <li>Unten <strong>„Kurzbefehle“</strong>, oben rechts <strong>„+“</strong>. Oben auf den Namen tippen → <strong>„Umbenennen“</strong> → <code>Mahlzeit Uhr</code>.</li>
-        <li><strong>Schlaf:</strong> Im Suchfeld <code>Health</code> tippen und <code>Health-Messungen suchen</code> antippen (nicht „Health-Messung protokollieren“). In der Aktion bei <strong>Typ</strong> <strong>„Schlafanalyse“</strong> wählen. <strong>„Filter hinzufügen“</strong> → <strong>„Startdatum“ · „ist in den letzten“ · 2 · „Tage“</strong>.</li>
-        <li>Im Suchfeld <code>Wiederholen mit jedem</code> → antippen.</li>
-        <li><code>Text</code> → antippen. Die Aktion muss <em>zwischen</em> „Wiederholen mit jedem“ und „Ende der Wiederholung“ stehen – sonst gedrückt halten und hineinziehen.</li>
-        <li>In das Textfeld tippen, über der Tastatur ${v('Wiederholungsobjekt')} antippen. Dann das blaue ${v('Wiederholungsobjekt')} im Text antippen → <strong>„Wert“</strong>. Dahinter ein <code>|</code> tippen (Taste <strong>„#+=“</strong>).</li>
-        <li>Wieder ${v('Wiederholungsobjekt')} einfügen, antippen → <strong>„Startdatum“</strong>, darunter <strong>Datumsformat „ISO 8601“</strong> und <strong>„Zeit einschließen“ an</strong>. Ein <code>|</code>. Noch einmal ${v('Wiederholungsobjekt')} → <strong>„Enddatum“</strong>, ebenso ISO 8601 mit Zeit.<small>Im Feld steht dann: Wert|Startdatum|Enddatum</small></li>
-        <li><em>Unter</em> „Ende der Wiederholung“: <code>Text kombinieren</code> → es nimmt ${v('Wiederholungsergebnisse')}. Bei „mit“ <strong>„Neue Zeile“</strong> wählen.</li>
-        <li><strong>Schritte:</strong> Punkt 2 bis 7 noch einmal, mit diesen Unterschieden: Typ <strong>„Schritte“</strong>, dazu in der Aktion <strong>„Gruppieren nach“ · „Tag“</strong> (ggf. erst „Mehr anzeigen“). Im Text nur ${v('Wiederholungsobjekt')} → <strong>„Startdatum“</strong> (ISO 8601, Zeit an), <code>|</code>, ${v('Wiederholungsobjekt')} → <strong>„Wert“</strong>.</li>
-        <li><code>Inhalte von URL abrufen</code> → antippen. Auf <strong>„URL“</strong> tippen und die kopierte Adresse einfügen. Auf den Pfeil <strong>›</strong> tippen: <strong>Methode „POST“</strong>, <strong>Anfragetext „JSON“</strong>.</li>
-        <li><strong>„Neues Feld hinzufügen“ → „Text“</strong>: Schlüssel <code>schlaf</code>, Wert: über der Tastatur <strong>„Variable auswählen“</strong> und die <em>erste</em> Aktion „Text kombinieren“ antippen. Noch ein Feld: <code>schritte</code> → die <em>zweite</em> „Text kombinieren“.</li>
-        <li>Unten rechts <strong>▶</strong> tippen. Health fragt nach Zugriff: <strong>Schlaf und Schritte erlauben</strong>. Fragt das iPhone, ob es an „supabase.co“ senden darf: <strong>„Immer erlauben“</strong>.</li>
+        <li>Zuerst einmal: <strong>Einstellungen → Apps → Kurzbefehle → Erweitert → „Teilen großer Datenmengen erlauben“</strong> an. Sonst sagt der Kurzbefehl später „Diese Aktion versucht, … Health-Objekte zu teilen. Dies ist nicht erlaubt.“</li>
+        <li>In Kurzbefehle unten <strong>„Kurzbefehle“</strong>, oben rechts <strong>„+“</strong>. Oben auf den Namen tippen → <strong>„Umbenennen“</strong> → <code>Mahlzeit Uhr</code>.</li>
+        <li><strong>Schlaf:</strong> Unten in „Suchen“ <code>Health</code> tippen → <strong>„Health-Messungen suchen“</strong> (nicht „Health-Messung protokollieren“). Auf den blauen Typ tippen → <strong>„Schlaf“</strong>. Den Filter auf <strong>„Startdatum“ · „ist innerhalb der letzten“ · 2 · „Tage“</strong> stellen (sonst „Filter hinzufügen“).</li>
+        <li>Suchen: <code>jedem</code> → <strong>„Wiederholen mit jedem“</strong> (nicht „… -mal wiederholen“). Direkt darunter muss stehen: „Mit jedem Objekt aus <strong>Health-Messungen</strong> wiederholen“ – steht dort etwas anderes, die Aktion löschen und neu direkt unter „Health-Messungen suchen“ einfügen.</li>
+        <li>Suchen: <code>Text</code> → <strong>„Text“</strong>. Er muss <em>zwischen</em> „Mit jedem …“ und „Wiederholung beenden“ stehen (eingerückt) – sonst gedrückt halten und hineinziehen.</li>
+        <li>Ins Textfeld tippen, über der Tastatur ${v('Wiederholungsobjekt')} antippen. Es heißt dann ${v('Objekt wiederholen')} – antippen und prüfen, dass <strong>„Wert“</strong> den Haken hat. Dahinter ein <code>|</code> (Tastatur <strong>123 → #+=</strong>).</li>
+        <li>Wieder ${v('Wiederholungsobjekt')} einfügen, antippen → <strong>„Startdatum“</strong>, darunter <strong>Datumsformat „ISO 8601“</strong> und <strong>„Zeit einschließen“ an</strong>. Ein <code>|</code>. Noch einmal ${v('Wiederholungsobjekt')} → <strong>„Enddatum“</strong>, ebenso ISO 8601 mit Zeit.<small>Im Feld steht dann: Objekt wiederholen | Startdatum | Enddatum</small></li>
+        <li><em>Unter</em> „Wiederholung beenden“ (nicht eingerückt): <code>kombinieren</code> → <strong>„Text kombinieren“</strong>. Es steht „${v('Wiederholungsergebnisse')} mit … kombinieren“ – auf das Blaue nach „mit“ tippen → <strong>„Neue Zeilen“</strong> (nicht „Leerzeichen“).</li>
+        <li><strong>Schritte:</strong> darunter Punkt 3 bis 8 noch einmal, mit diesen Unterschieden: Typ <strong>„Schritte“</strong>, dazu <strong>„Gruppieren nach“ · „Tag“</strong> (ggf. erst „Mehr anzeigen“). Im Text: ${v('Wiederholungsobjekt')} → <strong>„Startdatum“</strong> (ISO 8601, Zeit an), <code>|</code>, ${v('Wiederholungsobjekt')} → <strong>„Wert“</strong>.</li>
+        <li>Suchen: <code>URL</code> → <strong>„URL“</strong>, ins Feld tippen und die kopierte Adresse <strong>einsetzen</strong>. Darunter: <code>Inhalte</code> → <strong>„Inhalte von URL abrufen“</strong> (nimmt die Adresse von selbst). In dieser Aktion den Pfeil antippen: <strong>Methode „POST“</strong>, <strong>„Haupttext anfordern“: „JSON“</strong>.</li>
+        <li><strong>„neues Feld hinzufügen“ → „Text“</strong>: Schlüssel <code>schlaf</code>; Wert: in der Leiste über der Tastatur bis <strong>„Variable auswählen“</strong> wischen, dann im Kurzbefehl die <em>erste</em> „Text kombinieren“ antippen (es steht „Kombinierter Text“). Noch ein Feld: <code>schritte</code> → die <em>zweite</em> „Text kombinieren“. Nicht den Vorschlag „Kombinierter Text“ aus der Leiste nehmen – das ist immer der letzte.</li>
+        <li>Unten rechts <strong>▶</strong> tippen. Health fragt nach Zugriff: <strong>Schlaf und Schritte erlauben</strong>; fragt das iPhone, ob es an „supabase.co“ senden darf: <strong>„Immer erlauben“</strong>. Unten erscheint dann „✓ Bei Mahlzeit angekommen: Schlaf … · Schritte …“.</li>
       </ol>
       <h3>3. Nachsehen</h3>
       <p id="uhr-status" role="status">${esc(ebene.status || '')}</p>
@@ -2301,7 +2302,8 @@ function uhrHtml(stand) {
       <h3>4. Zweimal am Tag von selbst</h3>
       <ol class="schritte">
         <li>In Kurzbefehle unten <strong>„Automation“</strong> → <strong>„+“</strong> (oder „Neue Automation“) → <strong>„Tageszeit“</strong>.</li>
-        <li><strong>09:30</strong>, <strong>„Täglich“</strong>, <strong>„Sofort ausführen“</strong> wählen, „Bei Ausführung benachrichtigen“ aus → <strong>„Weiter“</strong> → <strong>„Mahlzeit Uhr“</strong>.</li>
+        <li><strong>09:30</strong>, <strong>„Täglich“</strong>; <strong>„Automation“ an</strong> (bzw. „Sofort ausführen“), <strong>„Benachrichtigen“ aus</strong>.</li>
+        <li>Darunter: Suchen <code>ausführen</code> → <strong>„Kurzbefehl ausführen“</strong> → auf das blaue „Kurzbefehl“ tippen → <strong>„Mahlzeit Uhr“</strong>. Oben links <strong>‹</strong> speichert. (Auf älterem iOS: „Weiter“ → „Mahlzeit Uhr“.)</li>
         <li>Dasselbe noch einmal für <strong>21:30</strong>.</li>
       </ol>
       <p class="klein leise">Ist das Handy zu der Zeit gesperrt, lässt iOS den Kurzbefehl nicht an Health – dann holt es der nächste Lauf nach (er schickt immer zwei Tage). Kommt trotzdem tagelang nichts an: statt „Tageszeit“ den Auslöser <strong>„App“ → eine App, die Uwe täglich öffnet → „Wird geöffnet“ → „Sofort ausführen“</strong>.</p>
