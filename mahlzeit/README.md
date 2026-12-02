@@ -16,6 +16,54 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Vorkochen: die Rezepte aus Boxenstopp (v30, 2.12.2026)
+
+Tobi: „Können ja auch unsere ganzen Rezepte aus der Boxenstopp app bei ihm
+als Vorschläge machen, natürlich mit seinen Zielen usw“.
+
+**Was vorher war:** Unter „Rezepte & Meal Prep“ standen nur Uwes eigene
+Gerichte als feste Portionen, ohne Anleitung.
+
+**Was jetzt gilt:**
+- **Alle 50 Rezepte aus Boxenstopp** (ein Topf für 8 Boxen, wie dort):
+  Bild, Beschreibung, Einkaufen (Zutaten und Gewürze für 8 Boxen), So
+  geht’s (Vorbereiten, Kochen, Portionieren, Tipps), Zeit und Haltbarkeit.
+  Eintragen wie jede andere Sache: 1 Box, oder ½, 1½ … (Werte je Box =
+  Topf ÷ 8).
+- **Nach seinen Zielen sortiert** (`js/vorkochen.js`, `vorschlaege()`):
+  zuerst, was heute noch in sein Kalorienziel und sein Zuckerziel passt,
+  dann wenig Zucker, dann viel Eiweiß. Ohne kcal-Ziel zählen nur Zucker und
+  Eiweiß. Im Rezept steht, was danach heute noch frei ist („Heute: danach
+  noch 954 kcal frei, 33 g Zucker frei.“) – nur Zahlen, kein Urteil. Bei
+  den Boxen von Boxenstopp (rund 445 kcal, 39 g KH, 33 g Eiweiß) entscheidet
+  vor allem der Zucker.
+- **Auf „Heute“: „🍱 Ideen zum Vorkochen“** – drei passende Rezepte, jeden
+  Tag andere (`ideen()`), ein Tipp öffnet das Rezept. „Ausblenden“ merkt
+  sich `hinweise.vorkochenAus`; die Rezepte bleiben unter ＋ Essen →
+  „🍱 Vorkochen (Boxenstopp)“ mit Filter Hähnchen/Rind/Pute, und die Suche
+  findet sie („Chili“).
+- **Die Daten** kommen fertig aus `js/vorkochen-daten.js`, erzeugt mit
+  `node mahlzeit/tools/boxenstopp-rezepte.mjs <Ordner von Boxenstopp>` aus
+  dessen `daten/rezepte.json` – Mengen in den Schritten mit Boxenstopps
+  eigenem `platzhalter()`. Boxenstopps Rechner (Topf wiegen, „Mit Essen“)
+  hat Mahlzeit nicht: Diese Schritte fallen weg, das Verteilen heißt
+  „Gleichmäßig auf 8 Boxen verteilen“. Ändern sich die Rezepte in
+  Boxenstopp, das Skript neu laufen lassen.
+- **Zucker ist geschätzt:** Boxenstopp kennt keinen Zucker, also Gramm je
+  Zutat × Zucker je 100 g (`ZUCKER100` im Skript, Richtwerte; Chili ≈ 14 g
+  je Box aus Tomaten, Paprika, Süßkartoffel, Mais). Kommt in Boxenstopp
+  eine Zutat mit Kohlenhydraten dazu, die dort fehlt, bricht das Skript ab.
+- **Bilder** liegen bei Boxenstopp im selben Ursprung
+  (`/Boxenstopp/bilder/rezepte/`), nicht kopiert. Der Worker legt gesehene
+  Bilder in einen eigenen Vorrat `mahlzeit-bilder`, den eine neue Fassung
+  nicht wegräumt – ohne Netz sind sie da; ein Bild, das noch nie geladen
+  wurde, verschwindet statt kaputt dazustehen. Die Rezepte selbst sind Teil
+  der App-Hülle (offline immer da).
+
+Geprüft in `tests/test-mz-vorkochen.mjs` (Daten, Sortierung nach Zielen,
+Karte auf „Heute“, Rezept, Eintragen, Bereich, Suche, ohne Netz mit eigenem
+Server, der ausgeht).
+
 ## Zucker als Nährstoff, mit Tagesziel (v29, 2.12.2026)
 
 Tobi: „Lass noch Zucker in der app als Nährstoff bei den Rezepten und so

@@ -17,6 +17,9 @@ export const MZ_URL = process.env.MAHLZEIT_URL
 
 export const SCHLUESSEL = 'mahlzeit.stand.v1';
 
+/** 4 × 3 Pixel PNG – für Bilder, die der Testserver nicht hat. */
+export const KLEINES_BILD = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEklEQVR4nGP4z8CAB+GTG8HSALfKY52fTcuYAAAAAElFTkSuQmCC', 'base64');
+
 export function pruefer() {
   let fails = 0;
   let oks = 0;
@@ -70,6 +73,9 @@ export async function oeffne({
   // Nie ins echte Netz: Die KI kostet Geld, Open Food Facts ist nicht unser
   // Prüfstand. Tests, die es brauchen, legen page.route darüber.
   await ctx.route(/supabase\.co|openfoodfacts\.org/, (r) => r.abort());
+  // Die Bilder der Vorkochen-Rezepte (v30) liegen bei Boxenstopp, nicht im
+  // Testserver: ein kleines Bild statt 404 in der Konsole.
+  await ctx.route(/\/Boxenstopp\/bilder\/rezepte\//, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: KLEINES_BILD }));
   // Das Lebenszeichen (v6) still annehmen – sonst stünde in jedem Test ein
   // abgebrochener Abruf als Fehler in der Konsole.
   // Die Nachfrage, was eingerichtet ist (v11): still „nichts“ – Tests mit ki: true haben den Stand schon.

@@ -21,8 +21,16 @@
  * vergleicht beide).
  */
 
-const VERSION = 'v29';
+const VERSION = 'v30';
 const CACHE = `mahlzeit-${VERSION}`;
+/*
+ * Bilder der Vorkochen-Rezepte (v30) liegen bei Boxenstopp im selben
+ * Ursprung (/Boxenstopp/bilder/rezepte/). Was einmal gesehen wurde, bleibt in
+ * einem eigenen Vorrat, der eine neue Fassung überlebt – ohne Netz sind sie
+ * dann trotzdem da.
+ */
+const BILDER = 'mahlzeit-bilder';
+const BILD_PFAD = '/Boxenstopp/bilder/rezepte/';
 
 const SHELL = [
   './',
@@ -39,6 +47,8 @@ const SHELL = [
   './js/lebenszeichen.js',
   './js/erinnerung.js',
   './js/uhr.js',
+  './js/vorkochen.js',
+  './js/vorkochen-daten.js',
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
@@ -66,7 +76,7 @@ self.addEventListener('activate', (event) => {
       // Nur die eigenen alten Fassungen – im selben Ursprung liegen die
       // Vorräte von Workout und Schilddrüse.
       .then((keys) => Promise.all(keys
-        .filter((k) => k.startsWith('mahlzeit-') && k !== CACHE)
+        .filter((k) => k.startsWith('mahlzeit-') && k !== CACHE && k !== BILDER)
         .map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
@@ -77,6 +87,16 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  if (url.pathname.startsWith(BILD_PFAD)) {
+    // Genau diese Fassung (?v=…) aus dem Vorrat, sonst holen und merken;
+    // ohne Netz tut es auch eine ältere Fassung desselben Bildes.
+    event.respondWith(caches.open(BILDER).then((c) => c.match(request).then((hit) => hit || fetch(request).then((res) => {
+      if (res && res.ok) c.put(request, res.clone());
+      return res;
+    }).catch(() => c.match(request, { ignoreSearch: true }).then((alt) => alt || Response.error())))));
+    return;
+  }
 
   const imVorrat = (req) => caches.open(CACHE).then((c) => c.match(req));
   const gut = (res) => res && res.ok && !res.redirected && res.type === 'basic';

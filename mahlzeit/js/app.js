@@ -20,8 +20,9 @@ import { figur } from './figuren.js';
 import * as LZ from './lebenszeichen.js';
 import * as UHR from './uhr.js';
 import * as E from './erinnerung.js';
+import * as VK from './vorkochen.js';
 
-export const FASSUNG = 'v29';
+export const FASSUNG = 'v30';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -43,11 +44,12 @@ let ebene = null;
 // --- Nachschlagen ----------------------------------------------------------
 
 function alleSachen(stand) {
-  return [...stand.eigene.map((e) => ({ ...e, k: 'eigen' })), ...LEBENSMITTEL];
+  return [...stand.eigene.map((e) => ({ ...e, k: 'eigen' })), ...LEBENSMITTEL, ...VK.VK_SACHEN];
 }
 
 function sucheSache(stand, id) {
   if (NACH_ID.has(id)) return NACH_ID.get(id);
+  if (VK.VK_NACH_ID.has(id)) return VK.VK_NACH_ID.get(id);
   const e = stand.eigene.find((x) => x.id === id);
   return e ? { ...e, k: 'eigen' } : null;
 }
@@ -296,6 +298,7 @@ function installierenHtml() {
 function kartenUnten(stand, tag, h) {
   let html = '';
   if (tag === h) html += sportKarte(stand, h);
+  if (tag === h && !stand.hinweise.vorkochenAus) html += vorkochenKarte(stand, tag);
   if (tag === h && !R.istHafertag(stand, tag)) html += haferVorschau(stand, h);
   if (tag === h && sicherungFaellig(stand, h)) {
     html += `<section class="karte hinweis" id="sicherung-hinweis">
@@ -1147,10 +1150,11 @@ function seiteMehr(stand) {
 
 // --- Ebene: Essen eintragen ------------------------------------------------
 
+const wannJetzt = (tag) => (tag === heute() ? R.tageszeitZu(new Date().getHours()) : 'mittags');
+
 function oeffneEssen() {
   const tag = zustand.tag || heute();
-  const z = tag === heute() ? R.tageszeitZu(new Date().getHours()) : 'mittags';
-  oeffneEbene({ art: 'suche', tag, z, q: '', bereich: null, zuletzt: null });
+  oeffneEbene({ art: 'suche', tag, z: wannJetzt(tag), q: '', bereich: null, zuletzt: null });
 }
 
 function oeffneEbene(neu) {
@@ -1229,6 +1233,68 @@ function zeigeEbene() {
   }
 }
 
+// --- Vorkochen (v30): die Rezepte aus Boxenstopp ---------------------------
+
+const vkBild = (r, klasse) => (r.bild ? `<img class="vk-bild ${klasse}" src="${esc(VK.BILD_BASIS + r.bild)}" alt="" loading="lazy" decoding="async">` : '');
+const vkWerte = (l) => `${R.zahl(l.kcal)} kcal · ${R.zahl(l.zu)} g Zucker · ${R.zahl(l.ei)} g Eiweiß`;
+
+function vkZeile(l, f) {
+  const p = VK.passt(l, f);
+  const zuViel = p.kcal === false || p.zu === false;
+  return `<li><button type="button" class="sache vk-sache" data-tun="sache" data-id="${esc(l.id)}">
+    ${vkBild(l.vk, 'klein')}
+    <span class="sache-name">${esc(l.n)}<small>${vkWerte(l)}${zuViel ? ' · heute zu viel' : ''}</small></span></button></li>`;
+}
+
+function zielSatz(stand) {
+  const zz = R.zuckerZiel(stand);
+  if (!stand.ziel && !zz) return 'Sortiert nach wenig Zucker und viel Eiweiß.';
+  return `Nach deinen Zielen sortiert (${[stand.ziel ? `${R.zahl(stand.ziel)} kcal` : '', zz ? `${R.zahl(zz)} g Zucker` : ''].filter(Boolean).join(', ')} am Tag): was heute noch passt, zuerst – dann wenig Zucker, viel Eiweiß.`;
+}
+
+function vorkochenListe(stand) {
+  const f = VK.frei(stand, ebene.tag);
+  const liste = VK.vorschlaege(stand, ebene.tag, { art: ebene.vkArt || null });
+  return `<div class="bereich-kopf"><button type="button" class="knopf leise" data-tun="bereich" data-bereich="">‹ Alle Bereiche</button><h3>🍱 Vorkochen</h3></div>
+    <p class="klein leise" id="vk-ziel">Rezepte aus Boxenstopp: ein Topf für 8 Boxen, Werte je Box. ${esc(zielSatz(stand))}</p>
+    <div class="chips" role="group" aria-label="Fleisch">${[null, ...VK.ARTEN].map((a) => `<button type="button" class="chip" data-tun="vk-art" data-art="${a || ''}" aria-pressed="${(ebene.vkArt || null) === a}">${a || 'Alle'}</button>`).join('')}</div>
+    <ul class="sachen" id="vk-liste">${liste.map((l) => vkZeile(l, f)).join('')}</ul>`;
+}
+
+function vorkochenKarte(stand, tag) {
+  const f = VK.frei(stand, tag);
+  const ideen = VK.ideen(stand, tag);
+  if (!ideen.length) return '';
+  return `<section class="karte" id="vk-karte">
+    <h3>🍱 Ideen zum Vorkochen</h3>
+    <p class="klein leise">Aus Boxenstopp, passend zu deinen Zielen – ein Topf gibt 8 Boxen.</p>
+    <ul class="sachen">${ideen.map((l) => vkZeile(l, f).replace('data-tun="sache"', 'data-tun="vk-idee"')).join('')}</ul>
+    <div class="reihe"><button type="button" class="knopf leise" data-tun="vk-alle" id="vk-alle">Alle ${VK.VK_SACHEN.length} Rezepte</button>
+    <button type="button" class="knopf leise" data-tun="hinweis-weg" data-hinweis="vorkochenAus">Ausblenden</button></div>
+  </section>`;
+}
+
+function vorkochenRezept(stand, l, m) {
+  const r = l.vk;
+  const f = VK.frei(stand, ebene.tag);
+  const heuteSatz = ebene.tag === heute() ? VK.heuteText(l, f, m) : '';
+  const halt = [r.kuehl ? `Kühlschrank ${r.kuehl}` : '', r.tk ? `Gefrierfach ${r.tk}` : ''].filter(Boolean).join(' · ');
+  return `
+    ${vkBild(r, 'gross')}
+    ${r.text ? `<p id="vk-text">${esc(r.text)}</p>` : ''}
+    ${heuteSatz ? `<p class="klein" id="vk-heute">${esc(heuteSatz)}</p>` : ''}
+    <p class="klein leise" id="vk-meta">${esc([VK.dauer(r.min) ? `⏱ ${VK.dauer(r.min)} für 8 Boxen` : '', halt].filter(Boolean).join(' · '))}</p>
+    <details class="rechnung" id="vk-zutaten"><summary>🛒 Einkaufen (für 8 Boxen)</summary>
+      <ul class="punkte">${r.zutaten.map((z) => `<li>${esc(z)}</li>`).join('')}</ul>
+      ${r.gewuerze.length ? `<p class="klein"><strong>Gewürze:</strong> ${esc(r.gewuerze.join(', '))}</p>` : ''}
+    </details>
+    <details class="rechnung" id="vk-schritte"><summary>👩‍🍳 So geht’s</summary>
+      ${r.schritte.map((a) => `<h4>${esc(a.t)}</h4><ol class="punkte">${a.s.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`).join('')}
+      ${r.tipps.length ? `<h4>Tipps</h4><ul class="punkte">${r.tipps.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    </details>
+    <p class="klein leise">Zucker aus den Zutaten geschätzt. Eintragen: eine Box – oder unten mehr oder weniger.</p>`;
+}
+
 function sacheZeile(l) {
   return `<li><button type="button" class="sache" data-tun="sache" data-id="${esc(l.id)}">
     <span class="sache-name">${esc(l.n)}${l.k === 'eigen' ? ' <span class="abzeichen">eigenes</span>' : ''}<small>${esc(l.p || '')}</small></span>
@@ -1248,6 +1314,7 @@ function trefferHtml(stand) {
     }
     return `<ul class="sachen" id="trefferliste">${treffer.map(sacheZeile).join('')}</ul>${selbst}`;
   }
+  if (ebene.bereich === 'vorkochen') return vorkochenListe(stand) + selbst;
   if (ebene.bereich) {
     const b = BEREICHE.find((x) => x.id === ebene.bereich);
     const teil = ebene.bereich === 'eigen' ? alle.filter((l) => l.k === 'eigen') : LEBENSMITTEL.filter((l) => l.k === ebene.bereich);
@@ -1292,6 +1359,7 @@ function sacheHtml(stand) {
       ${l.kh || l.ei || l.zu ? `<p class="leise klein" id="sache-kh">${naehrText(werte)}</p>` : ''}
       ${hat100 ? `<p class="klein leise" id="sache-100">${R.zahl(l.kcal100)} kcal je 100 g${herkunft ? ` · ${herkunft}` : ''}</p>` : ''}
       ${l.t ? `<p class="tipp" id="tipp">💡 ${esc(l.t)}</p>` : ''}
+      ${l.vk ? vorkochenRezept(stand, l, inGramm ? 1 : ebene.m) : ''}
       <h3>Wie viel?</h3>
       ${mengenChips(inGramm ? null : ebene.m)}
       ${hat100 ? `<label class="feld gramm-feld"><span>oder genau</span><input id="gramm" inputmode="decimal" autocomplete="off" placeholder="Gramm" value="${esc(ebene.gramm || '')}"><span class="einheit">g</span></label>` : ''}
@@ -2487,6 +2555,11 @@ async function uhrHolen({ immer = false } = {}) {
 
 // --- Ereignisse ------------------------------------------------------------
 
+// Ein Bild von Boxenstopp, das ohne Netz noch nicht im Vorrat ist: weg statt kaputt.
+document.addEventListener('error', (ev) => {
+  if (ev.target?.tagName === 'IMG' && ev.target.classList.contains('vk-bild')) ev.target.hidden = true;
+}, true);
+
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-tun]');
   if (!el || el.disabled) return;
@@ -2576,6 +2649,21 @@ document.addEventListener('click', (ev) => {
       ebene.zuletzt = null;
       zeigeEbene();
       $('#ebene').scrollTo(0, 0);
+      break;
+    case 'vk-alle': {
+      const tag = zustand.tag || heute();
+      oeffneEbene({ art: 'suche', tag, z: wannJetzt(tag), q: '', bereich: 'vorkochen', zuletzt: null });
+      break;
+    }
+    case 'vk-idee': {
+      const tag = zustand.tag || heute();
+      oeffneEbene({ art: 'sache', tag, z: wannJetzt(tag), q: '', bereich: 'vorkochen', zuletzt: null, id: el.dataset.id, m: 1, gramm: '' });
+      $('#ebene').scrollTo(0, 0);
+      break;
+    }
+    case 'vk-art':
+      ebene.vkArt = el.dataset.art || null;
+      zeigeEbene();
       break;
     case 'sache':
       ebene = { ...ebene, art: 'sache', id: el.dataset.id, m: 1 };

@@ -409,3 +409,11 @@ a.knopf { text-decoration: none; display: inline-flex; align-items: center; }
 /* Zucker-Tagesziel auf „Heute“ (v29) */
 .zucker-ziel { margin-top: .5rem; }
 .klein-balken { height: 6px; margin-top: .2rem; }
+
+/* Vorkochen (v30): Rezepte aus Boxenstopp */
+.vk-sache { display: flex; align-items: center; gap: .7rem; }
+.vk-bild.klein { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; flex: none; background: var(--haupt-hell); }
+.vk-bild.gross { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; margin: .4rem 0 .6rem; background: var(--haupt-hell); }
+.vk-bild[hidden] { display: none; }
+#vk-karte .sachen { margin: .4rem 0; }
+#vk-schritte h4 { margin: .8rem 0 .2rem; }

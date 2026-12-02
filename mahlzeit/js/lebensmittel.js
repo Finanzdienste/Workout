@@ -25,6 +25,7 @@ export const BEREICHE = [
   { id: 'trinken', n: 'Getränke', z: '🥤' },
   { id: 'alkohol', n: 'Bier, Wein & Co.', z: '🍺' },
   { id: 'rezepte', n: 'Rezepte & Meal Prep', z: '🥗' },
+  { id: 'vorkochen', n: 'Vorkochen (Boxenstopp)', z: '🍱' },
   { id: 'hafer', n: 'Hafertag', z: '🌾' },
 ];
 

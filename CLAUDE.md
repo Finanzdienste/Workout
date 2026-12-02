@@ -369,7 +369,12 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   erste echte Mitteilung (Probe) kam am 2.12. auf Uwes iPhone an. Mahlzeit v29:
   Zucker als Nährstoff (`zu` je Eintrag, `ZUCKER` in `js/lebensmittel.js`,
   Strichcode `sugars_100g`, KI `gesamt_zucker`/`zucker_100g` – `mahlzeit-ki`
-  v11), Tagesziel `stand.zuckerZiel` (ohne Angabe 50 g, 0 = keins).
+  v11), Tagesziel `stand.zuckerZiel` (ohne Angabe 50 g, 0 = keins). Mahlzeit v30:
+  „🍱 Vorkochen“ – die 50 Rezepte aus Boxenstopp (`js/vorkochen-daten.js`
+  aus `node mahlzeit/tools/boxenstopp-rezepte.mjs <Boxenstopp-Ordner>`,
+  Zucker geschätzt), nach Uwes kcal- und Zuckerziel sortiert, drei Ideen auf
+  *Heute*, Bilder von `/Boxenstopp/bilder/rezepte/` im Vorrat
+  `mahlzeit-bilder`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

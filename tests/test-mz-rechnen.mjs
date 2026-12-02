@@ -20,7 +20,8 @@ check(new Set(ids).size === ids.length, `jede Kennung gibt es nur einmal (${ids.
 check(LEBENSMITTEL.length >= 150, `die Liste kennt mindestens 150 Sachen (${LEBENSMITTEL.length})`);
 const bereiche = new Set(BEREICHE.map((b) => b.id));
 check(LEBENSMITTEL.every((l) => bereiche.has(l.k)), 'jede Sache gehört zu einem bekannten Bereich');
-check(BEREICHE.every((b) => LEBENSMITTEL.some((l) => l.k === b.id)), 'kein Bereich ist leer');
+// „Vorkochen“ (v30) füllt sich aus js/vorkochen.js, nicht aus der Liste.
+check(BEREICHE.every((b) => b.id === 'vorkochen' || LEBENSMITTEL.some((l) => l.k === b.id)), 'kein Bereich ist leer');
 check(LEBENSMITTEL.every((l) => Number.isInteger(l.kcal) && l.kcal >= 0 && l.kcal <= 2000), 'kcal sind ganze Zahlen zwischen 0 und 2000');
 const zuViel = LEBENSMITTEL.filter((l) => l.kh * 4 > l.kcal + 5);
 check(!zuViel.length, `keine Sache hat mehr Kohlenhydrate, als ihre Kalorien hergeben${zuViel.length ? `: ${zuViel.map((l) => l.id).join(', ')}` : ''}`);
