@@ -350,7 +350,12 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Automationen 09:30 und 21:30, erster Lauf um 10:03 mit drei Tagen Schlaf
   und Schritte (`mahlzeit_uhr`). Die Anleitung in der App hat die echten
   Namen von Uwes iPhone (README v24), inkl. „Teilen großer Datenmengen
-  erlauben“.
+  erlauben“. Am 2.12. auch ein neuer KI-Freischalt-Code für Uwe
+  (`mahlzeit_zugang`, Name „Uwe (2.12.)“; der Code steht nur im Chat). In
+  den Schritten zählt der Kurzbefehl iPhone und Uhr doppelt („Gruppieren nach
+  Tag“) – Tobi soll den Filter „Quelle ist <Uhr-App>“ setzen. Mahlzeit v25:
+  *Werte* mit Reitern (eine Karte statt sieben untereinander), Tests öffnen
+  sie mit `werteReiter(page, …)` aus `tests/mz-hilfe.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

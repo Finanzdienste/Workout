@@ -205,6 +205,19 @@ button, .knopf { font: inherit; color: inherit; }
 .klein-feld { flex: 1 1 140px; }
 .feld.schmal { flex: 1 1 110px; }
 
+/* Werte: Reiter (v25) – vier je Zeile, Zeichen über dem Wort */
+.werte-reiter { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; margin: .4rem 0 .7rem; }
+.werte-reiter button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem;
+  min-height: 56px; padding: .35rem .2rem; border-radius: 14px; border: 1.5px solid var(--linie);
+  background: var(--karte); color: var(--text); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer;
+  text-align: center; line-height: 1.15;
+}
+.werte-reiter button span { font-size: 1.3rem; line-height: 1; }
+.werte-reiter button[aria-selected="true"] { background: var(--haupt); border-color: var(--haupt); color: var(--auf-haupt); }
+.werte-reiter .punkt { color: var(--gefahr); font-size: .7rem; }
+.werte-reiter button[aria-selected="true"] .punkt { color: var(--auf-haupt); }
+
 /* Medikamente und Ärzte (v20) */
 .medis, .aerzte { list-style: none; padding: 0; margin: .2rem 0 .6rem; }
 .medi { padding: .5rem 0; border-bottom: 1px solid var(--linie); }

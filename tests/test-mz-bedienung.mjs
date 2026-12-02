@@ -9,7 +9,7 @@
  * Handys läuft nichts über den Rand.
  */
 import { readFileSync } from 'node:fs';
-import { oeffne, pruefer, summe, eintragen, SCHLUESSEL, plus } from './mz-hilfe.mjs';
+import { oeffne, pruefer, summe, eintragen, SCHLUESSEL, plus, werteReiter } from './mz-hilfe.mjs';
 
 const { check, ende } = pruefer();
 const TAG = '2026-11-17';
@@ -160,6 +160,7 @@ check(gew.length === 1 && gew[0].wert === 98, 'zweites Gewicht am selben Tag ers
 await page.fill('#w-gewicht', '9');
 await page.click('form[data-form="gewicht"] button');
 check((await gespeichert()).werte.filter((w) => w.art === 'gewicht').length === 1, '9 kg wird nicht gespeichert');
+await werteReiter(page, 'zucker');
 await page.click('[data-tun="zucker-wann"][data-wann="nach"]');
 await page.fill('#w-zucker', '6,5');
 await page.click('form[data-form="zucker"] button');
@@ -167,10 +168,12 @@ check(dialoge.some((d) => d.includes('mmol/l') && d.includes('117')), 'bei 6,5 f
 const zu = (await gespeichert()).werte.filter((w) => w.art === 'zucker');
 check(zu.length === 1 && zu[0].wert === 117 && zu[0].wann === 'nach' && zu[0].uhr === '08:15', 'gespeichert als 117 mg/dl, nach dem Essen, 08:15');
 check((await page.locator('#karte-zucker').innerText()).includes('117 mg/dl'), 'in der Liste: 117 mg/dl');
+await werteReiter(page, 'hba1c');
 await page.fill('#w-hba1c', '7,2');
 await page.click('form[data-form="hba1c"] button');
 check((await page.locator('#karte-hba1c').innerText()).includes('7,2 %'), 'HbA1c 7,2 %');
 // Schlaf und Schritte von der Uhr (v9)
+await werteReiter(page, 'schlaf');
 await page.fill('#w-schlaf', '7:30');
 await page.click('form[data-form="schlaf"] button');
 check((await page.locator('#karte-schlaf').innerText()).includes('7 Std 30 Min'), 'Schlaf 7:30 → „7 Std 30 Min"');
@@ -181,12 +184,18 @@ check(sl.length === 1 && sl[0].wert === 390, 'zweiter Schlaf derselben Nacht ers
 await page.fill('#w-schlaf', 'lang');
 await page.click('form[data-form="schlaf"] button');
 check((await gespeichert()).werte.filter((w) => w.art === 'schlaf').length === 1 && (await page.locator('#meldung').innerText()).includes('7:30'), 'Unsinn wird nicht gespeichert, die Meldung zeigt, wie es geht');
+await werteReiter(page, 'schritte');
 await page.fill('#w-schritte', '8.432');
 await page.click('form[data-form="schritte"] button');
 check((await gespeichert()).werte.find((w) => w.art === 'schritte')?.wert === 8432 && (await page.locator('#karte-schritte').innerText()).includes('8.432'), 'Schritte „8.432" → 8432, angezeigt als 8.432');
 
 // --- Schmale Handys
 await page.setViewportSize({ width: 340, height: 700 });
+for (const r of ['gewicht', 'zucker', 'druck', 'medis', 'schlaf', 'schritte', 'hba1c']) {
+  await werteReiter(page, r);
+  const breit = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check(breit <= 0, `340 px breit, Werte → ${r}: nichts läuft über den Rand (${breit})`);
+}
 for (const reiter of ['heute', 'hafer', 'sport', 'werte', 'mehr']) {
   await page.click(`#reiter-${reiter}`);
   const breit = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

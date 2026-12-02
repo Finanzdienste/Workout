@@ -16,6 +16,30 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Werte mit Reitern (v25, 2.12.2026)
+
+Tobi: „Außerdem ist das User interface noch immer ziemlich unübersichtlich.
+Vllt oben Reiter "Schlaf", "Schritte" usw?“
+
+**Was vorher war:** Unter *Werte* standen sieben Karten untereinander –
+Gewicht, Blutzucker, Blutdruck, Medikamente, Schlaf, Schritte, HbA1c. Wer
+die Schritte sehen wollte, musste weit scrollen.
+
+**Was jetzt gilt:**
+- Oben sieben Reiter, vier je Zeile, Zeichen über dem Wort: ⚖️ Gewicht ·
+  🩸 Zucker · ❤️ Blutdruck · 💊 Medizin · 😴 Schlaf · 👟 Schritte · 🧪 HbA1c.
+  Darunter steht immer nur die eine Karte, so wie bisher.
+- „Medizin“ statt „Medikamente“, weil das Wort auf dem Handy umbrach.
+- Welcher Reiter zuletzt offen war, merkt sich das Handy
+  (`mahlzeit.wertereiter.v1`, nicht im Stand), beim ersten Mal Gewicht.
+- Ist für ein Medikament ein Rezept fällig, steht bei „Medizin“ ein roter
+  Punkt; der Hinweis auf *Heute* hat dazu „Alle Medikamente“.
+
+Geprüft in `tests/test-mz-werte-reiter.mjs`: sieben Reiter, je einer zeigt
+nur seine Karte, Eintragen im Reiter, gemerkt nach Neuladen (nicht im Stand),
+der Punkt, „Alle Medikamente“, ohne Netz. `tests/test-mz-bedienung.mjs`:
+340 px breit, jeder Reiter ohne Überlauf.
+
 ## Die Uhr ist verbunden – Anleitung mit den echten Namen (v24, 2.12.2026)
 
 Am 2.12. um 10:03 hat Tobi den Kurzbefehl „Mahlzeit Uhr“ auf Uwes iPhone

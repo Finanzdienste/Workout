@@ -12,7 +12,7 @@
  */
 import * as H from '../mahlzeit/supabase/functions/mahlzeit-uhr/handler.ts';
 import * as U from '../mahlzeit/js/uhr.js';
-import { pruefer, oeffne } from './mz-hilfe.mjs';
+import { pruefer, oeffne, werteReiter } from './mz-hilfe.mjs';
 
 const { check, ende } = pruefer();
 const K = 'abcdefghjk23456789mn';
@@ -133,7 +133,7 @@ const status = await p.locator('#uhr-status').innerText();
 check(status.includes('7 Std 15 Min') && status.includes('8.432') && abrufe.at(-1).includes(`k=${k}`) && abrufe.at(-1).includes('seit=2026-11-07'), `Nachsehen mit Daten: „${status}“`);
 await p.click('#ebene .gross-knopf[data-tun="ebene-zu"]');
 check(await p.locator('#uhr-hinweis').count() === 0, 'eingerichtet: der Hinweis ist weg');
-await p.click('#reiter-werte');
+await werteReiter(p, 'schlaf');
 check((await p.locator('#karte-schlaf').innerText()).includes('7 Std 15 Min') && (await p.locator('#karte-schlaf').innerText()).includes('⌚'), 'Werte: Schlaf von der Uhr, mit ⌚');
 await p.click('#reiter-mehr');
 check((await p.locator('#karte-uhr').innerText()).includes('Zuletzt angekommen'), 'Mehr: verbunden, zuletzt angekommen');

@@ -139,3 +139,9 @@ function pushNachbauen(antwort) {
   window.Notification = { get permission() { return window.__push.erlaubnis; }, requestPermission: async () => { window.__push.gefragt++; window.__push.erlaubnis = window.__push.antwort; return window.__push.antwort; } };
 }
 export const pushSkript = (antwort) => `(${pushNachbauen.toString()})(${JSON.stringify(antwort)})`;
+
+/** Unter „Werte“ einen Reiter öffnen (v25): gewicht, zucker, druck, medis, schlaf, schritte, hba1c. */
+export async function werteReiter(page, r) {
+  if (!(await page.locator('.werte-reiter').isVisible().catch(() => false))) await page.click('#reiter-werte');
+  await page.click(`[data-tun="werte-reiter"][data-r="${r}"]`);
+}

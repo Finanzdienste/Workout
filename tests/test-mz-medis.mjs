@@ -15,7 +15,7 @@
  */
 import * as R from '../mahlzeit/js/rechnen.js';
 import * as LZ from '../mahlzeit/js/lebenszeichen.js';
-import { oeffne, pruefer, pushSkript, plus } from './mz-hilfe.mjs';
+import { oeffne, pruefer, pushSkript, plus, werteReiter } from './mz-hilfe.mjs';
 
 const { check, ende } = pruefer();
 const TAG = '2026-12-01'; // ein Dienstag
@@ -71,8 +71,8 @@ let page = o.page;
 const anTobi = [];
 await page.route(/rpc\/mahlzeit_werte_melden/, (r) => { anTobi.push(r.request().postData()); return r.fulfill({ status: 200, contentType: 'application/json', body: '1', headers: { 'access-control-allow-origin': '*' } }); });
 check(await page.locator('#medi-hinweis').count() === 0, 'Heute, ohne Medikamente: kein Hinweis');
-await page.click('#reiter-werte');
-check(await page.locator('#karte-druck').isVisible() && await page.locator('#karte-medis').isVisible(), 'unter „Werte“: Karten „Blutdruck“ und „Medikamente“');
+await werteReiter(page, 'druck');
+check(await page.locator('#karte-druck').isVisible() && await page.locator('#karte-medis').count() === 0 && await page.locator('[data-r="medis"]').isVisible(), 'unter „Werte“: Karten „Blutdruck“ und „Medikamente“');
 
 // Blutdruck
 await page.fill('#w-druck', '85');
@@ -102,6 +102,7 @@ await page.click('#meldung [data-tun="rueckgaengig"]');
 check((await o.gespeichert()).werte.filter((x) => x.art === 'druck').length === 3, '… und zurückholen');
 
 // Ein Medikament mit neuem Arzt
+await werteReiter(page, 'medis');
 check((await page.locator('#karte-medis').innerText()).includes('Trag ein, was du nimmst') && await page.locator('#rezept-status').count() === 0, 'noch leer: ein Satz, wozu das gut ist – die Mitteilung wird erst mit einem Medikament angeboten');
 await page.click('#medi-neu');
 await page.click('#ebene button[type="submit"]');
@@ -174,7 +175,7 @@ check(await page.locator('#medi-hinweis').count() === 0 && (await page.locator('
 await page.click('#meldung [data-tun="rueckgaengig"]');
 check((await o.gespeichert()).medis[0].vorrat === 10 && await page.locator('#medi-hinweis').count() === 1, 'Rückgängig: wie vorher, der Hinweis steht wieder da');
 const fragen = o.dialoge.length;
-await page.click('#reiter-werte');
+await werteReiter(page, 'medis');
 await page.locator('#karte-medis .medi', { hasText: 'Tablette B' }).locator('[data-tun="medi-voll"]').click();
 check(o.dialoge.length === fragen && (await o.gespeichert()).medis[1].vorrat === 139.5, 'kennt die App die Packung, reicht ein Tipp: 39,5 Rest + 100');
 
@@ -223,7 +224,7 @@ await page.click('#reiter-mehr');
 const lz = await page.locator('#karte-lebenszeichen').innerText();
 check(lz.includes('Gewicht, Blutzucker, Blutdruck, HbA1c, Schlaf und Schritte') && lz.includes('Medikamente und Ärzte bleiben auf deinem Handy') && !lz.includes('Blutdruck, Medikamente'), 'unter „Mehr“ steht, was mitgeht (auch der Blutdruck) und was bleibt (Medikamente, Ärzte)');
 await page.click('[data-tun="meldung"][data-an=""]');
-await page.click('#reiter-werte');
+await werteReiter(page, 'druck');
 check(!(await page.locator('#karte-druck').innerText()).includes('an Tobi'), 'Lebenszeichen aus: beim Blutdruck steht nichts von Tobi');
 await page.click('#reiter-mehr');
 await page.click('[data-tun="meldung"][data-an="1"]');
@@ -244,7 +245,7 @@ await page.route(/rpc\/mahlzeit_rezept_melden/, (rt) => {
   return rt.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"an":true}' });
 });
 await page.route(/rpc\/mahlzeit_erinnerung_melden/, (rt) => { abend.push(JSON.parse(rt.request().postData() || '{}')); return rt.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"an":true}' }); });
-await page.click('#reiter-werte');
+await werteReiter(page, 'medis');
 check(await page.locator('[data-tun="rezept-aus"]').getAttribute('aria-pressed') === 'true' && (await page.locator('#karte-medis').innerText()).includes('Bescheid, bevor es leer ist'), 'mit Medikamenten: „Bescheid, bevor es leer ist“ – erst einmal aus');
 await page.click('[data-tun="rezept-an"]');
 await page.waitForFunction(() => document.querySelector('[data-tun="rezept-an"]')?.getAttribute('aria-pressed') === 'true');
@@ -295,7 +296,7 @@ await page.click('#reiter-mehr');
 await page.click('[data-tun="erinnerung-aus"]');
 await page.waitForTimeout(400);
 check(await page.evaluate(() => window.__push.gekuendigt) === 0 && await page.evaluate(() => JSON.parse(localStorage.getItem('mahlzeit.erinnerung.v1')).rezept) === true, 'Erinnerung am Abend aus: das Abo bleibt – die Medikamente brauchen es noch');
-await page.click('#reiter-werte');
+await werteReiter(page, 'medis');
 await page.click('[data-tun="rezept-aus"]');
 await page.waitForTimeout(400);
 check(await page.evaluate(() => window.__push.gekuendigt) === 1, 'beide aus: jetzt ist das Abo aufgegeben');
@@ -304,7 +305,7 @@ await o.browser.close();
 // iPhone im Browser (nicht vom Home-Bildschirm): geht nicht – mit einem Satz, warum
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 o = await oeffne({ tag: TAG, stand: VORRAT, kontext: { userAgent: IPHONE }, skripte: ['delete window.PushManager; try { delete Window.prototype.PushManager; } catch {}'] });
-await o.page.click('#reiter-werte');
+await werteReiter(o.page, 'medis');
 check(await o.page.locator('[data-tun="rezept-an"]').isDisabled() && (await o.page.locator('#rezept-hindernis').innerText()).includes('Home-Bildschirm'), 'iPhone im Browser: „… erst, wenn Mahlzeit auf dem Home-Bildschirm liegt“');
 await o.page.click('#reiter-heute');
 check(await o.page.locator('#medi-hinweis').count() === 0, 'nichts fällig: kein Hinweis');
@@ -315,10 +316,11 @@ o = await oeffne({ tag: TAG, stand: STAND });
 page = o.page;
 let anfragen = 0;
 await o.ctx.route('**/*', (r) => { anfragen++; return r.abort(); });
-await page.click('#reiter-werte');
+await werteReiter(page, 'druck');
 await page.fill('#w-druck', '140');
 await page.fill('#w-druck-dia', '90');
 await page.click('#karte-druck button[type="submit"]');
+await werteReiter(page, 'medis');
 await page.click('#medi-neu');
 await page.fill('#medi-name', 'Tablette A');
 await page.fill('#medi-protag', '1');

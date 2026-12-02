@@ -21,7 +21,7 @@ import * as LZ from './lebenszeichen.js';
 import * as UHR from './uhr.js';
 import * as E from './erinnerung.js';
 
-export const FASSUNG = 'v24';
+export const FASSUNG = 'v25';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -553,6 +553,31 @@ function haferPlanKopf(stand) {
 
 // --- Werte -----------------------------------------------------------------
 
+/*
+ * v25: oben Reiter statt aller Karten untereinander. Tobi, 2.12.2026:
+ * „Außerdem ist das User interface noch immer ziemlich unübersichtlich. Vllt
+ * oben Reiter "Schlaf", "Schritte" usw?“ – mit Blutdruck und Medikamenten
+ * waren es sieben Karten. Jetzt steht immer eine da; welche zuletzt offen
+ * war, merkt sich das Handy (nicht der Stand – das zieht nicht mit um).
+ */
+const WERTE_REITER = [
+  { id: 'gewicht', z: '⚖️', n: 'Gewicht' },
+  { id: 'zucker', z: '🩸', n: 'Zucker' },
+  { id: 'druck', z: '❤️', n: 'Blutdruck' },
+  { id: 'medis', z: '💊', n: 'Medizin' },
+  { id: 'schlaf', z: '😴', n: 'Schlaf' },
+  { id: 'schritte', z: '👟', n: 'Schritte' },
+  { id: 'hba1c', z: '🧪', n: 'HbA1c' },
+];
+const WERTE_REITER_MERKEN = 'mahlzeit.wertereiter.v1';
+function werteReiter() {
+  if (!zustand.werteReiter) {
+    try { zustand.werteReiter = localStorage.getItem(WERTE_REITER_MERKEN); } catch { /* egal */ }
+  }
+  if (!WERTE_REITER.some((x) => x.id === zustand.werteReiter)) zustand.werteReiter = 'gewicht';
+  return zustand.werteReiter;
+}
+
 function seiteWerte(stand) {
   const h = heute();
   const gewicht = R.werteVon(stand, 'gewicht');
@@ -571,8 +596,8 @@ function seiteWerte(stand) {
     <li><span>${esc(R.datumKurz(w.tag))}${w.uhr ? ` · ${esc(w.uhr)}` : ''}</span><span class="wert">${fn(w)}</span>
     <button type="button" class="weg" data-tun="wert-weg" data-id="${esc(w.id)}" aria-label="Eintrag vom ${esc(R.datumKurz(w.tag))} löschen">✕</button></li>`).join('')}</ul>` : '');
 
-  return `
-  <h2 class="seitentitel">Werte</h2>
+  const karten = {
+    gewicht: () => `
   <section class="karte" id="karte-gewicht">
     <h3>⚖️ Gewicht</h3>
     <form class="werteform" data-form="gewicht">
@@ -583,7 +608,8 @@ function seiteWerte(stand) {
     ${verlauf ? `<p id="gewicht-diff">Seit ${esc(R.datumKurz(verlauf.erster.tag))}: <strong>${verlauf.diff > 0 ? '+' : verlauf.diff < 0 ? '−' : '±'}${komma(Math.abs(verlauf.diff))} kg</strong></p>` : ''}
     ${liste(gewicht, (w) => `${komma(w.wert)} kg`)}
     <p class="klein leise">Am besten einmal die Woche, morgens vor dem Frühstück. Ein Wert je Tag – ein zweiter ersetzt den ersten.</p>
-  </section>
+  </section>`,
+    zucker: () => `
   <section class="karte" id="karte-zucker">
     <h3>🩸 Blutzucker</h3>
     <p class="klein">Wenn du misst – in mg/dl, wie auf dem Messgerät.</p>
@@ -594,7 +620,8 @@ function seiteWerte(stand) {
     </form>
     ${liste(zucker, (w) => `${R.zahl(w.wert)} mg/dl <small>${esc(R.ZUCKER_WANN.find((z) => z.id === w.wann)?.n || '')}${R.istHafertag(stand, w.tag) ? ' · 🌾' : ''}</small>`)}
     <p class="klein leise">Was die Werte für dich heißen, sagt dein Arzt. Unterzucker merkt man an Zittern, Schwitzen, Heißhunger oder Schwindel – dann Traubenzucker.</p>
-  </section>
+  </section>`,
+    druck: () => `
   <section class="karte" id="karte-druck">
     <h3>❤️ Blutdruck</h3>
     <p class="klein">So, wie es auf dem Messgerät steht: oben der größere Wert, unten der kleinere.</p>
@@ -607,8 +634,10 @@ function seiteWerte(stand) {
     ${druckSchnitt ? `<p id="druck-schnitt">Schnitt der letzten ${druckSchnitt.anzahl} Messungen: <strong>${druckSchnitt.sys}/${druckSchnitt.dia}</strong></p>` : ''}
     ${liste(druck, (w) => esc(R.druckText(w)))}
     <p class="klein leise">Am besten im Sitzen, nach ein paar Minuten Ruhe. Was die Werte für dich heißen, sagt dein Arzt.${stand.meldung !== false ? ' Geht wie deine anderen Werte an Tobi.' : ''}</p>
-  </section>
-  ${medisHtml(stand, h)}
+  </section>`,
+    medis: () => `
+  ${medisHtml(stand, h)}`,
+    schlaf: () => `
   <section class="karte" id="karte-schlaf">
     <h3>😴 Schlaf</h3>
     <p class="klein">Was deine Uhr für letzte Nacht anzeigt – in ihrer App oder in Apple Health unter „Schlaf“.</p>
@@ -619,7 +648,8 @@ function seiteWerte(stand) {
     ${schlafSchnitt ? `<p id="schlaf-schnitt">Schnitt der letzten ${schlafSchnitt.anzahl} Nächte: <strong>${R.dauerText(schlafSchnitt.wert)}</strong></p>` : ''}
     ${liste(schlaf, (w) => `${R.dauerText(w.wert)}${w.quelle === 'uhr' ? ' <small title="von der Uhr">⌚</small>' : ''}`)}
     <p class="klein leise">${stand.uhr ? 'Kommt von der Uhr (⌚). Was du selbst einträgst, bleibt stehen.' : 'Morgens eintragen, ein Wert je Nacht – ein zweiter ersetzt den ersten.'}</p>
-  </section>
+  </section>`,
+    schritte: () => `
   <section class="karte" id="karte-schritte">
     <h3>👟 Schritte</h3>
     <form class="werteform" data-form="schritte">
@@ -629,7 +659,8 @@ function seiteWerte(stand) {
     ${schritteSchnitt ? `<p id="schritte-schnitt">Schnitt der letzten ${schritteSchnitt.anzahl} Tage: <strong>${R.zahl(schritteSchnitt.wert)}</strong></p>` : ''}
     ${liste(schritte, (w) => `${R.zahl(w.wert)}${w.quelle === 'uhr' ? ' <small title="von der Uhr">⌚</small>' : ''}`)}
     <p class="klein leise">${stand.uhr ? 'Kommt von der Uhr (⌚), zweimal am Tag.' : 'Abends, was die Uhr für heute zählt. Ein Wert je Tag – ein späterer ersetzt den früheren.'}</p>
-  </section>
+  </section>`,
+    hba1c: () => `
   <section class="karte" id="karte-hba1c">
     <h3>🧪 Langzeitwert (HbA1c)</h3>
     <p class="klein">Steht im Befund vom Arzt, meist alle drei Monate.</p>
@@ -639,7 +670,16 @@ function seiteWerte(stand) {
       <button type="submit" class="knopf haupt">Eintragen</button>
     </form>
     ${liste(hba1c, (w) => `${komma(w.wert)} %`)}
-  </section>`;
+  </section>`,
+  };
+  const r = werteReiter();
+  return `
+  <h2 class="seitentitel">Werte</h2>
+  <nav class="werte-reiter" role="tablist" aria-label="Werte">
+    ${WERTE_REITER.map((x) => `<button type="button" role="tab" data-tun="werte-reiter" data-r="${x.id}" aria-selected="${x.id === r}">
+      <span aria-hidden="true">${x.z}</span>${x.n}${x.id === 'medis' && R.medisFaellig(stand, h).length ? ' <b class="punkt" aria-label="– neues Rezept holen">●</b>' : ''}</button>`).join('')}
+  </nav>
+${karten[r]()}`;
 }
 
 // --- Medikamente und Ärzte (v20) -----------------------------------------------
@@ -724,7 +764,10 @@ function mediHinweis(stand, h) {
         <button type="button" class="knopf leise" data-tun="medi-voll" data-id="${esc(m.id)}">Neue Packung geholt</button>
       </div>
     </li>`).join('')}</ul>
-    <button type="button" class="knopf leise" data-tun="hinweis-weg" data-hinweis="mediSpaeter">Später</button>
+    <div class="reihe">
+      <button type="button" class="knopf leise" data-tun="zu-medis">Alle Medikamente</button>
+      <button type="button" class="knopf leise" data-tun="hinweis-weg" data-hinweis="mediSpaeter">Später</button>
+    </div>
   </section>`;
 }
 
@@ -2618,6 +2661,15 @@ document.addEventListener('click', (ev) => {
     case 'zucker-wann':
       zustand.zuckerWann = el.dataset.wann;
       el.parentElement.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === el)));
+      break;
+    case 'zu-medis':
+      zustand.werteReiter = 'medis';
+      wechsle('werte');
+      break;
+    case 'werte-reiter':
+      zustand.werteReiter = el.dataset.r;
+      try { localStorage.setItem(WERTE_REITER_MERKEN, el.dataset.r); } catch { /* egal */ }
+      zeige();
       break;
     case 'wert-weg': wertWeg(el.dataset.id); break;
     case 'ziel': {
