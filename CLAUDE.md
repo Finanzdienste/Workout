@@ -319,7 +319,8 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   (27.11.): Das Repo ist öffentlich – Uwes Alter, Gewicht, Größe und die
   Kennung seines Handys standen hier und sind heraus (in der alten
   Git-Historie noch lesbar). **Keine Kennung eines echten Handys und keine
-  Angaben zu Uwes Körper ins Repo, in Notizen oder in den Chat** –
+  Angaben zu Uwes Körper ins Repo oder in Notizen** (im Chat ja, wenn Tobi
+  fragt – 3.12.: „doch das können wir ruhig machen“) –
   `tests/test-mz-kennung.mjs` wacht darüber. Jedes Handy mit alter Kennung
   wechselt beim nächsten Öffnen von selbst auf eine neue
   (`mahlzeit_geraet_wechseln`, `mahlzeit/supabase/geraet.sql`); wer Uwe ist,
