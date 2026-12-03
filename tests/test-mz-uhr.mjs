@@ -83,6 +83,27 @@ check(db.werte.size === 4 && db.eingang[0].roh.includes('REM|') && db.eingang[0]
 // Der nächste Lauf (abends) schickt die Schritte neu: ersetzt, nicht addiert
 await handler(new Request(adresse(`?k=${K}`), { method: 'POST', body: JSON.stringify({ schlaf: '', schritte: '2026-11-21T00:00:00+01:00|9.870' }) }));
 check(db.werte.get(`${K}|schritte|2026-11-21`).wert === 9870 && db.werte.size === 4, 'zweiter Lauf am selben Tag ersetzt die Schritte');
+// 3.12.: Der Kurzbefehl holt ab Mitternacht – die älteste Nacht eines Laufs ist
+// dann oft angeschnitten (nur der Teil nach Mitternacht). Sie darf einen
+// gespeicherten Wert nur erhöhen, nie senken; die neueren Nächte zählen wie geschickt.
+{
+  const z = umgebung();
+  await z.handler(new Request(adresse(`?k=${K}`), { method: 'POST', body: JSON.stringify({ schlaf: NACHT }) }));
+  const vorher = z.db.werte.get(`${K}|schlaf|2026-11-21`).wert;
+  await z.handler(new Request(adresse(`?k=${K}`), { method: 'POST', body: JSON.stringify({ schlaf: [
+    'Core|2026-11-21T00:00:00+01:00|2026-11-21T03:00:00+01:00',
+    'Core|2026-11-21T23:00:00+01:00|2026-11-22T06:00:00+01:00',
+  ].join('\n') }) }));
+  check(vorher > 180 && z.db.werte.get(`${K}|schlaf|2026-11-21`).wert === vorher, `angeschnittene älteste Nacht senkt den gespeicherten Wert nicht (${vorher} Min bleiben)`);
+  check(z.db.werte.get(`${K}|schlaf|2026-11-22`).wert === 420, 'die neuere Nacht kommt wie geschickt an');
+  await z.handler(new Request(adresse(`?k=${K}`), { method: 'POST', body: JSON.stringify({ schlaf: [
+    'Core|2026-11-20T22:00:00+01:00|2026-11-21T07:30:00+01:00',
+    'Core|2026-11-21T23:00:00+01:00|2026-11-22T06:00:00+01:00',
+  ].join('\n') }) }));
+  check(z.db.werte.get(`${K}|schlaf|2026-11-21`).wert === 570, 'mehr Schlaf in der ältesten Nacht erhöht den Wert');
+  await z.handler(new Request(adresse(`?k=${K}`), { method: 'POST', body: JSON.stringify({ schlaf: 'Core|2026-11-21T23:30:00+01:00|2026-11-22T05:00:00+01:00' }) }));
+  check(z.db.werte.get(`${K}|schlaf|2026-11-22`).wert === 330, 'eine einzelne Nacht wird wie geschickt übernommen (auch weniger)');
+}
 // Listen statt Text (falls der Kurzbefehl die Ergebnisse als Liste schickt)
 await handler(new Request(adresse(`?k=${K}`), { method: 'POST', body: JSON.stringify({ schritte: ['2026-11-19T00:00:00+01:00|5000'] }) }));
 check(db.werte.get(`${K}|schritte|2026-11-19`)?.wert === 5000, 'eine Liste statt Text geht auch');

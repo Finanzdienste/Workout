@@ -16,6 +16,27 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Die älteste Nacht eines Laufs senkt nichts (mahlzeit-uhr v6, 3.12.2026)
+
+Gefunden beim Nachsehen auf Tobis Frage „dachte das haben wir rückwirkend
+korrigiert?“ (gemeint waren die Schritte vom 23. bis 25.11. – die waren
+nie doppelt: Uwe hat sie selbst eingetragen, von der Uhr kommt erst seit dem
+28.11. etwas).
+
+**Ursache:** Der Kurzbefehl holt ab Mitternacht vor zwei Tagen. Von der
+ältesten Nacht hat er dann nur den Teil nach Mitternacht – und dieser Rest
+überschrieb den vollständigen Wert vom Lauf davor. Eine Nacht stand so mit
+gut der Hälfte auf dem Server.
+
+**Jetzt:** Bringt ein Lauf mehr als eine Nacht mit, darf die älteste einen
+gespeicherten Wert nur erhöhen, nie senken (`erstelleHandler`). Die neueren
+Nächte zählen wie geschickt. Die betroffene Nacht ist von Hand aus dem
+vollständigen Lauf davor nachgerechnet; die App übernimmt sie beim nächsten
+Öffnen, Uwes eigene Einträge bleiben stehen.
+
+Geprüft in `tests/test-mz-uhr.mjs` („angeschnittene älteste Nacht senkt den
+gespeicherten Wert nicht“, rot gegen v5).
+
 ## Schlaf vor Mitternacht gehört zur Nacht (mahlzeit-uhr v5, 3.12.2026)
 
 Tobi: „In der health App steht iwas von 6 Stunden und in der Mahlzeit app 5

@@ -108,7 +108,8 @@ export function schlafLesen(text: unknown): { werte: Wert[]; ohneZeit: number } 
   }
   const jeTag = new Map<string, number>();
   for (const s of zusammen) jeTag.set(s.tag, (jeTag.get(s.tag) ?? 0) + (s.bis - s.von));
-  const werte = [...jeTag].filter(([, min]) => min >= 30).map(([tag, min]) => ({ art: "schlaf" as const, tag, wert: Math.round(Math.min(min, 1200)) }));
+  const werte = [...jeTag].filter(([, min]) => min >= 30).sort(([a], [b]) => a.localeCompare(b))
+    .map(([tag, min]) => ({ art: "schlaf" as const, tag, wert: Math.round(Math.min(min, 1200)) }));
   return { werte, ohneZeit };
 }
 
@@ -191,6 +192,14 @@ export function erstelleHandler(env: Umgebung) {
       const rumpf = await rumpfLesen(req);
       const roh = `schlaf:\n${alsText(rumpf.schlaf)}\nschritte:\n${alsText(rumpf.schritte)}`;
       const schlaf = schlafLesen(alsText(rumpf.schlaf));
+      // Der Kurzbefehl holt ab Mitternacht – die älteste Nacht hat dann oft nur
+      // den Teil nach Mitternacht (gefunden am 3.12.). Sie darf einen
+      // gespeicherten Wert darum nur erhöhen, nie senken.
+      const erste = schlaf.werte.length > 1 ? schlaf.werte[0] : null;
+      if (erste) {
+        const alt = (await env.holen(k, erste.tag)).werte.find((w) => w.art === "schlaf" && w.tag === erste.tag);
+        if (alt && alt.wert > erste.wert) erste.wert = alt.wert;
+      }
       const werte = [...schlaf.werte, ...schritteLesen(alsText(rumpf.schritte))].slice(-60);
       await env.eingang(k, roh.slice(0, 50_000), werte.length);
       if (werte.length) await env.speichern(k, werte);
