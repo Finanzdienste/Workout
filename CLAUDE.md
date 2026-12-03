@@ -374,7 +374,9 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   aus `node mahlzeit/tools/boxenstopp-rezepte.mjs <Boxenstopp-Ordner>`,
   Zucker geschätzt), nach Uwes kcal- und Zuckerziel sortiert, drei Ideen auf
   *Heute*, Bilder von `/Boxenstopp/bilder/rezepte/` im Vorrat
-  `mahlzeit-bilder`.
+  `mahlzeit-bilder`. 3.12.: Der Kurzbefehl startet beim Öffnen von
+  WhatsApp (Zeit-Automationen liefen bei gesperrtem iPhone nicht);
+  `mahlzeit-uhr` v5 zählt Schlaf vor Mitternacht zur Nacht (`nachtTag()`).
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

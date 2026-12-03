@@ -73,6 +73,16 @@ export function zahlLesen(feld: string): number {
 const zeilen = (text: unknown): string[][] =>
   String(text ?? "").split(/\r?\n/).map((z) => z.split("|").map((f) => f.trim())).filter((f) => f.some(Boolean));
 
+/**
+ * Zu welchem Tag ein Stück Schlaf gehört: zu dem, an dem man aufwacht. Was
+ * ab 18 Uhr endet, gehört schon zur nächsten Nacht – sonst landete das Stück
+ * vor Mitternacht beim Vortag, sobald man kurz wach war (Uwe, 3.12.: die
+ * Health-App zeigte rund 6 Stunden, Mahlzeit 5).
+ */
+export function nachtTag(min: number): string {
+  return new Date((min + 6 * 60) * 60000).toISOString().slice(0, 10);
+}
+
 /** Schlaf je Tag (Minuten) aus den Zeilen des Kurzbefehls. */
 export function schlafLesen(text: unknown): { werte: Wert[]; ohneZeit: number } {
   const stuecke: { von: number; bis: number; tag: string }[] = [];
@@ -86,7 +96,7 @@ export function schlafLesen(text: unknown): { werte: Wert[]; ohneZeit: number } 
     if (!daten[0].mitZeit || !daten[1].mitZeit) { ohneZeit++; continue; }
     const [von, bis] = [daten[0], daten[1]];
     if (bis.min <= von.min || bis.min - von.min > 16 * 60) continue;
-    stuecke.push({ von: von.min, bis: bis.min, tag: bis.tag });
+    stuecke.push({ von: von.min, bis: bis.min, tag: nachtTag(bis.min) });
   }
   stuecke.sort((a, b) => a.von - b.von);
   const zusammen: typeof stuecke = [];

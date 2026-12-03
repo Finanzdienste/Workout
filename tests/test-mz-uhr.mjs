@@ -41,6 +41,16 @@ check(nacht('2026-11-21') === 435, `Nacht zum 21.: 23:00–02:00 und 02:15–06:
 check(nacht('2026-11-20') === 450, 'Nacht zum 20.: 7 Std 30 Min');
 const anders = H.schlafLesen('2026-11-20T23:00:00+01:00|2026-11-21T06:00:00+01:00|Kern\n21.11.2026, 13:00|21.11.2026, 13:20|Kern');
 check(anders.werte.length === 1 && anders.werte[0].wert === 440, 'Felder in anderer Reihenfolge; ein Nickerchen unter 30 Minuten allein zählt am selben Tag mit, nicht als eigene Nacht');
+// 3.12.: Eingeschlafen vor Mitternacht, kurz wach, weiter nach Mitternacht –
+// das Stück davor gehört zur selben Nacht, nicht zum Vortag.
+const spaet = H.schlafLesen([
+  'Kern|2026-12-02T23:10:00+01:00|2026-12-02T23:55:00+01:00',
+  'Wach|2026-12-02T23:55:00+01:00|2026-12-02T23:58:00+01:00',
+  'Kern|2026-12-02T23:58:00+01:00|2026-12-03T05:20:00+01:00',
+  'Kern|2026-12-02T14:00:00+01:00|2026-12-02T14:40:00+01:00',
+].join('\n'));
+const spaetTag = (tag) => spaet.werte.find((w) => w.tag === tag)?.wert;
+check(spaetTag('2026-12-03') === 367 && spaetTag('2026-12-02') === 40, `vor Mitternacht eingeschlafen, kurz wach: alles zur Nacht zum 3. (${spaetTag('2026-12-03')} Min.), der Mittagsschlaf bleibt am 2. (${spaetTag('2026-12-02')})`);
 const ohne = H.schlafLesen('Kern|2026-11-20|2026-11-21');
 check(ohne.werte.length === 0 && ohne.ohneZeit === 1, 'ohne Uhrzeit: nichts gespeichert, aber gezählt (für den Hinweis)');
 check(H.quittung([], 1).includes('Zeit einschließen'), '… und die Antwort sagt, was im Kurzbefehl fehlt');

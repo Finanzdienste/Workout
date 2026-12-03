@@ -16,6 +16,29 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Schlaf vor Mitternacht gehört zur Nacht (mahlzeit-uhr v5, 3.12.2026)
+
+Tobi: „In der health App steht iwas von 6 Stunden und in der Mahlzeit app 5
+Stunden iwas“.
+
+**Ursache:** Jedes Stück Schlaf zählte zu dem Tag, an dem *es* endete. War
+Uwe nach dem Einschlafen kurz wach (Wach-Stücke zählen nicht, dazwischen
+entsteht eine Lücke), endete das erste Stück noch vor Mitternacht und
+landete beim Vortag – in der Nacht zum 3.12. rund 45 Minuten.
+
+**Jetzt:** `nachtTag()` in `supabase/functions/mahlzeit-uhr/handler.ts` –
+was ab 18 Uhr endet, gehört zur nächsten Nacht; ein Mittagsschlaf bleibt
+am selben Tag. Die App selbst ändert sich nicht; der nächste Lauf des
+Kurzbefehls (WhatsApp öffnen) rechnet die letzten drei Tage neu.
+
+**Auslöser jetzt WhatsApp:** Die Automationen um 09:30 und 21:30 schickten
+nichts – iOS sperrt die Health-Daten, solange das iPhone gesperrt ist. Seit
+dem 3.12. startet „Mahlzeit Uhr“ beim Öffnen von WhatsApp (Automation →
+App → WhatsApp → Wird geöffnet → Sofort ausführen); erster Lauf 10:12.
+
+Geprüft in `tests/test-mz-uhr.mjs` („vor Mitternacht eingeschlafen, kurz
+wach“).
+
 ## Vorkochen: die Rezepte aus Boxenstopp (v30, 2.12.2026)
 
 Tobi: „Können ja auch unsere ganzen Rezepte aus der Boxenstopp app bei ihm
