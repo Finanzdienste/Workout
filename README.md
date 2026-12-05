@@ -9352,6 +9352,25 @@ wird dafür die Belegung mit den **wenigsten Scheiben**, nicht die erstbeste:
 Jede Scheibe ist ein Verschluss auf und zu, und genau daran hängt, wie lang eine
 Einheit in der Wohnung wirklich dauert.
 
+**Die Scheibe auf der Brust ist oft ein Stapel (v277).** *„Ich hab keine
+3,25 kg Scheibe"* – Gewichtete Crunches, 3,25 kg „auf der Brust", auf dem
+Bildschirmfoto die Übersicht. Eine Scheibe allein ist das nicht: Auf der Brust
+(und beim Beckenheben auf der Hüfte) zählt jede Scheibe einzeln, und 3,25 kg
+sind 2 + 1,25 aufeinander. Gesagt hat die App das nur in der Rüstzeile der
+Fokusansicht, versteckt hinter „Umbauen: Kurzhantel von 11,5 auf 3,25 kg auf
+der Brust (1× 2 + 1× 1,25 kg)"; in der Übersicht stand nur die Zahl, und unter
+„Scheibe" liest man eine. Jetzt steht in beiden Ansichten direkt unter dem
+Gewicht *„Zwei Scheiben aufeinander: 2 + 1,25 kg"*, sobald es mehr als eine ist
+(`stapel()` in `js/gewichte.js`, `stapelZeile()` in `js/app.js`) – im
+Supersatz mit derselben Belegung wie die Rüstzeile (dort liegen bei Floor Press
+40 kg die 5er an der Stange, auf die Brust kommen 2,5 + 2,5). Eine einzelne
+Scheibe braucht keine Zeile, ohne Hanteln gibt es keine. Aufeinandergelegt
+bleibt es, weil die Schritte sonst grob würden: Mit nur einzelnen Scheiben ginge
+es bei Tobi von 2,5 gleich auf 5 kg, und zwei Scheiben liegen mit beiden Händen
+flach auf der Brust so ruhig wie eine. Geprüft in `tests/test-scheiben.mjs`,
+Abschnitt 9 (Rechnung, Übersicht, Fokus, Supersatz, ohne Hanteln), gegen v276
+8 Prüfungen rot.
+
 Drei Entscheidungen, die dabei bewusst so ausgefallen sind:
 
 | | Entscheidung | Warum |

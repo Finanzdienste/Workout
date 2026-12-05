@@ -626,3 +626,37 @@ export function ladeText(exId, kg, belegung = null) {
   if (belegung) return belegungAlsText(belegung, ex.equip, meinSatz());
   return belegungText(kg, ex.equip, meinSatz());
 }
+
+/**
+ * Die Scheibe auf Brust oder Hüfte – wenn es mehr als eine ist (v277).
+ *
+ *     „Ich hab keine 3,25 kg Scheibe"
+ *
+ * Gewichtete Crunches mit 3,25 kg „auf der Brust": Dort zählt jede Scheibe
+ * einzeln (RASTER.plate in js/scheiben.js), und 3,25 kg sind 2 + 1,25
+ * aufeinander. Gesagt hat die App das nur in der Rüstzeile der Fokusansicht,
+ * als „Umbauen: Kurzhantel von 11,5 auf 3,25 kg auf der Brust (1× 2 + 1×
+ * 1,25 kg)"; in der Übersicht stand nur die Zahl, und unter „Scheibe" liest
+ * man eine. Jetzt steht in beiden Ansichten unter dem Gewicht, welche
+ * aufeinanderkommen (stapelZeile() in js/app.js). Eine einzelne Scheibe
+ * braucht keine Zeile – die Zahl ist dann die Scheibe.
+ *
+ * `gemeinsam`: im Supersatz die Belegung, mit der beide Aufbauten zugleich
+ * stehen (ruestMit() in js/app.js) – dieselbe, die die Rüstzeile nennt.
+ *
+ * Gibt { anzahl: 'Zwei', scheiben: '2 + 1,25 kg' } zurück, sonst null.
+ */
+const ZAHLWORT = ['', 'Eine', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht'];
+
+export function stapel(exId, kg, gemeinsam = null) {
+  const ex = EX_BY_ID.get(exId);
+  if (!ex || ex.equip !== 'plate' || !(kg > 0)) return null;
+  const b = gemeinsam || belegung(kg, ex.equip, meinSatz());
+  if (!b) return null;
+  const einzeln = b.flatMap(([w, k]) => Array.from({ length: k }, () => w));
+  if (einzeln.length < 2) return null;
+  return {
+    anzahl: ZAHLWORT[einzeln.length] || String(einzeln.length),
+    scheiben: `${einzeln.map((w) => fmtNum(w)).join(' + ')} kg`,
+  };
+}

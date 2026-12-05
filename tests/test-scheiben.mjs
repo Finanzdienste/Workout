@@ -624,6 +624,107 @@ check(notizen.mit === 'mit Stange' && notizen.sz === 'Scheiben gesamt',
   `mit Langhantel-Leergewicht: „${notizen.mit}", die SZ-Stange ohne eigenes bleibt bei „${notizen.sz}"`);
 check(notizen.hand === 'je Hand', 'andere Zusätze bleiben, wie sie sind');
 
+// --- 9. Die Scheibe auf der Brust: welche aufeinanderkommen (v277) --------
+// „Ich hab keine 3,25 kg Scheibe" – Gewichtete Crunches mit 3,25 kg „auf der
+// Brust". Auf der Brust zählt jede Scheibe einzeln, 3,25 kg sind 2 + 1,25
+// aufeinander; in der Übersicht stand aber nur die Zahl. Jetzt steht unter dem
+// Gewicht, welche Scheiben es sind – in der Übersicht und in der
+// Fokusansicht. Eine einzelne Scheibe braucht keine Zeile, ohne Hanteln gibt
+// es keine Scheibe, und im Supersatz gilt dieselbe Belegung wie in der
+// Rüstzeile.
+{
+  const VORRAT = { stange: { kh: null, sz: null, lh: null }, scheiben: [[1.25, 4], [2, 2], [2.5, 4], [5, 2], [10, 2]] };
+  const rechnung = await page.evaluate(async (vorrat) => {
+    const store = await import('./js/store.js');
+    // Ohne stapel() (bis v276) kommt hier überall „nichts" an – rot, aber die
+    // Prüfungen an der Oberfläche darunter laufen trotzdem.
+    const stapel = (await import('./js/gewichte.js')).stapel || (() => undefined);
+    store.setSetting('scheiben', vorrat);
+    const r = {
+      brust: stapel('gewichtete-crunches', 3.25), eine: stapel('gewichtete-crunches', 2.5),
+      drei: stapel('gewichtete-crunches', 5.75), huefte: stapel('beckenheben', 4.5),
+      stange: stapel('floor-press', 3.25),
+    };
+    store.setSetting('scheiben', { stange: { kh: null, sz: null, lh: null }, scheiben: [] });
+    r.ohneVorrat = stapel('gewichtete-crunches', 3.25);
+    return r;
+  }, VORRAT);
+  const als = (x) => (x ? `${x.anzahl} Scheiben aufeinander: ${x.scheiben}` : 'nichts');
+  check(als(rechnung.brust) === 'Zwei Scheiben aufeinander: 2 + 1,25 kg', `3,25 kg auf der Brust: „${als(rechnung.brust)}"`);
+  check(rechnung.eine === null, '2,5 kg sind eine Scheibe – keine Zeile');
+  check(als(rechnung.drei) === 'Drei Scheiben aufeinander: 2,5 + 2 + 1,25 kg', `5,75 kg: „${als(rechnung.drei)}"`);
+  check(als(rechnung.huefte) === 'Zwei Scheiben aufeinander: 2,5 + 2 kg', `auf der Hüfte (Beckenheben) genauso: „${als(rechnung.huefte)}"`);
+  check(rechnung.stange === null && rechnung.ohneVorrat === null,
+    'nicht an der Stange (dort sagt es die Rüstzeile) und nicht ohne eingetragenen Vorrat');
+
+  const ansehen = async (stand, zeigen) => {
+    const c = await browser.newContext({ viewport: { width: 414, height: 896 } });
+    await c.route('**/rest/v1/**', (r) => r.fulfill({ status: 204, body: '' }));
+    const p = await c.newPage();
+    p.on('pageerror', (e) => errs.push('PAGEERROR: ' + e.message));
+    await p.goto(URL, { waitUntil: 'networkidle' });
+    await p.evaluate((s) => localStorage.setItem('workout.state.v1', JSON.stringify(s)),
+      { greeted: true, name: 'T', level: 'geuebt', shift: 0, log: {}, ...stand });
+    await p.reload({ waitUntil: 'networkidle' });
+    await p.waitForTimeout(300);
+    const n = zeigen || await p.evaluate(async (mode) => {
+      const P = await import('./js/plan.js');
+      const { PLAN } = await import('./js/data.js');
+      const w = PLAN.find((x) => P.workoutByNo(x.n, mode).ex.some((e) => e.id === 'gewichtete-crunches'));
+      return w ? w.n : null;
+    }, stand.mode);
+    for (let i = 0; i < 100; i++) {
+      if (await p.locator(`#view .hero-eyebrow[data-n="${n}"]`).count()) break;
+      await p.locator('[data-act="nav-workout"][data-delta="1"]').first().click();
+      await p.waitForTimeout(60);
+    }
+    await p.locator('[data-act="show-list"]').first().click();
+    await p.waitForTimeout(300);
+    const karte = p.locator('article.ex', { has: p.locator('.ex-name', { hasText: 'Crunches' }) });
+    const liste = await karte.count() ? ((await karte.first().locator('.stapel').count())
+      ? (await karte.first().locator('.stapel').textContent()).trim() : '') : '(keine Karte)';
+    await p.locator('[data-act="start-session"]').first().click();
+    await p.waitForTimeout(400);
+    const i = await p.evaluate(() => [...document.querySelectorAll('.prog-ex')]
+      .findIndex((b) => /Crunches/.test(b.getAttribute('aria-label'))));
+    await p.locator(`[data-act="focus-goto"][data-i="${i}"]`).click();
+    await p.waitForTimeout(300);
+    const fokus = await p.evaluate(() => ({
+      name: (document.querySelector('.focus-name') || {}).textContent,
+      stapel: (document.querySelector('.focus-weight + .stapel') || { textContent: '' }).textContent.trim(),
+      ruest: (document.querySelector('.ruest') || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim(),
+    }));
+    await c.close();
+    return { n, liste, fokus };
+  };
+
+  const tobi = await ansehen({ focus: 'cut', mode: 'db', weights: { 'gewichtete-crunches': 3.25 }, scheiben: VORRAT });
+  console.log(`     Einheit ${tobi.n} – Übersicht: „${tobi.liste}" · Fokus: „${tobi.fokus.stapel}" · ${tobi.fokus.ruest}`);
+  check(tobi.liste === 'Zwei Scheiben aufeinander: 2 + 1,25 kg',
+    `Tobis Fall in der Übersicht: unter „3,25 kg · auf der Brust" steht „${tobi.liste}"`);
+  check(/Crunches/.test(tobi.fokus.name) && tobi.fokus.stapel === 'Zwei Scheiben aufeinander: 2 + 1,25 kg',
+    `und in der Fokusansicht direkt unter dem Gewicht („${tobi.fokus.stapel}")`);
+  check(/\(1× 2 \+ 1× 1,25 kg\)/.test(tobi.fokus.ruest), 'dieselben Scheiben wie in der Rüstzeile darüber');
+
+  const eine = await ansehen({ focus: 'cut', mode: 'db', weights: { 'gewichtete-crunches': 2.5 }, scheiben: VORRAT });
+  check(eine.liste === '' && eine.fokus.stapel === '', 'mit 2,5 kg – einer Scheibe – keine Zeile, weder in der Übersicht noch im Fokus');
+
+  // Im Supersatz: Floor Press 40 kg ↔ Crunches 5 kg (Aufbau, Einheit 3). Die 5er
+  // hängen an der Stange, auf die Brust kommen zwei 2,5er – für sich allein
+  // wäre es eine 5er und keine Zeile.
+  const paar = await ansehen({
+    focus: 'standard', mode: 'db', supersatz: true, weights: { 'floor-press': 40, 'gewichtete-crunches': 5 },
+    scheiben: { stange: { kh: null, sz: null, lh: null }, scheiben: [[1.25, 4], [2.5, 4], [5, 4], [10, 2]] },
+  }, 3);
+  console.log(`     Supersatz – Übersicht: „${paar.liste}" · Fokus: „${paar.fokus.stapel}" · ${paar.fokus.ruest}`);
+  check(paar.liste === 'Zwei Scheiben aufeinander: 2,5 + 2,5 kg' && paar.fokus.stapel === paar.liste
+    && /\(2× 2,5 kg\)/.test(paar.fokus.ruest),
+    'im Supersatz die gemeinsame Belegung: zwei 2,5er, in Übersicht, Fokus und Rüstzeile gleich');
+
+  const ohne = await ansehen({ focus: 'cut', mode: 'bw', weights: { 'gewichtete-crunches': 3.25 }, scheiben: VORRAT });
+  check(ohne.liste === '' && ohne.fokus.stapel === '', 'ohne Hanteln keine Scheibe und keine Zeile');
+}
+
 check(errs.length === 0, `keine Fehler${errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''}`);
 console.log(`\n${fails ? fails + ' FEHLER' : 'alle Prüfungen bestanden'}`);
 await browser.close();

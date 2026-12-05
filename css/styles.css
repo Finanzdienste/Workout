@@ -1656,6 +1656,12 @@ textarea.diagnose-text {
 .aufwaerm { font-size: 13px; color: var(--muted); margin: 2px 0 8px;
   padding-left: 2px; letter-spacing: .01em; }
 .aufwaerm .muted { opacity: .7; }
+/* Die Scheibe auf Brust oder Hüfte aus mehreren (v277): direkt unter der
+   Gewichtszeile, eingerückt wie sie (in der Karte 14 px), die Scheiben selbst
+   so deutlich wie in der Rüstzeile. */
+.stapel { font-size: 13px; color: var(--muted); margin: -4px 14px 10px; letter-spacing: .01em; }
+.focus-weight + .stapel { margin: -4px 0 10px; }
+.stapel b { color: var(--text); font-weight: 700; }
 /* Hinweis zur Ausführung wegen einer angehakten Beschwerde (v270). */
 .form-hinweis { font-size: 13px; color: var(--muted); margin: 2px 0 8px;
   padding-left: 10px; border-left: 2px solid var(--accent); }

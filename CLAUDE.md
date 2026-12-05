@@ -183,8 +183,15 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Sendung der App, die Termine zeigen, ob verschoben wurde. Den Stand von To Do
   sieht man dort nicht, nur in der App (v257) oder im Protokoll in Apps Script.
 
-## Stand (29.11.2026)
-- Workout v276: Im Supersatz sagt die Rüstzeile, warum eine Übung anders
+## Stand (05.12.2026)
+- Workout v277: Bei der Scheibe auf Brust oder Hüfte steht unter dem Gewicht,
+  welche Scheiben aufeinanderkommen – „Zwei Scheiben aufeinander: 2 + 1,25 kg"
+  (`stapel()` in `js/gewichte.js`, `stapelZeile()` in `js/app.js`), in der
+  Übersicht und in der Fokusansicht, im Supersatz mit der Belegung der
+  Rüstzeile. Tobi: „Ich hab keine 3,25 kg Scheibe" (Gewichtete Crunches).
+  Aufeinandergelegt bleibt es (sonst 2,5 → 5 kg). Test:
+  `tests/test-scheiben.mjs` Abschnitt 9.
+- Davor v276: Im Supersatz sagt die Rüstzeile, warum eine Übung anders
   belegt ist als allein – „… – die 10er stecken an der Kurzhantel (Goblet
   Squat)" (`woSieStecken()` in `js/gewichte.js`). Tobi: „Wieso nicht 10 kg
   plus 2 je Seite?" (Goblet Squat ↔ Langhantelrudern, beide Aufbauten bleiben

@@ -1666,6 +1666,12 @@ textarea.diagnose-text {
 .aufwaerm { font-size: 13px; color: var(--muted); margin: 2px 0 8px;
   padding-left: 2px; letter-spacing: .01em; }
 .aufwaerm .muted { opacity: .7; }
+/* Die Scheibe auf Brust oder Hüfte aus mehreren (v277): direkt unter der
+   Gewichtszeile, eingerückt wie sie (in der Karte 14 px), die Scheiben selbst
+   so deutlich wie in der Rüstzeile. */
+.stapel { font-size: 13px; color: var(--muted); margin: -4px 14px 10px; letter-spacing: .01em; }
+.focus-weight + .stapel { margin: -4px 0 10px; }
+.stapel b { color: var(--text); font-weight: 700; }
 /* Hinweis zur Ausführung wegen einer angehakten Beschwerde (v270). */
 .form-hinweis { font-size: 13px; color: var(--muted); margin: 2px 0 8px;
   padding-left: 10px; border-left: 2px solid var(--accent); }
@@ -18291,6 +18297,40 @@ function ladeText(exId, kg, belegung = null) {
   return belegungText(kg, ex.equip, meinSatz());
 }
 
+/**
+ * Die Scheibe auf Brust oder Hüfte – wenn es mehr als eine ist (v277).
+ *
+ *     „Ich hab keine 3,25 kg Scheibe"
+ *
+ * Gewichtete Crunches mit 3,25 kg „auf der Brust": Dort zählt jede Scheibe
+ * einzeln (RASTER.plate in js/scheiben.js), und 3,25 kg sind 2 + 1,25
+ * aufeinander. Gesagt hat die App das nur in der Rüstzeile der Fokusansicht,
+ * als „Umbauen: Kurzhantel von 11,5 auf 3,25 kg auf der Brust (1× 2 + 1×
+ * 1,25 kg)"; in der Übersicht stand nur die Zahl, und unter „Scheibe" liest
+ * man eine. Jetzt steht in beiden Ansichten unter dem Gewicht, welche
+ * aufeinanderkommen (stapelZeile() in js/app.js). Eine einzelne Scheibe
+ * braucht keine Zeile – die Zahl ist dann die Scheibe.
+ *
+ * `gemeinsam`: im Supersatz die Belegung, mit der beide Aufbauten zugleich
+ * stehen (ruestMit() in js/app.js) – dieselbe, die die Rüstzeile nennt.
+ *
+ * Gibt { anzahl: 'Zwei', scheiben: '2 + 1,25 kg' } zurück, sonst null.
+ */
+const ZAHLWORT = ['', 'Eine', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht'];
+
+function stapel(exId, kg, gemeinsam = null) {
+  const ex = EX_BY_ID.get(exId);
+  if (!ex || ex.equip !== 'plate' || !(kg > 0)) return null;
+  const b = gemeinsam || belegung(kg, ex.equip, meinSatz());
+  if (!b) return null;
+  const einzeln = b.flatMap(([w, k]) => Array.from({ length: k }, () => w));
+  if (einzeln.length < 2) return null;
+  return {
+    anzahl: ZAHLWORT[einzeln.length] || String(einzeln.length),
+    scheiben: `${einzeln.map((w) => fmtNum(w)).join(' + ')} kg`,
+  };
+}
+
 /* ===== js/supersatz.js ===== */
 /*
  * Supersätze: die Pause mit einer anderen Übung füllen, statt sie abzusitzen.
@@ -30378,6 +30418,7 @@ function renderFocus() {
         </div>
         ${kgKnopf(it, 1, mode)}
       </div>
+      ${stapelZeile(n, mode, it, kg)}
       ${anders ? `<div class="kg-next focus-next">${esc(anders)}</div>` : ''}
       ${aufwaermZeile(it, mode, n)}`}
     ${fassungRow(it, mode)}
@@ -32419,6 +32460,7 @@ function renderDashboard() {
         </div>
         ${kgKnopf(it, 1, mode)}
       </div>
+      ${stapelZeile(n, mode, it, kg)}
       ${anders ? `<div class="kg-next">${esc(anders)}</div>` : ''}
       ${aufwaermZeile(it, mode, n)}`;
 
@@ -32983,6 +33025,25 @@ function fassungRow(it, mode) {
       </div>
       ${knopf(f.schwerer, true)}
     </div>`;
+}
+
+/**
+ * Unter dem Gewicht: welche Scheiben auf Brust oder Hüfte aufeinanderkommen,
+ * wenn es mehr als eine ist (v277, stapel() in js/gewichte.js).
+ *
+ *     „Ich hab keine 3,25 kg Scheibe"
+ *
+ * In der Übersicht und in der Fokusansicht, gleich unter der Zahl – dort, wo
+ * man sie liest. Im Supersatz mit der Belegung, die auch die Rüstzeile nennt
+ * (ruestMit()); gefragt wird nur bei der Scheibe, sonst kostet die Übersicht
+ * für jede Übung eine Paarsuche.
+ */
+function stapelZeile(n, mode, it, kg) {
+  if (mode !== 'db' || kg === null) return '';
+  const ex = EX_BY_ID.get(it.id);
+  if (!ex || ex.equip !== 'plate') return '';
+  const s = stapel(it.id, kg, ruestMit(n, mode, it).belegung || null);
+  return s ? `<div class="stapel">${esc(s.anzahl)} Scheiben aufeinander: <b>${esc(s.scheiben)}</b></div>` : '';
 }
 
 function aufwaermZeile(it, mode, n) {

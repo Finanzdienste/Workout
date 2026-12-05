@@ -71,7 +71,7 @@ import { EX_BY_ID, einseitig, seitenPause } from './uebung.js';
 import { LEVELS, SAETZE_JE_STUFE, levelBeispiel, satzFaktor, satzZahlIm } from './stufen.js';
 import {
   aufwaermsaetze, doneWeightNote, gewichtNotiz, naechstesGewicht,
-  ruestCache, ruestHint,
+  ruestCache, ruestHint, stapel,
   workingWeight,
 } from './gewichte.js';
 import { normSatz } from './scheiben.js';
@@ -2802,6 +2802,7 @@ function renderFocus() {
         </div>
         ${kgKnopf(it, 1, mode)}
       </div>
+      ${stapelZeile(n, mode, it, kg)}
       ${anders ? `<div class="kg-next focus-next">${esc(anders)}</div>` : ''}
       ${aufwaermZeile(it, mode, n)}`}
     ${fassungRow(it, mode)}
@@ -4843,6 +4844,7 @@ function renderDashboard() {
         </div>
         ${kgKnopf(it, 1, mode)}
       </div>
+      ${stapelZeile(n, mode, it, kg)}
       ${anders ? `<div class="kg-next">${esc(anders)}</div>` : ''}
       ${aufwaermZeile(it, mode, n)}`;
 
@@ -5407,6 +5409,25 @@ function fassungRow(it, mode) {
       </div>
       ${knopf(f.schwerer, true)}
     </div>`;
+}
+
+/**
+ * Unter dem Gewicht: welche Scheiben auf Brust oder Hüfte aufeinanderkommen,
+ * wenn es mehr als eine ist (v277, stapel() in js/gewichte.js).
+ *
+ *     „Ich hab keine 3,25 kg Scheibe"
+ *
+ * In der Übersicht und in der Fokusansicht, gleich unter der Zahl – dort, wo
+ * man sie liest. Im Supersatz mit der Belegung, die auch die Rüstzeile nennt
+ * (ruestMit()); gefragt wird nur bei der Scheibe, sonst kostet die Übersicht
+ * für jede Übung eine Paarsuche.
+ */
+function stapelZeile(n, mode, it, kg) {
+  if (mode !== 'db' || kg === null) return '';
+  const ex = EX_BY_ID.get(it.id);
+  if (!ex || ex.equip !== 'plate') return '';
+  const s = stapel(it.id, kg, ruestMit(n, mode, it).belegung || null);
+  return s ? `<div class="stapel">${esc(s.anzahl)} Scheiben aufeinander: <b>${esc(s.scheiben)}</b></div>` : '';
 }
 
 function aufwaermZeile(it, mode, n) {
