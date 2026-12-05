@@ -7,6 +7,7 @@
  */
 
 import { sportOrdnen } from './sport.js';
+import { einkaufOrdnen, leer as einkaufLeer } from './einkauf.js';
 
 // --- Tage ------------------------------------------------------------------
 
@@ -807,6 +808,7 @@ export function leererStand() {
     werte: [],
     aerzte: [],
     medis: [],
+    einkauf: einkaufLeer(),
     genommen: {},
     hinweise: {},
     sicherung: null,
@@ -846,6 +848,7 @@ export function ordnen(roh) {
   if (roh.hinweise && typeof roh.hinweise === 'object') s.hinweise = { ...roh.hinweise };
   if (typeof roh.sicherung === 'string') s.sicherung = roh.sicherung;
   s.sport = sportOrdnen(roh.sport);
+  s.einkauf = einkaufOrdnen(roh.einkauf);
   if (roh.meldung === false) s.meldung = false;
   // v14: ob Tobi auch das Essen sieht – fehlt es, ist noch nicht gefragt.
   if (typeof roh.essenTeilen === 'boolean') s.essenTeilen = roh.essenTeilen;

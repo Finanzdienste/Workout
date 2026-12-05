@@ -113,6 +113,13 @@ const rezepte = daten.rezepte.map((r) => {
     topf: { kcal: Math.round(kcal), ei: r1(ei), kh: r1(kh), f: r1(f), zu: zuckerTopf(r) },
     boxen: 8,
     zutaten: r.items.map(zeile),
+    // v31: für die Einkaufsliste – nur, was Boxenstopp auch auf die Liste setzt
+    // (einkaufsZutaten: mit Menge, nicht aus dem Vorrat, nicht nach Wunsch),
+    // mit der Abteilung aus Boxenstopps Katalog.
+    einkauf: r.items.filter((it) => it.k && typeof it.q === 'number' && !it.pantry && !it.opt && !it.da).map((it) => ({
+      k: it.k, n: daten.katalog[it.k]?.n || it.n, q: it.q, u: it.u, c: daten.katalog[it.k]?.c || 'sonstiges', ...(it.h ? { h: it.h } : {}),
+    })),
+    vorrat: r.items.filter((it) => it.pantry).map((it) => it.n),
     gewuerze: (r.spices || []).map((s) => `${s.a} ${s.n}`.replace(/\s+/g, ' ').trim()),
     schritte: (r.ablauf || []).map((a) => ({ t: a.t, s: ohneRechner(a.schritte.map((s) => schritt(s, r.items))) })),
     tipps: r.tips || [],
@@ -124,6 +131,8 @@ if (fehlt.size) {
   console.error(`Zucker je 100 g fehlt für: ${[...fehlt].join(', ')} – in ZUCKER100 nachtragen.`);
   process.exit(1);
 }
+const ohneAbt = rezepte.flatMap((r) => r.einkauf.filter((z) => z.c === 'sonstiges').map((z) => z.k));
+if (ohneAbt.length) console.error(`Hinweis – ohne Abteilung im Katalog (stehen unter „Sonstiges“): ${[...new Set(ohneAbt)].join(', ')}`);
 const offen = rezepte.filter((r) => /\{[a-z0-9_.-]+\}|Rechner/i.test(JSON.stringify(r.schritte)));
 if (offen.length) {
   console.error(`Platzhalter nicht eingesetzt in: ${offen.map((r) => r.id).join(', ')}`);

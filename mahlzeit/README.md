@@ -16,6 +16,48 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Einkaufsliste wie in Boxenstopp (v31, 5.12.2026)
+
+Tobi: „Lass noch ne einkaufslisten Funktion ergänzen so wie in der app von
+Amy und mir“.
+
+**Was vorher war:** Beim Vorkochen-Rezept stand nur „🛒 Einkaufen (für 8
+Boxen)“ zum Lesen – nichts zum Abhaken, nichts für eigene Sachen.
+
+**Jetzt:** ein eigener Reiter **🛒 Einkauf** (`js/einkauf.js`, Daten in
+`stand.einkauf`), gebaut nach der Liste in Boxenstopp (`js/liste.js`,
+`js/bereiche.js`, `js/format.js` dort):
+
+- Eintippen, was man braucht – „2 kg Kartoffeln“ wird zu Kartoffeln mit der
+  Menge 2 kg. Die Abteilung rät die App aus dem Namen, mit Boxenstopps
+  Stichwörtern (Kokosmilch zu den Konserven, Zahnpasta zum Haushalt).
+  Doppelt eingetippt: „steht schon drauf“.
+- In Einkaufsreihenfolge wie bei Boxenstopp: Frisches → Tierisches (erst
+  Fleisch, dann Milchprodukte) → Trockenes (auch Konserven und TK) →
+  Gewürze → Extras (Haushalt) → Sonstiges.
+- **„🛒 Zutaten auf die Einkaufsliste“** bei jedem Vorkochen-Rezept (auch
+  über „🍱 Ein Rezept zum Vorkochen aussuchen“ auf der Liste). Gleiche
+  Zutaten aus mehreren Rezepten stehen in einer Zeile und werden addiert
+  (Zwiebeln 300 g + 300 g = 600 g, ≈ 6 Stück), mit Herkunft und
+  Packungshinweis. Was Boxenstopp als Vorrat führt (Öl, Butter, Brühe),
+  kommt nicht drauf – das Rezept sagt, was aus dem Vorrat kommt. „Für diese
+  Rezepte“ oben, mit „Runter“ (Abgehaktes und Eigenes bleiben). Die
+  Zutaten kommen aus Boxenstopp (`einkauf`/`vorrat` in
+  `js/vorkochen-daten.js`, erzeugt von `tools/boxenstopp-rezepte.mjs`).
+- Abhaken (unten „Im Wagen“, antippen holt es zurück), „Erledigtes von der
+  Liste nehmen“, „Liste leeren“ und Löschen mit Rückgängig.
+- Eine Zeile antippen: Menge (bei Rezept-Zutaten „Noch dazu“), **Gehört
+  zu** – gemerkt nach Name, gilt auch beim nächsten Mal – und Löschen.
+- **📤 Liste teilen** gibt das Offene als Text, Bereich für Bereich (Teilen
+  des Handys, sonst Zwischenablage) – etwa für WhatsApp.
+
+Nicht übernommen, weil es ein Handy ist und nicht zwei: gemeinsame Liste und
+Push. Ebenso Angebote, Preise vom Bon und der gelernte Weg durch den Laden.
+Die Liste bleibt auf dem Handy, geht ohne Netz und nicht an Tobi.
+
+Geprüft in `tests/test-mz-einkauf.mjs` (auch ohne Netz, mit eigenem Server,
+der ausgeht).
+
 ## Die älteste Nacht eines Laufs senkt nichts (mahlzeit-uhr v6, 3.12.2026)
 
 Gefunden beim Nachsehen auf Tobis Frage „dachte das haben wir rückwirkend

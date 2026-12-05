@@ -417,3 +417,28 @@ a.knopf { text-decoration: none; display: inline-flex; align-items: center; }
 .vk-bild[hidden] { display: none; }
 #vk-karte .sachen { margin: .4rem 0; }
 #vk-schritte h4 { margin: .8rem 0 .2rem; }
+
+/* Einkaufsliste (v31) – wie in Boxenstopp */
+.ek-dazu label { font-weight: 700; display: block; margin-bottom: .4rem; }
+.ek-feld { display: flex; gap: .5rem; margin-bottom: .6rem; }
+.ek-feld input { flex: 1; min-width: 0; font-size: 1rem; padding: .7rem .8rem; border: 1.5px solid var(--linie); border-radius: 12px; background: var(--karte); color: var(--text); }
+.ek-bereich h3 { margin: .1rem 0 .4rem; }
+.ek-bereich h3 small { font-weight: 400; font-size: .8rem; }
+.ek-liste { list-style: none; margin: 0; padding: 0; }
+.ek-zeile { display: flex; align-items: stretch; gap: .6rem; border-top: 1px solid var(--linie); }
+.ek-zeile:first-child { border-top: none; }
+.ek-haken {
+  flex: none; align-self: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--haupt);
+  background: transparent; color: var(--auf-haupt); font-weight: 800; cursor: pointer;
+}
+.ek-haken[aria-pressed="true"] { background: var(--haupt); }
+.ek-text {
+  flex: 1; min-width: 0; min-height: 48px; text-align: left; background: none; border: none; color: var(--text);
+  font: inherit; padding: .45rem 0; cursor: pointer; display: flex; flex-direction: column; justify-content: center;
+}
+.ek-text small { color: var(--leise); font-size: .8rem; }
+.ek-zeile.fertig .ek-name { text-decoration: line-through; color: var(--leise); }
+.ek-rezepte { list-style: none; margin: 0; padding: 0; }
+.ek-rezepte li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .2rem 0; }
+#ek-wagen summary { font-weight: 700; cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+.ek-unten, .ek-rezept-knopf { display: grid; gap: .5rem; margin: .6rem 0; }
