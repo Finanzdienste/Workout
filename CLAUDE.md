@@ -404,7 +404,10 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   `mahlzeit-bilder`. 3.12.: Der Kurzbefehl startet beim Öffnen von
   WhatsApp (Zeit-Automationen liefen bei gesperrtem iPhone nicht);
   `mahlzeit-uhr` v5 zählt Schlaf vor Mitternacht zur Nacht (`nachtTag()`); v6: die älteste,
-  angeschnittene Nacht eines Laufs senkt keinen gespeicherten Wert mehr.
+  angeschnittene Nacht eines Laufs senkt keinen gespeicherten Wert mehr. Mahlzeit v31 (5.12.):
+  Reiter „🛒 Einkauf“ wie in Boxenstopp (`js/einkauf.js`, `stand.einkauf`) –
+  eintippen mit Abteilung, Vorkochen-Rezepte mit einem Tipp drauf (addiert,
+  ohne Vorrat), abhaken, verschieben, teilen; nur auf dem Handy.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

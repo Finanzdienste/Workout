@@ -21,8 +21,9 @@ import * as LZ from './lebenszeichen.js';
 import * as UHR from './uhr.js';
 import * as E from './erinnerung.js';
 import * as VK from './vorkochen.js';
+import * as EK from './einkauf.js';
 
-export const FASSUNG = 'v30';
+export const FASSUNG = 'v31';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -79,6 +80,7 @@ function zeige() {
   else if (zustand.seite === 'werte') main.innerHTML = seiteWerte(stand);
   else if (zustand.seite === 'sport') main.innerHTML = seiteSport(stand);
   else if (zustand.seite === 'mehr') main.innerHTML = seiteMehr(stand);
+  else if (zustand.seite === 'einkauf') main.innerHTML = seiteEinkauf(stand);
   else main.innerHTML = seiteHeute(stand);
   document.querySelectorAll('.leiste [data-seite]').forEach((b) => {
     if (b.dataset.seite === zustand.seite) b.setAttribute('aria-current', 'page');
@@ -1189,7 +1191,7 @@ function zeigeEbene() {
     el.innerHTML = `
       <div class="ebene-kopf">
         <button type="button" class="rund" data-tun="ebene-zu" aria-label="Schließen">✕</button>
-        <h2>Was hast du gegessen?</h2>
+        <h2>${ebene.fuerListe ? 'Rezept zum Vorkochen' : 'Was hast du gegessen?'}</h2>
       </div>
       <div class="ebene-inhalt">
         ${ebene.zuletzt ? `<div class="eingetragen" id="eingetragen"><span>✓ ${esc(ebene.zuletzt)}</span><button type="button" class="knopf haupt" data-tun="ebene-zu">Fertig</button></div>` : ''}
@@ -1211,6 +1213,9 @@ function zeigeEbene() {
     el.innerHTML = rezeptHtml();
   } else if (ebene.art === 'protokoll') {
     el.innerHTML = protokollHtml(stand);
+  } else if (ebene.art === 'einkauf') {
+    el.innerHTML = einkaufZeileHtml(stand);
+    if (!el.innerHTML) { schliesseEbene(); return; }
   } else if (ebene.art === 'uhr') {
     el.innerHTML = uhrHtml(stand);
   } else if (ebene.art === 'training') {
@@ -1284,6 +1289,7 @@ function vorkochenRezept(stand, l, m) {
     ${r.text ? `<p id="vk-text">${esc(r.text)}</p>` : ''}
     ${heuteSatz ? `<p class="klein" id="vk-heute">${esc(heuteSatz)}</p>` : ''}
     <p class="klein leise" id="vk-meta">${esc([VK.dauer(r.min) ? `⏱ ${VK.dauer(r.min)} für 8 Boxen` : '', halt].filter(Boolean).join(' · '))}</p>
+    ${einkaufKnopf(stand, r)}
     <details class="rechnung" id="vk-zutaten"><summary>🛒 Einkaufen (für 8 Boxen)</summary>
       <ul class="punkte">${r.zutaten.map((z) => `<li>${esc(z)}</li>`).join('')}</ul>
       ${r.gewuerze.length ? `<p class="klein"><strong>Gewürze:</strong> ${esc(r.gewuerze.join(', '))}</p>` : ''}
@@ -2353,6 +2359,129 @@ async function protokollTeilen() {
   }
 }
 
+// --- Einkaufsliste (v31) ---------------------------------------------------------
+
+/*
+ * Tobi: „Lass noch ne einkaufslisten Funktion ergänzen so wie in der app von
+ * Amy und mir“ – die Liste aus Boxenstopp, für ein Handy (js/einkauf.js).
+ */
+const rezeptName = (rid) => VK.VORKOCHEN.find((r) => r.id === rid)?.kurz || 'Rezept';
+
+function einkaufKnopf(stand, r) {
+  const drauf = EK.rezepteDrauf(stand.einkauf).includes(r.id);
+  const vorrat = r.vorrat?.length ? `<p class="klein leise" id="vk-vorrat">Aus dem Vorrat, kommt nicht auf die Liste: ${esc(r.vorrat.join(', '))}</p>` : '';
+  return drauf
+    ? `<div class="ek-rezept-knopf"><button type="button" class="knopf breit" data-tun="ek-seite" id="vk-ansehen">✓ Steht auf der Einkaufsliste – ansehen</button>
+        <button type="button" class="knopf leise breit" data-tun="ek-rezept-runter" data-id="${esc(r.id)}" id="vk-runter">Von der Liste nehmen</button></div>${vorrat}`
+    : `<button type="button" class="knopf breit" data-tun="ek-rezept-drauf" data-id="${esc(r.id)}" id="vk-drauf">🛒 Zutaten auf die Einkaufsliste</button>${vorrat}`;
+}
+
+function einkaufZeile(k, d, fertig = false) {
+  const [m, ca] = EK.mengeTeile(k, d);
+  const her = EK.herkunftText(d, rezeptName);
+  return `<li class="ek-zeile${fertig ? ' fertig' : ''}" data-k="${esc(k)}">
+    <button type="button" class="ek-haken" data-tun="ek-haken" data-k="${esc(k)}" aria-pressed="${fertig}" aria-label="${fertig ? 'Wieder auf die Liste' : 'Abhaken'}: ${esc(d.n)}">${fertig ? '✓' : ''}</button>
+    <button type="button" class="ek-text" data-tun="ek-zeile" data-k="${esc(k)}">
+      <span class="ek-name">${m ? `<strong>${esc(m)}</strong> ` : ''}${esc(d.n)}${ca ? `<span class="leise">${esc(ca)}</span>` : ''}</span>
+      ${her ? `<small>${esc(her)}</small>` : ''}
+    </button></li>`;
+}
+
+function seiteEinkauf(stand) {
+  const e = stand.einkauf;
+  const gruppen = EK.nachBereichen(e);
+  const wagen = EK.imWagen(e);
+  const rezepte = EK.rezepteDrauf(e);
+  return `
+  <h2 class="seitentitel">Einkaufsliste</h2>
+  <form class="karte ek-dazu" data-form="einkauf" id="ek-form">
+    <label for="ek-neu">Was brauchst du?</label>
+    <div class="ek-feld">
+      <input id="ek-neu" autocomplete="off" maxlength="80" placeholder="z. B. Bananen oder 2 kg Kartoffeln" enterkeyhint="done">
+      <button type="submit" class="knopf haupt">Dazu</button>
+    </div>
+    <button type="button" class="knopf leise breit" data-tun="ek-rezept-suchen" id="ek-rezept-suchen">🍱 Ein Rezept zum Vorkochen aussuchen</button>
+  </form>
+  ${rezepte.length ? `<section class="karte" id="ek-rezepte"><h3>Für diese Rezepte</h3><ul class="ek-rezepte">${rezepte.map((rid) => `<li><span>🍱 ${esc(rezeptName(rid))}</span><button type="button" class="knopf leise" data-tun="ek-rezept-runter" data-id="${esc(rid)}">Runter</button></li>`).join('')}</ul></section>` : ''}
+  ${gruppen.length ? gruppen.map((g) => `
+    <section class="karte ek-bereich" data-bereich="${g.bereich.id}">
+      <h3>${g.bereich.z} ${esc(g.bereich.name)}${g.bereich.hinweis ? ` <small class="leise">${esc(g.bereich.hinweis)}</small>` : ''}</h3>
+      <ul class="ek-liste">${g.eintraege.map(([k, d]) => einkaufZeile(k, d)).join('')}</ul>
+    </section>`).join('') : `<section class="karte hinweis" id="ek-leer"><p>${wagen.length ? '✓ Alles im Wagen.' : 'Die Liste ist leer.'}</p><p class="klein">Oben eintippen, was du brauchst – oder ein Rezept zum Vorkochen aussuchen: „🛒 Zutaten auf die Einkaufsliste“ setzt alles drauf, was du dafür kaufen musst.</p></section>`}
+  ${wagen.length ? `<details class="karte" id="ek-wagen"><summary>✓ Im Wagen (${wagen.length})</summary>
+    <ul class="ek-liste">${wagen.map(([k, d]) => einkaufZeile(k, d, true)).join('')}</ul>
+    <button type="button" class="knopf leise breit" data-tun="ek-erledigt-weg" id="ek-erledigt-weg">Erledigtes von der Liste nehmen</button>
+  </details>` : ''}
+  ${gruppen.length ? `<div class="ek-unten">
+    <button type="button" class="knopf breit" data-tun="ek-teilen" id="ek-teilen">📤 Liste teilen</button>
+    <button type="button" class="knopf leise breit" data-tun="ek-leeren" id="ek-leeren">Liste leeren</button>
+  </div>
+  <p class="klein leise">Eine Zeile antippen: Menge ändern, in einen anderen Bereich schieben oder löschen. Die Liste bleibt auf diesem Handy und geht auch ohne Internet.</p>` : ''}`;
+}
+
+function einkaufZeileHtml(stand) {
+  const d = stand.einkauf.items[ebene.k];
+  if (!d) return '';
+  const c = EK.abteilungVon(stand.einkauf, ebene.k, d);
+  const her = EK.herkunftText(d, rezeptName);
+  return `
+    <div class="ebene-kopf">
+      <button type="button" class="rund" data-tun="ebene-zu" aria-label="Schließen">✕</button>
+      <h2>${esc(d.n)}</h2>
+    </div>
+    <form class="ebene-inhalt formular" data-form="ek-menge">
+      ${her ? `<p class="klein" id="ek-her">Für: ${esc(her)}</p>` : ''}
+      <label>${Object.keys(d.teile).length ? 'Noch dazu (wenn du mehr willst)' : 'Menge'}<input id="ek-menge" autocomplete="off" maxlength="30" placeholder="z. B. 6 Stk, 1 kg, 2 Packungen" value="${esc(d.menge || '')}"></label>
+      <button type="submit" class="knopf haupt gross-knopf">Speichern</button>
+      <h3>Gehört zu</h3>
+      <div class="chips" role="group" aria-label="Bereich" id="ek-abt">${EK.ABTEILUNGEN.map((a) => `<button type="button" class="chip" data-tun="ek-abt" data-c="${a.id}" aria-pressed="${a.id === c}">${esc(a.n)}</button>`).join('')}</div>
+      <p class="klein leise">Die App merkt sich das fürs nächste Mal.</p>
+      <button type="button" class="knopf gefahr" data-tun="ek-weg" id="ek-weg">Von der Liste löschen</button>
+    </form>`;
+}
+
+function einkaufDazu() {
+  const feld = $('#ek-neu');
+  const text = feld.value;
+  let erg = null;
+  aendern((s) => { erg = EK.dazu(s.einkauf, text); });
+  if (erg.was === 'leer') { feld.focus(); return; }
+  zeige();
+  const name = erg.k ? lesen().einkauf.items[erg.k]?.n : '';
+  if (erg.was === 'schon') meldung(`„${name}“ steht schon drauf.`);
+  else if (erg.was === 'wieder') meldung(`„${name}“ steht wieder drauf.`);
+  else if (erg.was === 'voll') meldung('Die Liste ist voll – erst Erledigtes von der Liste nehmen.');
+  $('#ek-neu')?.focus({ preventScroll: true });
+}
+
+/** Ändern mit Rückgängig: der alte Stand der Liste wird gemerkt. */
+function einkaufAendern(fn, text) {
+  const vorher = JSON.stringify(lesen().einkauf);
+  aendern((s) => fn(s.einkauf));
+  if (ebene && !ebene.art?.startsWith('sache') && ebene.art !== 'suche') schliesseEbene();
+  zeige();
+  if (text) {
+    meldung(text, () => {
+      aendern((s) => { s.einkauf = EK.einkaufOrdnen(JSON.parse(vorher)); });
+      zeige();
+    });
+  }
+}
+
+async function einkaufTeilen() {
+  const text = EK.alsText(lesen().einkauf);
+  if (!text) return;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Einkaufsliste', text }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    meldung('Kopiert – jetzt in WhatsApp einfügen.');
+  } catch {
+    meldung('Teilen geht hier nicht.');
+  }
+}
+
 // --- Erinnerung am Abend (v18) -----------------------------------------------
 
 /*
@@ -2650,6 +2779,54 @@ document.addEventListener('click', (ev) => {
       zeigeEbene();
       $('#ebene').scrollTo(0, 0);
       break;
+    case 'ek-rezept-suchen': {
+      const tag = heute();
+      oeffneEbene({ art: 'suche', tag, z: wannJetzt(tag), q: '', bereich: 'vorkochen', zuletzt: null, fuerListe: true });
+      break;
+    }
+    case 'ek-seite':
+      schliesseEbene();
+      wechsle('einkauf');
+      break;
+    case 'ek-rezept-drauf': {
+      const r = VK.VORKOCHEN.find((x) => x.id === el.dataset.id);
+      if (!r) break;
+      aendern((s) => EK.rezeptDrauf(s.einkauf, r));
+      zeigeEbene();
+      meldung(`Zutaten für „${r.kurz}“ stehen auf der Einkaufsliste.`);
+      break;
+    }
+    case 'ek-rezept-runter': {
+      const rid = el.dataset.id;
+      einkaufAendern((e) => EK.rezeptRunter(e, rid), `„${rezeptName(rid)}“ ist von der Liste.`);
+      break;
+    }
+    case 'ek-haken': {
+      const k = el.dataset.k;
+      const d = lesen().einkauf.items[k];
+      if (!d) break;
+      aendern((s) => EK.haken(s.einkauf, k, !d.fertig));
+      zeige();
+      break;
+    }
+    case 'ek-zeile': oeffneEbene({ art: 'einkauf', k: el.dataset.k }); break;
+    case 'ek-abt':
+      aendern((s) => EK.verschieben(s.einkauf, ebene.k, el.dataset.c));
+      zeigeEbene();
+      break;
+    case 'ek-weg': {
+      const k = ebene.k;
+      const n = lesen().einkauf.items[k]?.n || '';
+      einkaufAendern((e) => { delete e.items[k]; }, `„${n}“ gelöscht.`);
+      break;
+    }
+    case 'ek-erledigt-weg':
+      einkaufAendern((e) => { EK.imWagen(e).forEach(([k]) => delete e.items[k]); }, 'Erledigtes ist von der Liste.');
+      break;
+    case 'ek-leeren':
+      einkaufAendern((e) => { e.items = {}; }, 'Die Liste ist leer.');
+      break;
+    case 'ek-teilen': einkaufTeilen(); break;
     case 'vk-alle': {
       const tag = zustand.tag || heute();
       oeffneEbene({ art: 'suche', tag, z: wannJetzt(tag), q: '', bereich: 'vorkochen', zuletzt: null });
@@ -2986,6 +3163,18 @@ document.addEventListener('submit', (ev) => {
   }
   else if (form.dataset.form === 'medi') mediSpeichern();
   else if (form.dataset.form === 'arzt') arztSpeichern();
+  else if (form.dataset.form === 'einkauf') einkaufDazu();
+  else if (form.dataset.form === 'ek-menge') {
+    const m = $('#ek-menge').value.replace(/\s+/g, ' ').trim().slice(0, 30);
+    const k = ebene.k;
+    aendern((s) => {
+      const d = s.einkauf.items[k];
+      if (!d) return;
+      d.menge = m;
+      if (d.fertig) d.fertig = false;
+    });
+    schliesseEbene();
+  }
   else wertEintragen(form.dataset.form);
 });
 
