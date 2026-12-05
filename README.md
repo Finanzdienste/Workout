@@ -4179,8 +4179,9 @@ UTC des Tages ab und zeigt dieses Datum ohne Umrechnung; mit Berliner
 Mitternacht (22 oder 23 Uhr UTC am Vortag) stünde die Aufgabe einen Tag zu früh
 da (`todoTag_()`).
 
-**Fehler bei To Do treffen den Kalender nicht.** To Do läuft nach dem Kalender
-und wirft nie in ihn hinein (`todoAbgleichenSicher_()`). Bremst Microsoft,
+**Fehler bei To Do treffen den Kalender nicht.** To Do lief bis v277 nach dem
+Kalender, seit v278 davor (unten, *To Do zuerst*), und wirft nie in ihn hinein
+(`todoAbgleichenSicher_()`). Bremst Microsoft,
 hakt es oder ist es nicht erreichbar, versucht es der nächste Lauf wieder,
 ohne Meldung – seit v258 mit dem Grund im Protokoll, und hält es über drei
 Stunden an, als Fehler (unten, *Wenn To Do nicht durchkommt*). Ein Fehler, der bleibt – vor allem eine Anmeldung, die nicht
@@ -4198,7 +4199,9 @@ abhaken, nicht erst eine Stunde später. Ein neuer Plan nimmt dem Kalender in
 `doPost` aber die ganzen 25 Sekunden – ein Jahr Termine umziehen. Ist To Do
 verbunden, hält der Kalender deshalb 6 Sekunden frei (`TODO_POST_MS`); was er
 dabei liegen lässt, macht „weiter" ohnehin. In der Prüfung fiel genau das auf:
-Beim Planwechsel kam To Do in `doPost` sonst gar nicht dran.
+Beim Planwechsel kam To Do in `doPost` sonst gar nicht dran. Die 6 Sekunden
+galten aber nur fürs Ändern, nicht fürs Lesen – seit v278 läuft To Do deshalb
+vor dem Kalender (unten, *To Do zuerst*).
 
 **Keine neue Fassung.** `FASSUNG` bleibt 2. Was die App schickt, ändert sich
 nicht, und wer To Do nicht will, braucht den neuen Code nicht – mit Fassung 3
@@ -4434,6 +4437,112 @@ Erklär mal im detail"* bekam Tobi Schritt 4 als Klickfolge (script.google.com,
 Version: Neue Version → Bereitstellen*) und antwortete: *„Okay hab bereit
 gestellt"*. Seitdem laufen beide auf demselben Code; die Adresse blieb
 dieselbe.
+
+#### To Do zuerst, dann der Kalender (v278)
+
+> *„Hab heute Workout abgeschlossen. Müsste dann nicht nicht Instant das todo
+> abgehakt werden?"* (Tobi, Sa 5.12.2026)
+
+Doch – so steht es oben in der Tabelle („hakt sich ab, sobald die App das
+Training schickt"). Am 5.12. tat es das nicht. Was von außen zu sehen war
+(Beschreibung des Kalenders „Workout" und der Termin): Die App schickte um
+09:31, um 09:32:08 hieß der Termin „✓ Workout · 5 Übungen · 16 Sätze", der
+Kalender war fertig („Liste für 05.12.2026, 1 Änderung"). Ob das Skript To Do
+in dieser Sendung angefasst hat, stand nirgends – nicht in der Beschreibung,
+und die Web-App schreibt dazu kein Protokoll.
+
+**Was vorher war.** In `doPost` kam erst der Kalender, dann To Do mit der
+Zeit, die übrig blieb. Der Kalender hielt dafür 6 Sekunden frei
+(`TODO_POST_MS`) – aber nur beim Ändern (`abarbeiten_()` sieht vor jeder
+Änderung auf die Uhr). Bei jeder neuen Sendung liest er vorher das ganze Jahr
+(jede Sendung ist eine neue Generation, `P_FERNE` passt nicht mehr): in der
+Attrappe über 1000 Lesezugriffe, und das Lesen kennt keine Uhr. Wie lange es
+bei Google dauert, ist ungemessen. Dauert es mit dem Rest länger als 24
+Sekunden, findet To Do keine Zeit mehr („keine Zeit mehr in diesem Lauf"),
+und die Aufgabe hakt sich erst mit dem nächsten stündlichen Lauf ab – bis zu
+einer Stunde nach dem Training. Dasselbe, wenn Microsoft in dem einen Moment
+nicht antwortet (429, 5xx): „später" hieß immer „die nächste Stunde".
+
+**Was jetzt gilt:**
+
+- **To Do läuft vor dem Kalender** – bei jeder Sendung, beim Abschalten, in
+  jedem stündlichen Lauf und in `einrichten` (`todoZuerst_()`). Es braucht den
+  Kalender nicht: `todoSoll_()` liest dieselbe Liste für heute aus dem
+  Speicher, und ein Haken kostet ein, zwei Aufrufe bei Microsoft (neuer
+  Zugang, Aufgabe ändern). In `doPost` darf es dafür bis zu 6 Sekunden
+  brauchen (`TODO_POST_MS`, zwischen zwei Schritten geprüft), der Kalender
+  bekommt den Rest der 25. Was er nicht schafft, macht „weiter" wie bisher.
+- **Antwortet Microsoft beim Senden nicht**, versucht es „weiter" nach ein
+  paar Minuten noch einmal (`folgeSichern_(true)` in `annehmen_()`), nicht
+  erst die nächste Stunde. Einmal je Sendung: „weiter" selbst legt dafür
+  keinen neuen an – kein Minutentakt gegen ein Microsoft, das gerade nicht
+  will. Danach übernimmt die Stunde, und nach drei Stunden der Fehler von
+  v258.
+- **Pflegt ein anderes Projekt den Kalender**, bleibt To Do in Ruhe wie
+  bisher. Das wusste bisher erst der Abgleich des Kalenders (`r.fremd`);
+  jetzt fragt `kalenderFremd_()` es vorher – zwei Lesezugriffe, nur wenn To
+  Do verbunden ist.
+- **Die Beschreibung des Kalenders sagt, wie es um To Do steht**
+  (`todoZeile_()`): „Microsoft To Do: angeglichen 05.12.2026 09:32. Zuletzt
+  etwas geändert: 05.12.2026 09:32." – oder „seit … nicht angeglichen
+  (Aufgabe ändern: HTTP 503, …) – der nächste Lauf versucht es wieder", oder
+  der Fehler mit „✗". „Zuletzt etwas geändert" ist der letzte Lauf, der in To
+  Do wirklich etwas angelegt, verschoben, abgehakt oder gelöscht hat
+  (`geaendertUm` in `workout.todo`). Damit ist die Frage vom 5.12. künftig
+  ohne Tobi zu beantworten: Steht dort die Minute der Sendung, hat das Skript
+  abgehakt, und wenn To Do es noch nicht zeigt, liegt es an der To-Do-App
+  (nach unten ziehen zum Aktualisieren). Ohne To Do (keine App-ID, nie
+  verbunden) steht die Zeile nicht da.
+- **Die Web-App schreibt eine Zeile ins Protokoll** („To Do: 1 Änderung"),
+  zu sehen in Apps Script unter *Ausführungen* an der Zeile `doPost`.
+
+`FASSUNG` bleibt 2: Was die App schickt und was das Skript antwortet, ist
+dasselbe. An der App ändert sich nichts außer der Vorlage, die sie für „Code
+kopieren" vorhält.
+
+**Was Tobi tut, einmal:**
+
+1. In der App *Mehr*, ganz unten bei *Fassung* muss „workout-v278" stehen –
+   sonst dort *App aktualisieren*.
+2. *Mehr → Google Kalender → Code kopieren*.
+3. In Chrome *script.google.com* öffnen (Drei-Punkte-Menü → *Desktopwebsite*),
+   „Unbenanntes Projekt" öffnen, den ganzen Code durch den kopierten ersetzen,
+   speichern (Diskette).
+4. *Bereitstellen → Bereitstellungen verwalten →* Stift *→ Version: Neue
+   Version → Bereitstellen*. Ohne diesen Schritt läuft nur der stündliche
+   Abgleich mit dem neuen Code, die Sendungen der App nicht.
+
+`einrichten` braucht es diesmal nicht (keine neuen Rechte, der Auslöser
+bleibt). Ob es angekommen ist, sieht der Assistent an der Beschreibung des
+Kalenders: Die Zeile „Microsoft To Do: …" gibt es erst mit diesem Code – nach
+der nächsten Sendung der App (Web-App) und nach dem nächsten Lauf zur halben
+Stunde (Auslöser).
+
+**Geprüft** in `tests/test-kalender-gas.mjs`, Abschnitt 13 (v278), mit einer
+neuen Sendung `TodoGleich` – das Training vom Montag, um 18:25 gleich nach dem
+letzten Satz geschickt: a) Der Kalender liest mit 25 ms je Lesezugriff, ein
+Blick in den Speicher kostet 20 ms (`proEigenschaft`, neu in der Attrappe –
+ohne das steht ihre Uhr zwischen zwei Zeilen des Skripts still, und das alte
+`Date.now() > bis` griff nie). Die Sendung dauert 27 Sekunden, der Kalender
+schafft darin nichts – und die Aufgabe ist nach 0,3 Sekunden abgehakt;
+„weiter" richtet danach den Kalender. b) Microsoft antwortet beim Senden mit
+503: „weiter" wartet, die Beschreibung nennt den Grund; antwortet es vier
+Minuten später wieder, ist abgehakt; antwortet es weiter nicht, kommt kein
+zweites „weiter", und die Stunde hakt ab. c) Ein zweites Projekt hat den
+Kalender übernommen: kein Aufruf bei Microsoft. Gegen v277 rot: acht
+Prüfungen. Die 246 von vorher sind mit der neuen Reihenfolge unverändert grün.
+
+*Grenzen, ehrlich:* Dass am 5.12. die Zeit fehlte, ist nicht bewiesen – es
+ist der Weg, auf dem es ohne Fehler schiefgehen kann, und zu dem, was von
+außen zu sehen war, passt er nur, wenn das Lesen des Jahres bei Google an
+diesem Morgen an die 20 Sekunden gedauert hat. Ebenso möglich: Microsoft
+antwortete in dem Moment nicht, oder das Skript hatte abgehakt und die
+To-Do-App auf dem Handy zeigte es noch nicht. Alle drei sind jetzt
+abgedeckt oder beim nächsten Mal an der Beschreibung zu unterscheiden. Hängt
+ein Aufruf bei Microsoft (kein Fehler, keine Antwort), wartet der Kalender in
+dieser Sendung so lange mit – `UrlFetchApp` kennt keine eigene Frist; „weiter"
+holt ihn dann nach. Und in `einrichten` steht die Zeile zu To Do im Protokoll
+weiter unter dem Kalender, obwohl To Do zuerst läuft.
 
 ## Übungsvorrat
 

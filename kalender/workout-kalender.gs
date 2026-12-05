@@ -193,10 +193,12 @@ const TODO_VORLAUF_MS = 5 * 60 * 1000;
 const TODO_ABGEWIESEN = ['invalid_grant', 'interaction_required', 'consent_required', 'invalid_client', 'unauthorized_client'];
 // Erledigte und in To Do gelöschte Aufgaben vergisst es nach so vielen Tagen.
 const TODO_VERGESSEN = 14;
-// So viel von den 25 Sekunden in doPost hält der Kalender für To Do frei, wenn
-// es verbunden ist. Sonst nähme ein neuer Plan – ein Jahr Termine umziehen –
-// die ganze Zeit, und die Aufgabe hakte sich erst eine Stunde nach dem
-// Training ab. Was der Kalender liegen lässt, macht „weiter" ohnehin.
+// So lange darf To Do in doPost brauchen, bevor der Kalender drankommt (seit
+// v278 läuft To Do zuerst, todoZuerst_()): gewöhnlich ein, zwei Aufrufe bei
+// Microsoft. Bis v277 lief To Do nach dem Kalender, der dafür diese Zeit
+// freihielt – aber nur beim Ändern: Bei jeder neuen Sendung liest er erst das
+// ganze Jahr, und das Lesen kennt keine Uhr. Dauerte es lange, blieb für To Do
+// nichts, und die Aufgabe hakte sich erst mit der nächsten Stunde ab.
 const TODO_POST_MS = 6 * 1000;
 // Kommt To Do so lange nicht durch – Lauf für Lauf „später" (Microsoft bremst,
 // hakt, ist nicht erreichbar), ohne einen Abgleich, der klappt –, ist es ein
@@ -267,11 +269,14 @@ function einrichten() {
       ? '✓ Das Kennwort steht im Code.'
       : '✗ Im Code fehlt das Kennwort. In der App unter Mehr → Kalender „Code kopieren" und hier alles ersetzen.');
     const meta = metaLesenSanft_(P);
-    const start = Date.now();
+    // To Do zuerst, wie in jedem Lauf (todoZuerst_()) – dann sagt die
+    // Beschreibung des Kalenders gleich, wie es um To Do steht. Im Protokoll
+    // steht es weiter unter dem Kalender.
+    const todoZeilen = todoEinrichten_(P, Date.now() + 60 * 1000);
     if (meta && !meta.aus) melde(zusammenfassung_(abgleichenSicher_(P, ZEIT_BUDGET_MS)));
     else if (meta) melde('– In der App abgeschaltet: Das Skript gleicht nichts an, bis wieder eine Vorschau kommt.');
     else melde('– Noch keine Vorschau von der App. Bis sie kommt, bleibt der Kalender leer.');
-    todoEinrichten_(P, start + ZEIT_BUDGET_MS + 60 * 1000).forEach(melde);
+    todoZeilen.forEach(melde);
     melde('Nächster Schritt: Bereitstellen → Bereitstellungen verwalten → Bearbeiten (Stift) → '
       + 'Version: Neue Version → Bereitstellen. Danach in der App „Verbinden" – ist sie schon verbunden, '
       + 'merkt sie den neuen Code von selbst. Nach jedem neuen Code hier wieder erst „einrichten", dann „Neue Version".');
@@ -286,11 +291,12 @@ function einrichten() {
 }
 
 /**
- * Läuft jede Stunde von selbst (Auslöser). Gleicht den Kalender mit der Liste
- * für heute an, danach – wenn verbunden – Microsoft To Do. Bemerkt das Skript
- * einen Fehler, wirft es – dann schickt Google eine Mail („Summary of
- * failures"), statt dass es still stehen bleibt. Ein Fehler bei To Do nur
- * einmal, nicht jede Stunde wieder (todoAbgleichenSicher_()).
+ * Läuft jede Stunde von selbst (Auslöser). Gleicht – wenn verbunden –
+ * Microsoft To Do mit der Liste für heute an, danach den Kalender (in dieser
+ * Reihenfolge seit v278, todoZuerst_()). Bemerkt das Skript einen Fehler,
+ * wirft es – dann schickt Google eine Mail („Summary of failures"), statt
+ * dass es still stehen bleibt. Ein Fehler bei To Do nur einmal, nicht jede
+ * Stunde wieder (todoAbgleichenSicher_()).
  */
 function stuendlich() {
   const lock = LockService.getScriptLock();
@@ -302,11 +308,8 @@ function stuendlich() {
   let t = null;
   try {
     const P = PropertiesService.getScriptProperties();
-    const start = Date.now();
+    t = todoZuerst_(P, Date.now() + 60 * 1000, true);
     r = abgleichenSicher_(P, ZEIT_BUDGET_MS);
-    // Den Kalender pflegt ein anderes Projekt: dieses hier legt sich schlafen –
-    // auch für To Do.
-    if (!r.fremd) t = todoAbgleichenSicher_(P, start + ZEIT_BUDGET_MS + 60 * 1000, true);
   } finally {
     lock.releaseLock();
   }
@@ -466,13 +469,19 @@ function annehmen_(e) {
     } catch (err) {
       auslHinweis = 'Den stündlichen Auslöser konnte das Skript nicht prüfen – in Apps Script „einrichten" ausführen.';
     }
+    // Zuerst To Do (seit v278): So hakt sich die Aufgabe ab, sobald die App
+    // das Training schickt – auch wenn der Kalender danach das ganze Jahr
+    // liest und die 25 Sekunden damit um sind.
+    const t = todoZuerst_(P, Date.now() + TODO_POST_MS, false);
+    if (t && t.gelaufen) console.log(todoSatz_(t));
     // Bleibt nach dem Warten nichts übrig, gleicht doPost so gut wie nichts an
     // – offen und folge sagen es, und „weiter" macht es in ein paar Minuten.
-    const todo = todoVerbunden_(P);
-    const r = abgleichenSicher_(P, Math.max(0, budget() - (todo ? TODO_POST_MS : 0)));
-    // Dann To Do, mit der Zeit, die der Kalender freigehalten hat: So hakt
-    // sich die Aufgabe ab, sobald die App das Training schickt.
-    if (todo && !r.fremd) todoAbgleichenSicher_(P, Date.now() + Math.max(0, budget() - 1000), false);
+    const r = abgleichenSicher_(P, budget());
+    // Kam To Do eben nicht durch (Microsoft bremst, hakt, ist nicht
+    // erreichbar), versucht es „weiter" in ein paar Minuten noch einmal –
+    // nicht erst die nächste Stunde. Einmal je Sendung: „weiter" selbst legt
+    // dafür keinen neuen an.
+    if (t && t.spaeter && !t.fehler && !r.fremd) folgeSichern_(true);
     // Was offen bleibt, steht in offen, stehen, folge und morgen – daraus
     // macht die App ihren eigenen Satz, auch später, wenn eine Probe den neuen
     // Stand holt. Im Hinweis stünde es sonst doppelt und bald veraltet.
@@ -549,10 +558,10 @@ function abschalten_(P, n, alt, budget) {
   };
   P.setProperty(P_META, JSON.stringify(meta));
   teileAufraeumen_(P, null);
-  const todo = todoVerbunden_(P);
-  const r = abgleichenSicher_(P, Math.max(0, budget() - (todo ? TODO_POST_MS : 0)));
-  // Abgeschaltet: auch die offenen Aufgaben in To Do weg (todoSoll_()).
-  if (todo && !r.fremd) todoAbgleichenSicher_(P, Date.now() + Math.max(0, budget() - 1000), false);
+  // Abgeschaltet: auch die offenen Aufgaben in To Do weg (todoSoll_()) – To Do
+  // zuerst, wie bei jeder Sendung.
+  todoZuerst_(P, Date.now() + TODO_POST_MS, false);
+  const r = abgleichenSicher_(P, budget());
   return antwort_(true, 'aus', {
     geaendert: r.geaendert, offen: r.offen, seq: n.seq, hinweis: r.fehler || (r.gebremst ? SPAETER : offenSatz_(r)) || undefined,
     todo: todoStandFuerApp_(P),
@@ -651,7 +660,7 @@ function abgleichen_(P, budget) {
   const heute = tagIn_(new Date());
   if (meta.aus) {
     nachLauf_(r, abarbeiten_(eigeneAbHeute_(kal, heute), start, budget, r), heute, budget);
-    beschreibungSchreiben_(kal, projekt, meta, r);
+    beschreibungSchreiben_(P, kal, projekt, meta, r);
     return r;
   }
   const n = vorschauLesen_(P, meta);
@@ -693,7 +702,7 @@ function abgleichen_(P, budget) {
       }
     }
   }
-  beschreibungSchreiben_(kal, projekt, meta, r);
+  beschreibungSchreiben_(P, kal, projekt, meta, r);
   return r;
 }
 
@@ -1168,11 +1177,12 @@ function besitzSetzen_(kal, projekt) {
 /**
  * Die Beschreibung des Kalenders: wer ihn pflegt, wann zuletzt abgeglichen
  * wurde, bis wann die Termine stehen und was noch offen ist, von wann der
- * Plan ist, und ein Hinweis, wenn etwas nicht stimmt. Kurz vor dem Schreiben
- * noch einmal nachgesehen: Hat ihn inzwischen ein anderes Projekt übernommen,
- * bleibt dessen Zeile stehen.
+ * Plan ist, wie es um Microsoft To Do steht (todoZeile_(), seit v278), und ein
+ * Hinweis, wenn etwas nicht stimmt. Kurz vor dem Schreiben noch einmal
+ * nachgesehen: Hat ihn inzwischen ein anderes Projekt übernommen, bleibt
+ * dessen Zeile stehen.
  */
-function beschreibungSchreiben_(kal, projekt, meta, r) {
+function beschreibungSchreiben_(P, kal, projekt, meta, r) {
   const z = [];
   z.push('Zuletzt abgeglichen: ' + zeitDe_(Date.now())
     + (r.tag ? ' – Liste für ' + datumDe_(r.tag) + (r.geaendert !== null ? ', ' + r.geaendert + (r.geaendert === 1 ? ' Änderung' : ' Änderungen') : '') : '')
@@ -1190,6 +1200,8 @@ function beschreibungSchreiben_(kal, projekt, meta, r) {
     z.push('Plan aus der App: gesendet ' + zeitDe_(meta.gesendet) + (meta.app ? ' (' + meta.app + ')' : '')
       + ', verschiebt von selbst bis ' + datumDe_(meta.bis) + '.');
   }
+  const todo = todoZeile_(P);
+  if (todo) z.push(todo);
   const h = r.fehler || r.hinweis;
   if (h) z.push('Hinweis: ' + h);
   const text = beschreibungText_(projekt, z);
@@ -1812,6 +1824,69 @@ function todoEinrichten_(P, bis) {
   return [t.fehler ? '✗ Microsoft To Do: ' + t.fehler : '✓ Microsoft To Do verbunden (Liste „' + TODO_LISTE + '"). ' + todoSatz_(t)];
 }
 
+/**
+ * To Do angleichen, bevor der Kalender drankommt – in jedem Lauf und bei jeder
+ * Sendung (seit v278). null: nicht verbunden, oder den Kalender pflegt ein
+ * anderes Projekt.
+ *
+ *     „Hab heute Workout abgeschlossen. Müsste dann nicht nicht Instant das
+ *      todo abgehakt werden?" (Tobi, 5.12.2026)
+ *
+ * Doch. Bis v277 lief To Do aber nach dem Kalender, und der liest bei jeder
+ * neuen Sendung erst das ganze Jahr (über tausend Lesezugriffe), ohne auf die Uhr
+ * zu sehen – die 6 Sekunden, die er To Do freihielt (TODO_POST_MS), galten nur
+ * fürs Ändern. To Do braucht den Kalender nicht: Es liest dieselbe Liste für
+ * heute aus dem Speicher (todoSoll_()) und kostet ein, zwei Aufrufe. Also
+ * zuerst – und es wirft nie in den Kalender hinein (todoAbgleichenSicher_()).
+ */
+function todoZuerst_(P, bis, melden) {
+  if (!todoVerbunden_(P) || kalenderFremd_(P)) return null;
+  return todoAbgleichenSicher_(P, bis, melden);
+}
+
+/**
+ * Pflegt den Kalender „Workout" inzwischen ein anderes Skript-Projekt? Dann
+ * legt sich dieses schlafen (abgleichen_()) – auch für To Do. Gefragt vor dem
+ * Abgleich, weil To Do zuerst drankommt. Lässt es sich nicht lesen: nein – den
+ * Fehler meldet der Abgleich des Kalenders.
+ */
+function kalenderFremd_(P) {
+  try {
+    const kid = P.getProperty(P_KALENDER);
+    const kal = kid ? CalendarApp.getCalendarById(kid) : null;
+    const b = kal ? besitzer_(kal) : null;
+    return !!b && b !== projektKennung_(P);
+  } catch (err) {
+    return false;
+  }
+}
+
+/**
+ * Eine Zeile für die Beschreibung des Kalenders: wie es um To Do steht (seit
+ * v278). Dort sieht man es ohne die App und ohne das Protokoll – am 5.12.2026
+ * blieb die Aufgabe nach dem Training offen, und nirgends stand, ob das Skript
+ * sie beim Senden angefasst hatte. null: To Do gibt es hier nicht (keine
+ * App-ID, nie verbunden, getrennt ohne Fehler).
+ */
+function todoZeile_(P) {
+  if (!todoAppGesetzt_()) return null;
+  try {
+    const st = todoStand_(P);
+    if (typeof st.fehler === 'string' && st.fehler) return 'Microsoft To Do: ✗ ' + bereinigt_(st.fehler);
+    if (!P.getProperty(P_TODO_ERNEUERN)) return null;
+    const geaendert = Number.isFinite(st.geaendertUm) ? ' Zuletzt etwas geändert: ' + zeitDe_(st.geaendertUm) + '.' : '';
+    if (Number.isFinite(st.spaeterSeit)) {
+      return 'Microsoft To Do: seit ' + zeitDe_(st.spaeterSeit) + ' nicht angeglichen'
+        + (typeof st.spaeter === 'string' && st.spaeter ? ' (' + bereinigt_(st.spaeter) + ')' : '')
+        + ' – der nächste Lauf versucht es wieder.' + geaendert;
+    }
+    if (!Number.isFinite(st.zuletzt)) return null;
+    return 'Microsoft To Do: angeglichen ' + zeitDe_(st.zuletzt) + '.' + geaendert;
+  } catch (err) {
+    return null;
+  }
+}
+
 /** Ein Ergebnis des Abgleichs mit To Do. */
 function todoErgebnis_(mehr) {
   // grund: warum „später" (todoSpaeter_()); still: seit wann es so nicht durchkommt, wenn das ein Fehler wurde.
@@ -1859,6 +1934,9 @@ function todoAbgleichenSicher_(P, bis, melden, alleWeg) {
     }
     const neu = { fehler: t.fehler || null, spaeter: t.spaeter ? t.grund || null : null, spaeterSeit: spaeterSeit };
     if (!t.fehler && !t.spaeter) neu.zuletzt = Date.now();
+    // Wann zuletzt wirklich etwas in To Do geändert wurde – für die
+    // Beschreibung des Kalenders (todoZeile_()).
+    if (t.geaendert > 0) neu.geaendertUm = Date.now();
     if (melden) {
       const schluessel = t.still ? 'still ' + t.still : t.fehler;
       t.melden = !!t.fehler && schluessel !== st.gemeldet;

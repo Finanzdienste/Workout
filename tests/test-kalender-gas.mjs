@@ -98,6 +98,20 @@
  *      dann still, der Kalender läuft weiter); Plan gewechselt, abgeschaltet,
  *      getrennt. Kein Zugang in Protokoll, Antwort oder Kalender, und der
  *      Zugang geht nur an To Do.
+ *
+ *      Seit v278 läuft To Do vor dem Kalender:
+ *
+ *        „Hab heute Workout abgeschlossen. Müsste dann nicht nicht Instant das
+ *         todo abgehakt werden?"
+ *
+ *      Das Training gleich nach dem letzten Satz geschickt, und der Kalender
+ *      liest sein Jahr so langsam, dass die 25 Sekunden von doPost um sind
+ *      (Lesen kennt keine Uhr): Die Aufgabe ist trotzdem abgehakt, bevor der
+ *      Kalender anfängt. Antwortet Microsoft in dem Moment nicht, kommt
+ *      „weiter" nach ein paar Minuten statt der nächsten Stunde – einmal,
+ *      nicht im Minutentakt. Die Beschreibung des Kalenders sagt, wie es um
+ *      To Do steht. Pflegt ein anderes Projekt den Kalender, bleibt To Do in
+ *      Ruhe, obwohl es jetzt zuerst drankäme.
  */
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -263,6 +277,8 @@ if (!GAS) {
   // Montagabend nach (TodoSpaet, derselbe Stand wie T27).
   nutz2('TodoVor', await rechne2(kopie(), '2026-10-26T12:00:00+01:00'), 'handy-tobi', 31, '2026-10-26T12:00:00+01:00');
   nutz2('TodoSpaet', await rechne2(zT, '2026-10-27T17:00:00+01:00'), 'handy-tobi', 33, '2026-10-27T17:00:00+01:00');
+  // v278: dasselbe Training, gleich nach dem letzten Satz geschickt – am Montagabend.
+  nutz2('TodoGleich', await rechne2(zT, '2026-10-26T18:25:00+01:00'), 'handy-tobi', 32, '2026-10-26T18:25:00+01:00');
 
   const groessen = Object.entries(N).map(([k, n]) => `${k} ${(V.nutzlastBytes(n) / 1024).toFixed(1)}`);
   zeige(`Nutzlasten (KiB): ${groessen.join(', ')}`);
@@ -339,6 +355,10 @@ class Welt {
       jetzt: um(jetzt), kalender: [], nr: 0, lesen: 0, schreiben: 0, terminSchreiben: 0,
       drossel: null, drosselText: DROSSEL, proSchreiben: 0, proLesen: 0, neueErinnerung: [10], voreinstellungVerdeckt: false,
       netzAufrufe: 0, ms: null,
+      // Auch ein Blick in die Skript-Eigenschaften kostet bei Google Zeit
+      // (ungemessen) – hier 0, außer eine Prüfung stellt es ein (Abschnitt 13,
+      // v278): Ohne das stünde die Uhr zwischen zwei Zeilen des Skripts still.
+      proEigenschaft: 0,
     });
     // Das Netz außerhalb von Google: nur Microsoft (Abschnitt 13), und nur,
     // wenn eine Prüfung es aufstellt. Sonst wirft jeder Aufruf.
@@ -549,7 +569,7 @@ function projekt(welt, code = CODE) {
     p.maxWert = Math.max(p.maxWert, bytes(wert));
   };
   Object.assign(store, {
-    getProperty: (k) => (p.props.has(String(k)) ? p.props.get(String(k)) : null),
+    getProperty: (k) => { welt.jetzt += welt.proEigenschaft; return p.props.has(String(k)) ? p.props.get(String(k)) : null; },
     setProperty: (k, v) => { setzen(k, v); return store; },
     setProperties: (o, alleAnderen) => { if (alleAnderen) p.props.clear(); Object.entries(o).forEach(([k, v]) => setzen(k, v)); return store; },
     getProperties: () => Object.fromEntries(p.props),
@@ -2628,6 +2648,127 @@ class Microsoft {
   check(!!alt.wurf && alt.wurf.message.includes('To Do kommt seit 28.10.2026 01:05 nicht mehr durch (Aufgabe ändern: HTTP 500, InternalServerError'),
     `ein Stand von vor v258, zuletzt angeglichen vor 37 Std.: Der erste Lauf des neuen Codes meldet den Ausfall gleich („${alt.wurf ? alt.wurf.message.slice(0, 90) : '–'}…")`);
   ms.stoerung = null;
+}
+
+{
+  // v278: „Hab heute Workout abgeschlossen. Müsste dann nicht nicht Instant
+  // das todo abgehakt werden?" (Tobi, 5.12.2026). Workout 9 steht am Mo 26.10.
+  // an, die Aufgabe ist offen, das Jahr steht im Kalender. Um 18:25 schickt die
+  // App das fertige Training. (In diesem Stand liegt Tobi weit hinter dem Plan:
+  // Die Vorschau stellt Workout 10 gleich mit auf heute – deshalb entsteht
+  // beim Abhaken von Workout 9 die Aufgabe für Workout 10.)
+  const NEUE = faellig(N2.TodoGleich, '2026-10-26').length;
+  const zeileT = (w) => workout(w).beschreibung.split('\n').find((z) => /^Microsoft To Do:/.test(z)) || '';
+  const los = () => {
+    const w = new Welt('2026-10-26T10:00:00+01:00');
+    const p = mitWelt(w, mitApp(CODE, TEST_APP));
+    p.g.einrichten();
+    w.jetzt = um('2026-10-26T12:00:05+01:00');
+    post(p, N2.TodoVor);
+    auffuellen(p, N2.TodoVor, '2026-10-26');
+    const ohne = zeileT(w);
+    const ms = new Microsoft(w, TEST_APP);
+    w.ms = ms;
+    w.jetzt = um('2026-10-26T13:10:00+01:00');
+    p.g.todoVerbinden();
+    ms.erlauben();
+    w.jetzt = um('2026-10-26T13:11:00+01:00');
+    p.g.todoWarten();
+    return { w, p, ms, id: ms.offen()[0].id, ohne };
+  };
+
+  {
+    // a) Der Kalender liest langsam: 25 ms je Lesezugriff, bei einer neuen
+    // Sendung das ganze Jahr – das Lesen allein dauert länger als die 25 s
+    // von doPost. Bis v277 kam To Do danach dran und fand keine Zeit mehr.
+    const { w, p, ms, id, ohne } = los();
+    check(!abweichung(workout(w), N2.TodoVor, '2026-10-26') && ms.aufgabe(id).status === 'notStarted' && ohne === '',
+      'vor dem Training: das Jahr steht, die Aufgabe für heute ist offen – ohne To Do stand in der Beschreibung des Kalenders nichts dazu');
+    feuern(p, '2026-10-26T14:05:00+01:00');
+    check(zeileT(w) === 'Microsoft To Do: angeglichen 26.10.2026 14:05. Zuletzt etwas geändert: 26.10.2026 13:11.',
+      `die Beschreibung des Kalenders sagt, wie es um To Do steht – „${zeileT(w)}"`);
+    w.proLesen = 25;
+    w.proEigenschaft = 20;
+    w.proSchreiben = 500;
+    w.jetzt = um('2026-10-26T18:25:05+01:00');
+    const t0 = w.jetzt;
+    const l0 = w.lesen;
+    const a = post(p, N2.TodoGleich).a;
+    const haken = ms.aufrufe.filter((x) => x.methode === 'patch' && x.zeit >= t0);
+    zeige(`doPost: ${((w.jetzt - t0) / 1000).toFixed(1)} s, ${w.lesen - l0} Lesezugriffe im Kalender, geändert ${a.geaendert}, offen ${a.offen}; `
+      + `To Do nach ${haken.length ? ((haken[0].zeit - t0) / 1000).toFixed(1) : '–'} s`);
+    check(a.ok && a.code === 'angekommen' && ms.aufgabe(id).status === 'completed' && !ms.aufgabe(id).weg && ms.offen().length === NEUE,
+      '★ das Training kommt an, der Kalender liest länger als 25 s: die Aufgabe ist mit dieser Sendung abgehakt – nicht erst mit der nächsten Stunde');
+    check(haken.length === 1 && haken[0].zeit - t0 < 6000 && w.jetzt - t0 > 25000 && (w.lesen - l0) * w.proLesen > 25000,
+      '… und zwar vor dem Kalender: in den ersten Sekunden nach Eingang, ein Schreibzugriff bei Microsoft');
+    check(a.todo && a.todo.verbunden === true && a.todo.hinweis === null && a.todo.zuletzt >= t0 && a.todo.zuletzt - t0 < 6000,
+      'die Antwort an die App sagt es: To Do verbunden, eben angeglichen');
+    check(zeileT(w) === 'Microsoft To Do: angeglichen 26.10.2026 18:25. Zuletzt etwas geändert: 26.10.2026 18:25.',
+      `die Beschreibung des Kalenders auch – „${zeileT(w)}"`);
+    check(p.protokoll[p.protokoll.length - 1] === `To Do: ${NEUE + 1} Änderungen`,
+      `im Protokoll der Sendung (Apps Script → Ausführungen) – „${p.protokoll[p.protokoll.length - 1]}"`);
+    // Der Kalender selbst: Was doPost vor lauter Lesen nicht schaffte, macht „weiter".
+    check(a.geaendert === 0 && a.offen > 0 && a.folge === true && wartend(p).length === 1,
+      `der Kalender hat in dieser Sendung nichts geschafft (offen ${a.offen}) – „weiter" kommt`);
+    auffuellen(p, N2.TodoGleich, '2026-10-26');
+    const t9 = eigene(workout(w)).find((t) => t.tags.workout === faellig(N2.TodoVor, '2026-10-26')[0][0]);
+    check(!abweichung(workout(w), N2.TodoGleich, '2026-10-26') && t9 && tagB(t9.beginn) === '2026-10-26' && t9.titel.startsWith('✓ '),
+      `… und danach steht er: „${t9 && t9.titel}"`);
+    w.proLesen = 0;
+    w.proEigenschaft = 0;
+    w.proSchreiben = 0;
+  }
+
+  {
+    // b) Microsoft antwortet im Moment der Sendung nicht (503). Bis v277
+    // versuchte es erst der nächste stündliche Lauf wieder – bis zu einer
+    // Stunde später. Jetzt „weiter", in ein paar Minuten; antwortet Microsoft
+    // dann immer noch nicht, übernimmt die Stunde (kein Minutentakt).
+    const { w, p, ms, id } = los();
+    const stoerung = { methode: 'patch', code: 503, json: { error: { code: 'ServiceUnavailable', message: 'The service is temporarily unavailable. Please retry.' } } };
+    ms.stoerung = stoerung;
+    w.jetzt = um('2026-10-26T18:25:05+01:00');
+    const a = post(p, N2.TodoGleich).a;
+    check(a.ok && ms.aufgabe(id).status === 'notStarted' && !abweichung(workout(w), N2.TodoGleich, '2026-10-26') && a.offen === 0 && ms.offen().length === NEUE + 1,
+      'Microsoft antwortet beim Senden mit 503: die Aufgabe bleibt offen, der Kalender ist trotzdem angeglichen');
+    check(wartend(p).length === 1 && wartend(p)[0].fn === 'weiter',
+      '★ … und „weiter" versucht es in ein paar Minuten wieder – nicht erst die nächste Stunde');
+    check(zeileT(w) === 'Microsoft To Do: seit 26.10.2026 18:25 nicht angeglichen (Aufgabe ändern: HTTP 503, ServiceUnavailable – The service is temporarily unavailable.) '
+      + `– der nächste Lauf versucht es wieder. Zuletzt etwas geändert: 26.10.2026 ${NEUE ? '18:25' : '13:11'}.`,
+    `die Beschreibung des Kalenders nennt den Grund – „${zeileT(w)}"`);
+    weiterFeuern(p, '2026-10-26T18:29:00+01:00');
+    check(ms.aufgabe(id).status === 'notStarted' && wartend(p).length === 0,
+      'Microsoft antwortet auch vier Minuten später nicht: kein zweites „weiter" – kein Minutentakt');
+    ms.stoerung = null;
+    feuern(p, '2026-10-26T19:05:00+01:00');
+    check(ms.aufgabe(id).status === 'completed' && zeileT(w) === 'Microsoft To Do: angeglichen 26.10.2026 19:05. Zuletzt etwas geändert: 26.10.2026 19:05.',
+      `… die nächste Stunde hakt ab – „${zeileT(w)}"`);
+
+    // Antwortet Microsoft beim zweiten Versuch wieder: abgehakt nach vier Minuten.
+    const z = los();
+    z.ms.stoerung = stoerung;
+    z.w.jetzt = um('2026-10-26T18:25:05+01:00');
+    post(z.p, N2.TodoGleich);
+    z.ms.stoerung = null;
+    weiterFeuern(z.p, '2026-10-26T18:29:00+01:00');
+    check(z.ms.aufgabe(z.id).status === 'completed' && wartend(z.p).length === 0, 'antwortet Microsoft nach vier Minuten wieder: „weiter" hakt die Aufgabe ab');
+  }
+
+  {
+    // c) Den Kalender pflegt inzwischen ein anderes Projekt: Dieses hier legt
+    // sich schlafen, auch für To Do – obwohl To Do jetzt vor dem Kalender
+    // drankäme (kalenderFremd_()).
+    const { w, p, ms, id } = los();
+    const p2 = mitWelt(w, mitApp(CODE, TEST_APP));
+    w.jetzt = um('2026-10-26T15:00:00+01:00');
+    p2.g.einrichten();
+    w.jetzt = um('2026-10-26T18:25:05+01:00');
+    const vor = ms.aufrufe.length;
+    const a = post(p, N2.TodoGleich).a;
+    check(/anderes Skript-Projekt/.test(a.hinweis || '') && ms.aufrufe.length === vor && ms.aufgabe(id).status === 'notStarted'
+      && !p.ausloeser.some((x) => x.art === 'stunden'),
+    'den Kalender pflegt ein anderes Projekt: dieses fasst auch To Do nicht an – kein Aufruf bei Microsoft');
+  }
 }
 
 /* ------------------------------------------------------------------ *

@@ -180,11 +180,27 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
 - **Nachsehen, was das Skript getan hat**: Über den Google-Kalender-Connector
   (`list_calendars`, dann `list_events` auf „Workout“) – die Beschreibung des
   Kalenders nennt den letzten Abgleich, den Tag der Liste und die letzte
-  Sendung der App, die Termine zeigen, ob verschoben wurde. Den Stand von To Do
-  sieht man dort nicht, nur in der App (v257) oder im Protokoll in Apps Script.
+  Sendung der App, die Termine zeigen, ob verschoben wurde. Seit dem Code von
+  v278 steht dort auch To Do („Microsoft To Do: angeglichen … Zuletzt etwas
+  geändert: …“, oder der Grund, warum nicht); fehlt die Zeile, läuft noch der
+  ältere Code. Der stündliche Lauf kommt bei Tobi zur halben Stunde; eine
+  Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (05.12.2026)
-- Workout v277: Bei der Scheibe auf Brust oder Hüfte steht unter dem Gewicht,
+- Workout v278: Im Skript läuft To Do vor dem Kalender (`todoZuerst_()` in
+  `kalender/workout-kalender.gs`) – bei jeder Sendung, stündlich, beim
+  Abschalten. Tobi: „Hab heute Workout abgeschlossen. Müsste dann nicht nicht
+  Instant das todo abgehakt werden?“ (5.12., gesendet 09:31, Kalender 09:32
+  fertig, To Do offen). Vorher kam To Do nach dem Kalender, der bei jeder
+  Sendung erst das Jahr liest, ohne Uhr. Antwortet Microsoft beim Senden
+  nicht, kommt „weiter“ nach Minuten statt der nächsten Stunde. Die Ursache
+  vom 5.12. ist nicht bewiesen (README „To Do zuerst“) – die neue Zeile in
+  der Kalender-Beschreibung zeigt es beim nächsten Mal. **Offen bei Tobi:**
+  neuen Code einspielen und „Neue Version“ bereitstellen (Klickfolge im
+  README, ohne `einrichten`); bis die Zeile „Microsoft To Do: …“ in der
+  Beschreibung steht, läuft der Code von v258. Test:
+  `tests/test-kalender-gas.mjs` Abschnitt 13 (v278), `FASSUNG` bleibt 2.
+- Davor v277: Bei der Scheibe auf Brust oder Hüfte steht unter dem Gewicht,
   welche Scheiben aufeinanderkommen – „Zwei Scheiben aufeinander: 2 + 1,25 kg"
   (`stapel()` in `js/gewichte.js`, `stapelZeile()` in `js/app.js`), in der
   Übersicht und in der Fokusansicht, im Supersatz mit der Belegung der
@@ -417,9 +433,9 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
 - Am 29.11. hat Tobi den Code von v258 auch als „Neue Version“ bereitgestellt
   (script.google.com → „Unbenanntes Projekt“ → Bereitstellen →
   Bereitstellungen verwalten → Stift → Version: Neue Version →
-  Bereitstellen): Web-App und stündlicher Abgleich laufen jetzt auf demselben
-  Code. Offen bei Tobi ist nichts mehr; die Kalender-Erinnerung steht auf
-  „keine“.
+  Bereitstellen): Web-App und stündlicher Abgleich laufen seitdem auf
+  demselben Code. Seit dem 5.12. steht der Code von v278 aus (oben); die
+  Kalender-Erinnerung steht auf „keine“.
 
 ## Cloud-Sitzungen (Claude Code im Browser oder in der Claude-App)
 - Chromium für playwright 1.56.1 lädt `npx playwright install chromium` von
