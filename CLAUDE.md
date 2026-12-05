@@ -195,10 +195,13 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Sendung erst das Jahr liest, ohne Uhr. Antwortet Microsoft beim Senden
   nicht, kommt „weiter“ nach Minuten statt der nächsten Stunde. Die Ursache
   vom 5.12. ist nicht bewiesen (README „To Do zuerst“) – die neue Zeile in
-  der Kalender-Beschreibung zeigt es beim nächsten Mal. **Offen bei Tobi:**
-  neuen Code einspielen und „Neue Version“ bereitstellen (Klickfolge im
-  README, ohne `einrichten`); bis die Zeile „Microsoft To Do: …“ in der
-  Beschreibung steht, läuft der Code von v258. Test:
+  der Kalender-Beschreibung zeigt es beim nächsten Mal. Tobi hat den Code
+  am 5.12. eingespielt: Seit dem stündlichen Lauf von 18:30 steht „Microsoft
+  To Do: angeglichen …“ in der Beschreibung (der gespeicherte Code ist der
+  neue). Abends schrieb er „Hab bereit gestellt“ – **noch nicht gesehen:**
+  Die Web-App zeigt sich erst mit der nächsten Sendung der App (die letzte
+  war 17:48, vor dem Einspielen); dann muss die To-Do-Zeile die Minute der
+  Sendung tragen. Test:
   `tests/test-kalender-gas.mjs` Abschnitt 13 (v278), `FASSUNG` bleibt 2.
 - Davor v277: Bei der Scheibe auf Brust oder Hüfte steht unter dem Gewicht,
   welche Scheiben aufeinanderkommen – „Zwei Scheiben aufeinander: 2 + 1,25 kg"
@@ -434,8 +437,8 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   (script.google.com → „Unbenanntes Projekt“ → Bereitstellen →
   Bereitstellungen verwalten → Stift → Version: Neue Version →
   Bereitstellen): Web-App und stündlicher Abgleich laufen seitdem auf
-  demselben Code. Seit dem 5.12. steht der Code von v278 aus (oben); die
-  Kalender-Erinnerung steht auf „keine“.
+  demselben Code. Der Code von v278 ist seit dem 5.12. eingespielt (oben);
+  die Kalender-Erinnerung steht auf „keine“.
 
 ## Cloud-Sitzungen (Claude Code im Browser oder in der Claude-App)
 - Chromium für playwright 1.56.1 lädt `npx playwright install chromium` von
