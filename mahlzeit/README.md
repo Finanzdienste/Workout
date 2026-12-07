@@ -16,6 +16,43 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Passt das Eingetragene zur Waage? (v32, 7.12.2026)
+
+Tobi, 7.12.2026: „Mach im n entsprechenden Hinweis also Pop up in die App
+dass iwas mit seinen Gerichten nicht sein kann“ – das Gewicht stand über
+zwei Wochen still, obwohl das Eingetragene zum Abnehmen gereicht hätte.
+
+**Was Uwe sieht:** Beim Öffnen ein Fenster „🤔 Da fehlt wohl etwas“: Seit
+dem Tag X trägt er im Schnitt so viele kcal ein, damit hätte er mindestens
+so viele kg abnehmen müssen – die Waage zeigt das nicht. Darunter die
+üblichen Lücken (Getränke, Fett beim Kochen und aufs Brot – 1 EL Öl ≈ 90
+kcal –, Soßen, Kleinigkeiten, Portionen) und die Bitte, ein paar Tage
+wirklich alles einzutragen. Knöpfe „Verstanden“ (14 Tage Ruhe, dann wieder,
+wenn es immer noch nicht aufgeht) und „Nicht mehr zeigen“
+(`hinweise.lueckeAus`). Nicht neben dem ersten Hallo (`hinweise.willkommen`
+muss gesetzt sein). Gerechnet wird auf dem Handy, es geht nichts ins Netz.
+
+**Die Rechnung** (`luecke()` in `js/rechnen.js`, Zahlen in `LUECKE`) ist mit
+Absicht vorsichtig, damit der Hinweis nur kommt, wenn es wirklich nicht
+aufgeht:
+- Daten: die letzten 21 Tage ohne heute; mindestens 4 Gewichte über
+  mindestens 14 Tage; an mindestens 10 Tagen und 70 % der Tage dazwischen
+  drei oder mehr Einträge (sonst sind die Lücken offensichtlich).
+- Bedarf als Untergrenze: 20 kcal je kg + 0,3 kcal je kg und 1.000 Schritte
+  (im Schnitt aus *Werte*, ohne Schritte nur der Grundteil).
+- Erwartet: (Bedarf − Eingetragenes) × Tage / 7.700 kcal je kg; die Waage
+  über eine Ausgleichsgerade, damit ein einzelner Ausreißer nichts kippt.
+- Hinweis, wenn mindestens 1 kg zu erwarten war und weniger als ein Drittel
+  davon angekommen ist.
+
+**Eine Ausnahme von „Bewusst keine Bewertung“:** Bewertet wird nicht ein
+Wert (Gewicht, Blutzucker), sondern ob die Einträge vollständig sein
+können – Tobis ausdrücklicher Wunsch. Das Fenster sagt nicht „zu viel“ oder
+„zu wenig“, nur dass etwas fehlt.
+
+Test: `tests/test-mz-luecke.mjs` (erfundene Werte: Rechnung, Fenster,
+„Verstanden“, 14 Tage, „Nicht mehr zeigen“, ohne Netz).
+
 ## Einkaufsliste wie in Boxenstopp (v31, 5.12.2026)
 
 Tobi: „Lass noch ne einkaufslisten Funktion ergänzen so wie in der app von
@@ -1451,6 +1488,9 @@ Heißhunger, Schwindel – dann Traubenzucker. Grund: Die App geht an einen
 Dritten. Mit Einordnung einzelner Werte wäre sie, anders als ein Tagebuch
 mit Kalorienliste und Infoblatt, auf dem Weg zum Medizinprodukt – genau die
 Grenze, die `schilddruese/README.md` („Keine Weitergabe an Dritte“) zieht.
+Einzige Ausnahme seit v32: der Hinweis, wenn das Eingetragene nicht zur
+Waage passen kann – er bewertet die Einträge, nicht die Werte (oben „Passt
+das Eingetragene zur Waage?“).
 
 ## Daten
 

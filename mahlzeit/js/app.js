@@ -23,7 +23,7 @@ import * as E from './erinnerung.js';
 import * as VK from './vorkochen.js';
 import * as EK from './einkauf.js';
 
-export const FASSUNG = 'v31';
+export const FASSUNG = 'v32';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -1213,6 +1213,8 @@ function zeigeEbene() {
     el.innerHTML = rezeptHtml();
   } else if (ebene.art === 'protokoll') {
     el.innerHTML = protokollHtml(stand);
+  } else if (ebene.art === 'luecke') {
+    el.innerHTML = lueckeHtml();
   } else if (ebene.art === 'einkauf') {
     el.innerHTML = einkaufZeileHtml(stand);
     if (!el.innerHTML) { schliesseEbene(); return; }
@@ -2359,6 +2361,48 @@ async function protokollTeilen() {
   }
 }
 
+// --- Passt das Eingetragene zur Waage? (v32) --------------------------------------
+
+/*
+ * Tobi: „Mach im n entsprechenden Hinweis also Pop up in die App dass iwas mit
+ * seinen Gerichten nicht sein kann“. Gerechnet in R.luecke(); hier das
+ * Fenster beim Öffnen – höchstens alle 14 Tage, „Nicht mehr zeigen“ für immer.
+ */
+const LUECKE_ABSTAND = 14;
+
+function lueckeFaellig(stand, h) {
+  if (stand.hinweise.lueckeAus || !stand.hinweise.willkommen) return null;
+  if (stand.hinweise.luecke && R.abstand(stand.hinweise.luecke, h) < LUECKE_ABSTAND) return null;
+  return R.luecke(stand, h);
+}
+
+const kg = (x) => x.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function lueckeHtml() {
+  const l = ebene.l;
+  const waage = l.veraendert > 0.2 ? `zeigt sogar ${kg(l.veraendert)} kg mehr`
+    : l.veraendert < -0.2 ? `zeigt nur ${kg(-l.veraendert)} kg weniger` : 'ist gleich geblieben';
+  return `
+    <div class="ebene-kopf">
+      <button type="button" class="rund" data-tun="luecke-ok" aria-label="Schließen">✕</button>
+      <h2>🤔 Da fehlt wohl etwas</h2>
+    </div>
+    <div class="ebene-inhalt" id="luecke">
+      <p>Seit dem ${Number(l.von.slice(8))}.${Number(l.von.slice(5, 7))}. trägst du im Schnitt <strong>${R.zahl(l.kcal)} kcal</strong> am Tag ein. Bei deinem Gewicht und deinen Schritten müsstest du damit in diesen ${l.tage} Tagen <strong>mindestens ${kg(l.erwartet)} kg</strong> abgenommen haben – die Waage ${waage}.</p>
+      <p>Das kann so nicht ganz stimmen: Fast immer fehlen in der App ein paar Sachen. Das geht fast jedem so, der Kalorien zählt. Am häufigsten:</p>
+      <ul class="punkte">
+        <li><strong>Getränke</strong> – Saft, Limo, Cola, Bier, Milch und Zucker im Kaffee</li>
+        <li><strong>Fett beim Kochen und aufs Brot</strong> – Öl, Butter, Margarine (1 EL Öl ≈ 90 kcal)</li>
+        <li><strong>Soßen</strong> – Dressing, Ketchup, Mayo, Grillsoße</li>
+        <li><strong>Kleinigkeiten</strong> – Kekse im Büro, Nüsse, Süßes, Probieren beim Kochen, Reste vom Teller</li>
+        <li><strong>Portionen</strong> – geschätzt sind sie meist zu klein: ab und zu wiegen oder die größere Menge wählen</li>
+      </ul>
+      <p>Trag ein paar Tage wirklich alles ein, auch die Kleinigkeiten – dann sieht man, woran es liegt.</p>
+      <button type="button" class="knopf haupt gross-knopf" data-tun="luecke-ok" id="luecke-ok">Verstanden</button>
+      <button type="button" class="knopf leise breit" data-tun="luecke-aus" id="luecke-aus">Nicht mehr zeigen</button>
+    </div>`;
+}
+
 // --- Einkaufsliste (v31) ---------------------------------------------------------
 
 /*
@@ -2778,6 +2822,14 @@ document.addEventListener('click', (ev) => {
       ebene.zuletzt = null;
       zeigeEbene();
       $('#ebene').scrollTo(0, 0);
+      break;
+    case 'luecke-ok':
+      aendern((s) => { s.hinweise.luecke = heute(); });
+      schliesseEbene();
+      break;
+    case 'luecke-aus':
+      aendern((s) => { s.hinweise.luecke = heute(); s.hinweise.lueckeAus = true; });
+      schliesseEbene();
       break;
     case 'ek-rezept-suchen': {
       const tag = heute();
@@ -3291,4 +3343,9 @@ if (ausLink) {
 }
 
 zeige();
+{
+  // v32: einmal beim Öffnen, wenn das Eingetragene nicht zur Waage passt
+  const l = lueckeFaellig(lesen(), heute());
+  if (l && !ebene) oeffneEbene({ art: 'luecke', l });
+}
 document.documentElement.dataset.bereit = '1';

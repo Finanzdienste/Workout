@@ -407,7 +407,11 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   angeschnittene Nacht eines Laufs senkt keinen gespeicherten Wert mehr. Mahlzeit v31 (5.12.):
   Reiter „🛒 Einkauf“ wie in Boxenstopp (`js/einkauf.js`, `stand.einkauf`) –
   eintippen mit Abteilung, Vorkochen-Rezepte mit einem Tipp drauf (addiert,
-  ohne Vorrat), abhaken, verschieben, teilen; nur auf dem Handy.
+  ohne Vorrat), abhaken, verschieben, teilen; nur auf dem Handy. Mahlzeit v32 (7.12.):
+  Fenster „🤔 Da fehlt wohl etwas“ beim Öffnen, wenn das Eingetragene nach
+  der Waage nicht stimmen kann (`luecke()` in `js/rechnen.js`, vorsichtig
+  gerechnet, höchstens alle 14 Tage, „Nicht mehr zeigen“) – Tobis Wunsch,
+  einzige Ausnahme von „keine Bewertung“. Test `tests/test-mz-luecke.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

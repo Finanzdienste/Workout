@@ -955,3 +955,60 @@ export function wiederholen(eintraege, neueId) {
     return { ...rest, id: neueId() };
   });
 }
+
+// --- Passt das Eingetragene zur Waage? (v32) ------------------------------------
+
+/*
+ * Tobi, 7.12.2026: „Mach im n entsprechenden Hinweis also Pop up in die App
+ * dass iwas mit seinen Gerichten nicht sein kann“ – das Gewicht stand über
+ * zwei Wochen still, obwohl die Einträge zum Abnehmen gereicht hätten.
+ *
+ * Gerechnet wird vorsichtig, damit der Hinweis nur kommt, wenn es wirklich
+ * nicht aufgeht: der Bedarf als Untergrenze – 20 kcal je kg Körpergewicht
+ * (der Ruheumsatz allein liegt bei Männern meist darüber) plus 0,3 kcal je
+ * kg und 1.000 Schritte (Gehen kostet etwa 0,5 kcal je kg und km, rund 1.300
+ * Schritte). Daraus, was er eingetragen hat, die Abnahme, die mindestens zu
+ * erwarten wäre (7.700 kcal je kg). Kommt auf der Waage (Ausgleichsgerade)
+ * weniger als ein Drittel davon an, obwohl mindestens 1 kg zu erwarten war,
+ * fehlt sehr wahrscheinlich etwas in den Einträgen.
+ *
+ * Voraussetzungen: mindestens 4 Gewichte über mindestens 14 Tage aus den
+ * letzten 21 (ohne heute, der Tag läuft noch), und an mindestens 10 Tagen –
+ * und 70 % der Tage dazwischen – drei oder mehr Einträge.
+ */
+export const LUECKE = { fenster: 21, minSpanne: 14, minTage: 10, anteil: 0.7, kcalJeKg: 20, schrittJeKg: 0.0003, mindestens: 1, rest: 1 / 3 };
+
+export function luecke(stand, heute) {
+  const bis = plusTage(heute, -1);
+  const ab = plusTage(heute, -LUECKE.fenster);
+  const gewichte = (stand.werte || []).filter((w) => w.art === 'gewicht' && w.tag >= ab && w.tag <= bis).sort((a, b) => a.tag.localeCompare(b.tag));
+  if (gewichte.length < 4) return null;
+  const von = gewichte[0].tag;
+  const ende = gewichte.at(-1).tag;
+  const spanne = abstand(von, ende);
+  if (spanne < LUECKE.minSpanne) return null;
+  const essTage = [];
+  for (let t = von; t <= ende; t = plusTage(t, 1)) {
+    const liste = stand.tage?.[t] || [];
+    if (liste.length >= 3) essTage.push(summe(liste).kcal);
+  }
+  if (essTage.length < LUECKE.minTage || essTage.length < LUECKE.anteil * (spanne + 1)) return null;
+  const kcal = essTage.reduce((a, b) => a + b, 0) / essTage.length;
+  // Ausgleichsgerade durch die Gewichte: kg je Tag
+  const xs = gewichte.map((w) => abstand(von, w.tag));
+  const ys = gewichte.map((w) => w.wert);
+  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+  const steigung = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0) / xs.reduce((s, x) => s + (x - mx) ** 2, 0);
+  const schritte = (stand.werte || []).filter((w) => w.art === 'schritte' && w.tag >= von && w.tag <= ende);
+  const schrittSchnitt = schritte.length ? schritte.reduce((a, w) => a + w.wert, 0) / schritte.length : 0;
+  const bedarf = my * LUECKE.kcalJeKg + my * LUECKE.schrittJeKg * schrittSchnitt;
+  const erwartet = ((bedarf - kcal) * spanne) / 7700;
+  const verloren = -steigung * spanne;
+  if (erwartet < LUECKE.mindestens || verloren >= erwartet * LUECKE.rest) return null;
+  return {
+    von, bis: ende, tage: spanne, kcal: Math.round(kcal), bedarf: Math.round(bedarf),
+    erwartet: Math.round(erwartet * 10) / 10, veraendert: Math.round(steigung * spanne * 10) / 10,
+    gewicht: gewichte.at(-1).wert,
+  };
+}
