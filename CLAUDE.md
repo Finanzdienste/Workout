@@ -411,7 +411,11 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Fenster „🤔 Da fehlt wohl etwas“ beim Öffnen, wenn das Eingetragene nach
   der Waage nicht stimmen kann (`luecke()` in `js/rechnen.js`, vorsichtig
   gerechnet, höchstens alle 14 Tage, „Nicht mehr zeigen“) – Tobis Wunsch,
-  einzige Ausnahme von „keine Bewertung“. Test `tests/test-mz-luecke.mjs`.
+  Ausnahme von „keine Bewertung“. Test `tests/test-mz-luecke.mjs`.
+  Mahlzeit v33 (10.12.): „🍎 5 am Tag“ auf *Heute* (Punkte, ⭐ je Tag,
+  Serie, Obst/Gemüse mit einem Tipp) und einmal die Woche „📊 Deine Woche“
+  mit Gutem und bis zu drei Tipps (`js/wochenblick.js`) – Tobi wollte ein
+  Analyse-Fenster und Belohnung. Test `tests/test-mz-wochenblick.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

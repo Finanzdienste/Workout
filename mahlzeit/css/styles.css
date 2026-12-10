@@ -442,3 +442,15 @@ a.knopf { text-decoration: none; display: inline-flex; align-items: center; }
 .ek-rezepte li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .2rem 0; }
 #ek-wagen summary { font-weight: 700; cursor: pointer; min-height: 40px; display: flex; align-items: center; }
 .ek-unten, .ek-rezept-knopf { display: grid; gap: .5rem; margin: .6rem 0; }
+
+/* 5 am Tag (v33) */
+.fuenf .fuenf-kopf { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.fuenf h3 { margin: 0; }
+.fuenf-punkte { display: inline-flex; gap: .3rem; }
+.fuenf-punkte span { width: .9rem; height: .9rem; border-radius: 50%; border: 2px solid var(--haupt); }
+.fuenf-punkte span.an { background: var(--haupt); }
+.fuenf.voll { border-color: var(--haupt); }
+.fuenf-schnell { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+.wb-zahlen { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .3rem; }
+.wb-gut { list-style: none; padding-left: 0; }
+.wb-tipps li { margin-bottom: .6rem; }

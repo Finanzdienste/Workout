@@ -16,6 +16,51 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## 5 am Tag und der Wochenblick (v33, 10.12.2026)
+
+Tobi, 10.12.2026: „Dann mach ihm doch mal ein analyse Pop up mit Tipps oder
+so. Oder können wir irgendwas in der app ergänzen um ihn zu motivieren? Ein
+belohnungssystem oder so?“ – davor hatte er gefragt, ob Uwe sich ungesund
+ernährt: viel Brot, Butter und Süßes, wenig Obst und Gemüse.
+
+**Belohnung: „🍎 5 am Tag“** auf *Heute* (unter den Karten oben, damit „Heute
+einnehmen“ oben bleibt): fünf Punkte für fünf Portionen Obst und Gemüse, bei
+fünf „⭐ Geschafft!“ und eine Meldung „⭐ 5 am Tag geschafft!“. Darunter die
+Sterne der letzten 7 Tage und ab zwei Tagen „… Tage in Folge 🔥“ (die Serie
+zählt bis gestern weiter, solange heute noch nicht geschafft ist). Acht
+Knöpfe (Apfel, Mandarine, Banane, Paprika, Gurke, Möhre, Tomate, Rohkost)
+tragen mit einem Tipp ein – zur Tageszeit, mit Rückgängig. Gewählt, weil
+Obst und Gemüse bei Uwe am meisten fehlen und weil man ein Ziel zum
+Erreichen besser durchhält als eins zum Vermeiden; Punkte abziehen gibt es
+nicht.
+
+**Analyse: „📊 Deine Woche“** – einmal die Woche beim Öffnen (nicht am Tag
+des Fensters „Da fehlt wohl etwas“, nicht neben dem ersten Hallo), jederzeit
+über „📊 Wochenblick mit Tipps“ auf *Heute*. Die letzten 7 fertigen Tage,
+mindestens 4 mit Einträgen: Portionen Obst und Gemüse im Schnitt, Sterne,
+Tage mit Süßem, Eiweiß; dann „Was gut lief“ (zuerst das Gute: Sterne, jeden
+Tag eingetragen, viel Eiweiß, Haferflocken, Vollkorn) und höchstens drei
+Tipps nach Regeln – „Zu jedem Brot etwas Rohes“ (unter 3 Portionen),
+„Feste Tage für Süßes“ (an 4 oder mehr Tagen), „Butter nur, wo sie
+schmeckt“ (4× oder öfter), „Obst fürs Büro“; sonst „Weiter so“.
+„Nicht mehr von selbst zeigen“ (`hinweise.wochenblickAus`), der Knopf bleibt.
+
+**Was zählt** (`js/wochenblick.js`): an der Kennung aus der Liste, sonst am
+Namen – Uwe tippt vieles selbst („Letscho“, „bayrisch Kraut“, „Saure
+Gurken“). Eiersalat, Kartoffelsalat und Saft zählen nicht als Gemüse;
+„Reis“ und „Eiweiß“ sind kein Eis. Eine Portion je Eintrag nach Menge,
+mindestens 1, höchstens 3. Alles wird auf dem Handy gerechnet, nichts geht
+dafür ins Netz.
+
+Wie das Fenster von v32 eine bewusste Ausnahme von „Bewusst keine Bewertung
+der Werte“: Tobis Wunsch, und es geht ums Essen, nicht um Gewicht,
+Blutzucker oder Blutdruck. Der Ton bleibt freundlich, nichts heißt
+„ungesund“.
+
+Test: `tests/test-mz-wochenblick.mjs` (erfundene Woche; Erkennen, Sterne,
+Serie, Tipps, Fenster einmal die Woche, Karte mit Tipp-Knöpfen, Rückgängig,
+ohne Netz über eigenen Server auf Port 8117).
+
 ## Passt das Eingetragene zur Waage? (v32, 7.12.2026)
 
 Tobi, 7.12.2026: „Mach im n entsprechenden Hinweis also Pop up in die App
@@ -1488,9 +1533,10 @@ Heißhunger, Schwindel – dann Traubenzucker. Grund: Die App geht an einen
 Dritten. Mit Einordnung einzelner Werte wäre sie, anders als ein Tagebuch
 mit Kalorienliste und Infoblatt, auf dem Weg zum Medizinprodukt – genau die
 Grenze, die `schilddruese/README.md` („Keine Weitergabe an Dritte“) zieht.
-Einzige Ausnahme seit v32: der Hinweis, wenn das Eingetragene nicht zur
-Waage passen kann – er bewertet die Einträge, nicht die Werte (oben „Passt
-das Eingetragene zur Waage?“).
+Ausnahmen, beide auf Tobis Wunsch und beide übers Essen, nicht über Werte:
+seit v32 der Hinweis, wenn das Eingetragene nicht zur Waage passen kann
+(oben „Passt das Eingetragene zur Waage?“), seit v33 „5 am Tag“ und der
+Wochenblick mit Tipps (oben „5 am Tag und der Wochenblick“).
 
 ## Daten
 

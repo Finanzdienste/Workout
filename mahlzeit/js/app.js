@@ -22,8 +22,9 @@ import * as UHR from './uhr.js';
 import * as E from './erinnerung.js';
 import * as VK from './vorkochen.js';
 import * as EK from './einkauf.js';
+import * as W from './wochenblick.js';
 
-export const FASSUNG = 'v32';
+export const FASSUNG = 'v33';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -125,9 +126,11 @@ function seiteHeute(stand) {
   // Einträge, darunter, was warten kann.
   html += kartenOben(stand, tag, h);
   html += wieVorherHtml(stand, tag, h);
+  html += fuenfKarte(stand, tag, h);
   html += eintragsListe(liste);
   html += kartenUnten(stand, tag, h);
   html += wochenKarte(stand, h);
+  if (Object.keys(stand.tage).length) html += '<button type="button" class="knopf leise breit" data-tun="wochenblick" id="wochenblick-knopf">📊 Wochenblick mit Tipps</button>';
   if (Object.keys(stand.tage).length) html += '<button type="button" class="knopf leise breit" data-tun="protokoll" id="protokoll-knopf">📋 Ernährungsprotokoll (zum Teilen oder Drucken)</button>';
   return html;
 }
@@ -1213,6 +1216,8 @@ function zeigeEbene() {
     el.innerHTML = rezeptHtml();
   } else if (ebene.art === 'protokoll') {
     el.innerHTML = protokollHtml(stand);
+  } else if (ebene.art === 'wochenblick') {
+    el.innerHTML = wochenblickHtml();
   } else if (ebene.art === 'luecke') {
     el.innerHTML = lueckeHtml();
   } else if (ebene.art === 'einkauf') {
@@ -2403,6 +2408,91 @@ function lueckeHtml() {
     </div>`;
 }
 
+// --- 5 am Tag und Wochenblick (v33) ------------------------------------------------
+
+/*
+ * Tobi: „Dann mach ihm doch mal ein analyse Pop up mit Tipps oder so. Oder
+ * können wir irgendwas in der app ergänzen um ihn zu motivieren? Ein
+ * belohnungssystem oder so?" – Rechnungen in js/wochenblick.js. Auf „Heute"
+ * die Karte „5 am Tag" (Punkte, Stern, Serie, Obst und Gemüse mit einem
+ * Tipp), einmal die Woche beim Öffnen der Wochenblick.
+ */
+const SCHNELL_ZEICHEN = { apfel: '🍎', mandarine: '🍊', banane: '🍌', paprika: '🫑', gurke: '🥒', moehre: '🥕', tomate: '🍅', rohkost: '🥗' };
+const WOCHENBLICK_ABSTAND = 7;
+
+function fuenfKarte(stand, tag, h) {
+  const p = W.tagPortionen(stand.tage[tag]);
+  const st = W.sterne(stand, h);
+  const voll = p >= W.ZIEL;
+  const punkte = Array.from({ length: W.ZIEL }, (_, i) => `<span class="${i < p ? 'an' : ''}"></span>`).join('');
+  const text = voll ? `<strong>⭐ Geschafft!</strong> ${R.zahl(p)} Portionen Obst und Gemüse.`
+    : `${R.zahl(p)} von ${W.ZIEL} Portionen Obst und Gemüse – noch ${W.ZIEL - p} bis zum ⭐`;
+  const serie = st.serie >= 2 ? ` · ${st.serie} Tage in Folge 🔥` : '';
+  return `<section class="karte fuenf${voll ? ' voll' : ''}" id="fuenf">
+    <div class="fuenf-kopf"><h3>🍎 5 am Tag</h3><span class="fuenf-punkte" role="img" aria-label="${p} von ${W.ZIEL} Portionen">${punkte}</span></div>
+    <p class="klein" id="fuenf-text">${text}</p>
+    ${st.woche ? `<p class="klein leise" id="fuenf-sterne">Die letzten 7 Tage: ${'⭐'.repeat(st.woche)}${serie}</p>` : ''}
+    ${tag === h ? `<div class="fuenf-schnell" aria-label="Schnell eintragen">${W.SCHNELL.map((id) => `<button type="button" class="chip" data-tun="fuenf-dazu" data-f="${id}">${SCHNELL_ZEICHEN[id]} ${esc(NACH_ID.get(id).n.split(' /')[0])}</button>`).join('')}</div>` : ''}
+  </section>`;
+}
+
+function fuenfDazu(fid) {
+  const l = NACH_ID.get(fid);
+  if (!l) return;
+  const tag = heute();
+  const vorher = W.tagPortionen(lesen().tage[tag]);
+  const id = neueId('e');
+  aendern((s) => { (s.tage[tag] ||= []).push({ id, f: l.id, n: l.n, p: l.p || '', m: 1, kcal: l.kcal, kh: l.kh || 0, ei: l.ei || 0, zu: l.zu || 0, z: wannJetzt(tag) }); });
+  zeige();
+  const nachher = W.tagPortionen(lesen().tage[tag]);
+  const st = W.sterne(lesen(), tag);
+  const text = vorher < W.ZIEL && nachher >= W.ZIEL
+    ? `⭐ 5 am Tag geschafft!${st.serie >= 2 ? ` ${st.serie} Tage in Folge.` : ''}`
+    : `${l.n} eingetragen (${R.zahl(l.kcal)} kcal).`;
+  meldung(text, () => {
+    aendern((s) => { s.tage[tag] = (s.tage[tag] || []).filter((e) => e.id !== id); });
+    zeige();
+  });
+}
+
+function wochenblickFaellig(stand, h) {
+  if (stand.hinweise.wochenblickAus || !stand.hinweise.willkommen) return null;
+  if (stand.hinweise.wochenblick && R.abstand(stand.hinweise.wochenblick, h) < WOCHENBLICK_ABSTAND) return null;
+  return W.blick(stand, h);
+}
+
+const datumPunkt = (t) => `${Number(t.slice(8))}.${Number(t.slice(5, 7))}.`;
+
+function wochenblickHtml() {
+  const b = ebene.b;
+  const kopf = `
+    <div class="ebene-kopf">
+      <button type="button" class="rund" data-tun="wochenblick-ok" aria-label="Schließen">✕</button>
+      <h2>📊 Deine Woche</h2>
+    </div>`;
+  if (!b) {
+    return `${kopf}<div class="ebene-inhalt" id="wochenblick"><p>Dafür brauche ich mindestens 4 Tage mit Einträgen aus der letzten Woche. Trag ein paar Tage ein, dann steht hier, was gut lief, und ein paar Tipps.</p>
+      <button type="button" class="knopf haupt gross-knopf" data-tun="wochenblick-ok" id="wochenblick-ok">OK</button></div>`;
+  }
+  const st = W.sterne(lesen(), heute());
+  return `${kopf}
+    <div class="ebene-inhalt" id="wochenblick">
+      <p class="leise klein">${datumPunkt(b.von)} bis ${datumPunkt(b.bis)} · ${b.tage} Tage mit Einträgen</p>
+      <ul class="wb-zahlen">
+        <li>🍎 Obst und Gemüse: im Schnitt <strong>${R.zahl(b.schnittPortionen)} Portionen</strong> am Tag (Ziel ${W.ZIEL})</li>
+        <li>⭐ Sterne: <strong>${b.tageFuenf}</strong>${st.serie >= 2 ? ` · gerade ${st.serie} Tage in Folge` : ''}</li>
+        <li>🍰 Süßes an <strong>${b.suessTage} von ${b.tage}</strong> Tagen</li>
+        <li>💪 Eiweiß: im Schnitt <strong>${R.zahl(b.eiweiss)} g</strong> am Tag</li>
+      </ul>
+      ${b.gut.length ? `<h3>Was gut lief</h3><ul class="punkte wb-gut">${b.gut.map((g) => `<li>✓ ${esc(g)}</li>`).join('')}</ul>` : ''}
+      <h3>Tipps für diese Woche</h3>
+      <ol class="wb-tipps">${b.tipps.map((t) => `<li data-tipp="${t.id}"><strong>${esc(t.titel)}</strong><br>${esc(t.text)}</li>`).join('')}</ol>
+      <p class="klein leise">Für jeden Tag mit 5 Portionen Obst und Gemüse gibt's auf „Heute“ einen ⭐.</p>
+      <button type="button" class="knopf haupt gross-knopf" data-tun="wochenblick-ok" id="wochenblick-ok">Los geht's</button>
+      ${ebene.vonSelbst ? '<button type="button" class="knopf leise breit" data-tun="wochenblick-aus" id="wochenblick-aus">Nicht mehr von selbst zeigen</button>' : ''}
+    </div>`;
+}
+
 // --- Einkaufsliste (v31) ---------------------------------------------------------
 
 /*
@@ -2822,6 +2912,16 @@ document.addEventListener('click', (ev) => {
       ebene.zuletzt = null;
       zeigeEbene();
       $('#ebene').scrollTo(0, 0);
+      break;
+    case 'fuenf-dazu': fuenfDazu(el.dataset.f); break;
+    case 'wochenblick': oeffneEbene({ art: 'wochenblick', b: W.blick(lesen(), heute()) }); break;
+    case 'wochenblick-ok':
+      if (ebene?.vonSelbst) aendern((s) => { s.hinweise.wochenblick = heute(); });
+      schliesseEbene();
+      break;
+    case 'wochenblick-aus':
+      aendern((s) => { s.hinweise.wochenblick = heute(); s.hinweise.wochenblickAus = true; });
+      schliesseEbene();
       break;
     case 'luecke-ok':
       aendern((s) => { s.hinweise.luecke = heute(); });
@@ -3347,5 +3447,8 @@ zeige();
   // v32: einmal beim Öffnen, wenn das Eingetragene nicht zur Waage passt
   const l = lueckeFaellig(lesen(), heute());
   if (l && !ebene) oeffneEbene({ art: 'luecke', l });
+  // v33: einmal die Woche der Wochenblick – nicht am selben Tag wie das Fenster oben
+  const b = !l && !ebene ? wochenblickFaellig(lesen(), heute()) : null;
+  if (b) oeffneEbene({ art: 'wochenblick', b, vonSelbst: true });
 }
 document.documentElement.dataset.bereit = '1';
