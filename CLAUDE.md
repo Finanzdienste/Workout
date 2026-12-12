@@ -416,6 +416,10 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Serie, Obst/Gemüse mit einem Tipp) und einmal die Woche „📊 Deine Woche“
   mit Gutem und bis zu drei Tipps (`js/wochenblick.js`) – Tobi wollte ein
   Analyse-Fenster und Belohnung. Test `tests/test-mz-wochenblick.mjs`.
+  Mahlzeit v34 (12.12.): „💡 Vorschlag für heute“ – morgens Tobis Bowl aus
+  Boxenstopp (`tobi_bowl`, Zutaten für 7 Tage auf die Einkaufsliste),
+  mittags zwei Hähnchen-Gemüse-Rezepte aus Vorkochen (`VK.MITTAG`). Test
+  `tests/test-mz-vorschlag.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

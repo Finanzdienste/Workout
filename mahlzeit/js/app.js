@@ -24,7 +24,7 @@ import * as VK from './vorkochen.js';
 import * as EK from './einkauf.js';
 import * as W from './wochenblick.js';
 
-export const FASSUNG = 'v33';
+export const FASSUNG = 'v34';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -127,6 +127,7 @@ function seiteHeute(stand) {
   html += kartenOben(stand, tag, h);
   html += wieVorherHtml(stand, tag, h);
   html += fuenfKarte(stand, tag, h);
+  html += vorschlagKarte(stand, tag, h);
   html += eintragsListe(liste);
   html += kartenUnten(stand, tag, h);
   html += wochenKarte(stand, h);
@@ -2436,13 +2437,14 @@ function fuenfKarte(stand, tag, h) {
   </section>`;
 }
 
-function fuenfDazu(fid) {
+/** Eine Sache aus der Liste mit einem Tipp für heute eintragen – mit Rückgängig und Stern-Meldung. */
+function schnellEintragen(fid, z = null) {
   const l = NACH_ID.get(fid);
   if (!l) return;
   const tag = heute();
   const vorher = W.tagPortionen(lesen().tage[tag]);
   const id = neueId('e');
-  aendern((s) => { (s.tage[tag] ||= []).push({ id, f: l.id, n: l.n, p: l.p || '', m: 1, kcal: l.kcal, kh: l.kh || 0, ei: l.ei || 0, zu: l.zu || 0, z: wannJetzt(tag) }); });
+  aendern((s) => { (s.tage[tag] ||= []).push({ id, f: l.id, n: l.n, p: l.p || '', m: 1, kcal: l.kcal, kh: l.kh || 0, ei: l.ei || 0, zu: l.zu || 0, z: z || wannJetzt(tag) }); });
   zeige();
   const nachher = W.tagPortionen(lesen().tage[tag]);
   const st = W.sterne(lesen(), tag);
@@ -2453,6 +2455,41 @@ function fuenfDazu(fid) {
     aendern((s) => { s.tage[tag] = (s.tage[tag] || []).filter((e) => e.id !== id); });
     zeige();
   });
+}
+
+/*
+ * Vorschlag für Frühstück und Mittag (v34). Tobi: „Er soll mal zb zum
+ * Frühstück einfach Sone bowl essen wie ich sie ess und zum Mittag einfach
+ * chicken mit Gemüse“. Morgens bis 11 Uhr, solange kein Frühstück
+ * eingetragen ist, Tobis Bowl (eintragen, Zutaten für 7 Tage auf die
+ * Einkaufsliste); bis 14 Uhr ohne Mittagessen zwei Hähnchen-Rezepte mit
+ * Gemüse aus „Vorkochen“, jeden Tag zwei andere.
+ */
+function vorschlagKarte(stand, tag, h) {
+  if (tag !== h || stand.hinweise.vorschlagAus || !stand.hinweise.willkommen) return '';
+  const stunde = new Date().getHours();
+  const liste = stand.tage[h] || [];
+  const zeiten = new Set(liste.map((e) => e.z || 'mittags'));
+  const frueh = stunde < 11 && !zeiten.has('morgens');
+  const mittag = stunde < 14 && !zeiten.has('mittags');
+  if (!frueh && !mittag) return '';
+  const bowl = NACH_ID.get(VK.FRUEHSTUECK.sache);
+  const drauf = EK.rezepteDrauf(stand.einkauf).includes(VK.FRUEHSTUECK.id);
+  const rezepte = VK.mittagFuer(h).map((id) => VK.VK_NACH_ID.get(`vk-${id}`)).filter(Boolean);
+  return `<section class="karte vorschlag" id="vorschlag">
+    <h3>💡 Vorschlag für heute</h3>
+    ${frueh ? `<div class="vs-teil" id="vs-frueh">
+      <p><strong>🥣 Frühstück wie Tobi:</strong> ${esc(bowl.n.replace(/ \(.*\)$/, ''))}<br><span class="klein leise">${esc(bowl.p)} · ${R.zahl(bowl.kcal)} kcal · ${R.zahl(bowl.ei)} g Eiweiß</span></p>
+      <div class="reihe"><button type="button" class="knopf" data-tun="vorschlag-bowl" id="vs-bowl">＋ Gegessen</button>
+      ${drauf ? '<button type="button" class="knopf leise" data-tun="ek-seite" id="vs-einkauf">✓ Auf der Einkaufsliste</button>'
+        : '<button type="button" class="knopf leise" data-tun="vorschlag-einkauf" id="vs-einkauf">🛒 Zutaten für 7 Tage</button>'}</div>
+    </div>` : ''}
+    ${mittag && rezepte.length ? `<div class="vs-teil" id="vs-mittag">
+      <p><strong>🍗 Mittag: Hähnchen mit Gemüse</strong><br><span class="klein leise">Am Wochenende vorkochen – reicht für mehrere Tage im Büro.</span></p>
+      <ul class="sachen">${rezepte.map((l) => `<li><button type="button" class="sache vk-sache" data-tun="vk-idee" data-id="${esc(l.id)}">${vkBild(l.vk, 'klein')}<span class="sache-name">${esc(l.n)}<small>${vkWerte(l)}</small></span></button></li>`).join('')}</ul>
+    </div>` : ''}
+    <button type="button" class="knopf leise klein-knopf" data-tun="vorschlag-aus" id="vs-aus">Keine Vorschläge mehr</button>
+  </section>`;
 }
 
 function wochenblickFaellig(stand, h) {
@@ -2499,7 +2536,7 @@ function wochenblickHtml() {
  * Tobi: „Lass noch ne einkaufslisten Funktion ergänzen so wie in der app von
  * Amy und mir“ – die Liste aus Boxenstopp, für ein Handy (js/einkauf.js).
  */
-const rezeptName = (rid) => VK.VORKOCHEN.find((r) => r.id === rid)?.kurz || 'Rezept';
+const rezeptName = (rid) => (rid === VK.FRUEHSTUECK.id ? 'Frühstücks-Bowl' : VK.VORKOCHEN.find((r) => r.id === rid)?.kurz || 'Rezept');
 
 function einkaufKnopf(stand, r) {
   const drauf = EK.rezepteDrauf(stand.einkauf).includes(r.id);
@@ -2913,7 +2950,16 @@ document.addEventListener('click', (ev) => {
       zeigeEbene();
       $('#ebene').scrollTo(0, 0);
       break;
-    case 'fuenf-dazu': fuenfDazu(el.dataset.f); break;
+    case 'fuenf-dazu': schnellEintragen(el.dataset.f); break;
+    case 'vorschlag-bowl': schnellEintragen(VK.FRUEHSTUECK.sache, 'morgens'); break;
+    case 'vorschlag-einkauf':
+      einkaufAendern((ek) => EK.rezeptDrauf(ek, VK.FRUEHSTUECK), 'Zutaten für 7 Bowls auf der Einkaufsliste.');
+      break;
+    case 'vorschlag-aus':
+      aendern((s) => { s.hinweise.vorschlagAus = true; });
+      zeige();
+      meldung('Keine Vorschläge mehr.', () => { aendern((s) => { delete s.hinweise.vorschlagAus; }); zeige(); });
+      break;
     case 'wochenblick': oeffneEbene({ art: 'wochenblick', b: W.blick(lesen(), heute()) }); break;
     case 'wochenblick-ok':
       if (ebene?.vonSelbst) aendern((s) => { s.hinweise.wochenblick = heute(); });

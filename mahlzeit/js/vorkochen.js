@@ -116,3 +116,31 @@ export function dauer(min) {
   const r = min % 60;
   return h ? `${h} Std.${r ? ` ${r} Min.` : ''}` : `${r} Min.`;
 }
+
+/*
+ * Vorschlag für Frühstück und Mittag (v34). Tobi, 12.12.2026: „Er soll mal zb
+ * zum Frühstück einfach Sone bowl essen wie ich sie ess und zum Mittag einfach
+ * chicken mit Gemüse“ – „Du weißt was in meiner bowl ist. Das hab ich in der
+ * Boxenstopp app besprochen“. Die Bowl ist Boxenstopps „Frühstück für 7 Tage“
+ * (rezepte.json, extras.fruehstueck); Mengen für 7 Tage wie dort.
+ */
+export const FRUEHSTUECK = {
+  id: 'fruehstueck',
+  kurz: 'Frühstück',
+  sache: 'tobi_bowl',
+  einkauf: [
+    { k: 'skyr', n: 'Skyr natur', q: 987, u: 'g', c: 'kuehl', h: '7 × 141 g' },
+    { k: 'haferflocken', n: 'Haferflocken', q: 189, u: 'g', c: 'trocken', h: '7 × 27 g' },
+    { k: 'erdnuss-crunch', n: 'Erdnussbutter crunchy', q: 175, u: 'g', c: 'vorrat', h: '7 × 25 g' },
+    { k: 'aepfel', n: 'Äpfel', q: 875, u: 'g', c: 'obst', h: '7 × 125 g' },
+    { k: 'whey-vanille', n: 'Whey Vanille', q: 63, u: 'g', c: 'vorrat', h: '7 × 9 g' },
+  ],
+};
+
+/** Hähnchen mit viel Gemüse und wenig Zucker – zwei davon je Tag, reihum. */
+export const MITTAG = ['zitronen-couscous', 'suesskartoffel-blech', 'haehnchen-eintopf', 'schaschlik'];
+
+export function mittagFuer(tag) {
+  const d = Math.round(Date.parse(`${tag}T12:00:00Z`) / 864e5);
+  return [MITTAG[d % MITTAG.length], MITTAG[(d + 1) % MITTAG.length]];
+}

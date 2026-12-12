@@ -16,6 +16,35 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Vorschlag: Tobis Bowl zum Frühstück, Hähnchen mit Gemüse mittags (v34, 12.12.2026)
+
+Tobi, 12.12.2026: „Er soll mal zb zum Frühstück einfach Sone bowl essen wie
+ich sie ess und zum Mittag einfach chicken mit Gemüse, oder?“ – und: „Du
+weißt was in meiner bowl ist. Das hab ich in der Boxenstopp app besprochen“.
+
+**Die Bowl** ist Boxenstopps „Frühstück für 7 Tage“ (`daten/rezepte.json`,
+`extras.fruehstueck`): 141 g Skyr, 27 g Haferflocken, 25 g Erdnussbutter
+crunchy, 1 kleiner Apfel (125 g), 9 g Whey Vanille – mit Boxenstopps
+Nährwerten rund 440 kcal, 32 g Eiweiß, 40 g KH, etwa 19 g Zucker (fast nur
+aus Apfel und Skyr). In der Liste als `tobi_bowl` unter „Rezepte & Meal
+Prep“; der Apfel im Namen zählt sie als Portion für „5 am Tag“.
+
+**Die Karte „💡 Vorschlag für heute“** auf *Heute* (nach „5 am Tag“, nicht
+neben dem ersten Hallo):
+- bis 11 Uhr, solange kein Frühstück eingetragen ist: „🥣 Frühstück wie
+  Tobi“ mit „＋ Gegessen“ (trägt als Frühstück ein, Rückgängig) und „🛒
+  Zutaten für 7 Tage“ – auf die Einkaufsliste mit den Mengen aus Boxenstopp
+  (`VK.FRUEHSTUECK`), danach „✓ Auf der Einkaufsliste“ (führt hin);
+- bis 14 Uhr, solange kein Mittagessen eingetragen ist: „🍗 Mittag: Hähnchen
+  mit Gemüse“ – zwei Rezepte aus „Vorkochen“, jeden Tag zwei andere
+  (`VK.MITTAG`: Zitronen-Kräuter-Hähnchen mit Ofengemüse,
+  Süßkartoffel-Hähnchen-Blech, Hähnchen-Kartoffel-Eintopf,
+  Schaschlik-Pfanne – viel Gemüse, wenig Zucker; Honig-Senf bewusst nicht).
+  Uwe isst mittags im Büro, darum „Am Wochenende vorkochen“.
+- „Keine Vorschläge mehr“ (`hinweise.vorschlagAus`, mit Rückgängig).
+
+Test: `tests/test-mz-vorschlag.mjs` (ohne Netz über Port 8118).
+
 ## 5 am Tag und der Wochenblick (v33, 10.12.2026)
 
 Tobi, 10.12.2026: „Dann mach ihm doch mal ein analyse Pop up mit Tipps oder

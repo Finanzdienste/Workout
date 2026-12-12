@@ -243,6 +243,7 @@ export const LEBENSMITTEL = [
   L('mp_rinder_chili', 'Rinder-Chili mit Bohnen und Mais', '1 Portion (½ Topf)', 620, 46, 'rezepte', 'chili rind hackfleisch bohnen mais meal prep'),
   L('mp_thunfisch_nudeln', 'Thunfisch-Nudel-Pfanne mit Spinat', '1 Portion (75 g Nudeln, 1 Dose Thunfisch)', 580, 56, 'rezepte', 'thunfisch nudeln spinat meal prep'),
   L('mp_puten_reis', 'Puten-Gemüse-Pfanne mit Reis', '1 Portion (190 g Pute, 70 g Reis)', 560, 64, 'rezepte', 'pute putenbrust reis asia wok gemuese meal prep'),
+  L('tobi_bowl', 'Skyr-Bowl mit Apfel (Tobis Frühstück)', '141 g Skyr, 27 g Haferflocken, 25 g Erdnussbutter crunchy, 1 kleiner Apfel (125 g), 9 g Whey Vanille', 440, 40, 'rezepte', 'bowl skyr haferflocken erdnussbutter erdnuss apfel whey protein eiweiss fruehstueck tobi'),
   L('magerquark_beeren', 'Magerquark mit Beeren', '250 g Quark, 100 g Beeren', 230, 18, 'rezepte', 'quark beeren snack eiweiss'),
 
   // Hafertag – die Portionen nach dem Infoblatt (75 g Haferflocken je Mahlzeit)
@@ -284,7 +285,7 @@ const EIWEISS = {
   wasser: 0, kaffee: 0, kaffee_milch: 1, kaffee_mz: 1, cappuccino: 5, latte: 9, kakao: 8, tee: 0, cola_dose: 0, cola_flasche: 0,
   cola_zero: 0, limo: 0, eistee: 0, apfelschorle: 0, saft: 1, energy: 0, energy_gross: 0, eiweissshake: 24,
   bier: 2, bier_klein: 2, weizen: 3, alkoholfrei: 2, radler: 1, wein: 0, sekt: 0, spritz: 0, schnaps: 0, longdrink: 0, gluehwein: 0,
-  overnight_oats: 16, overnight_oats_skyr: 36, overnight_oats_whey: 38, mp_haehnchen_blech: 54, mp_rinder_chili: 52,
+  tobi_bowl: 32, overnight_oats: 16, overnight_oats_skyr: 36, overnight_oats_whey: 38, mp_haehnchen_blech: 54, mp_rinder_chili: 52,
   mp_thunfisch_nudeln: 50, mp_puten_reis: 53, magerquark_beeren: 31,
   hafer_wasser: 10, hafer_bruehe: 11,
 };
@@ -320,7 +321,7 @@ const ZUCKER = {
   wasser: 0, kaffee: 0, kaffee_milch: 1, kaffee_mz: 6, cappuccino: 7, latte: 12, kakao: 26, tee: 0, cola_dose: 35, cola_flasche: 53,
   cola_zero: 0, limo: 44, eistee: 32, apfelschorle: 26, saft: 20, energy: 27, energy_gross: 55, eiweissshake: 2,
   bier: 0, bier_klein: 0, weizen: 0, alkoholfrei: 12, radler: 25, wein: 2, sekt: 2, spritz: 12, schnaps: 0, longdrink: 24, gluehwein: 20,
-  overnight_oats: 2, overnight_oats_skyr: 9, overnight_oats_whey: 3, mp_haehnchen_blech: 8, mp_rinder_chili: 12,
+  tobi_bowl: 19, overnight_oats: 2, overnight_oats_skyr: 9, overnight_oats_whey: 3, mp_haehnchen_blech: 8, mp_rinder_chili: 12,
   mp_thunfisch_nudeln: 5, mp_puten_reis: 8, magerquark_beeren: 15,
   hafer_wasser: 1, hafer_bruehe: 3,
 };
