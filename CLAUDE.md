@@ -186,8 +186,23 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   ältere Code. Der stündliche Lauf kommt bei Tobi zur halben Stunde; eine
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
-## Stand (05.12.2026)
-- Workout v278: Im Skript läuft To Do vor dem Kalender (`todoZuerst_()` in
+## Stand (13.12.2026)
+- Workout v279: **Büro + Zuhause** – dritte Wahl unter *Mehr → Womit
+  trainierst du* (`teilen` im Store, nur mit Hanteln). Eine Einheit, zwei
+  Orte: Startseite mit *▶︎ Im Büro* und *🏠 Alles zu Hause*; im Büro nur die
+  Übungen, die ohne Hanteln gut gehen (Liegestütze, Band, Waden, Bauch –
+  `js/buero.js`, je Übung verlegbar, `bueroWahl`), in der Bodyweight-Fassung;
+  der letzte Satz dort beendet den Büro-Teil, nicht den Tag
+  (`bueroTeilEnde()`); zu Hause der Rest mit Hanteln (`heimWeiter()`). Die
+  Einheit trägt `teil: true`, ihr Modus sagt den Ort (`bw` Büro, `db`
+  Zuhause); angezeigt wird über `einheitSicht()`, gezählt über `teilung()`
+  (beide `js/plan.js`) – `workoutByNo()`, `exOf()`, `exBasis()` bleiben die
+  ganze Einheit. Tobi: „Kann mans nicht so machen dass ich die Übungen bei
+  denen es Sinn macht immer im Büro mach und die anderen zuhause?" Er hat ein
+  Einzelbüro mit Teppich, nimmt die Bänder mit, die Stange hängt zu Hause.
+  Bewusst ohne Wochentags-Regel (README „Büro + Zuhause"). Test:
+  `tests/test-buero.mjs`. Kein neuer Code für Apps Script.
+- Davor v278: Im Skript läuft To Do vor dem Kalender (`todoZuerst_()` in
   `kalender/workout-kalender.gs`) – bei jeder Sendung, stündlich, beim
   Abschalten. Tobi: „Hab heute Workout abgeschlossen. Müsste dann nicht nicht
   Instant das todo abgehakt werden?“ (5.12., gesendet 09:31, Kalender 09:32

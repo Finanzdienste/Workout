@@ -19,7 +19,7 @@
  * daran hängt das Aufräumen alter Zwischenspeicher.
  */
 
-const VERSION = 'v278';
+const VERSION = 'v279';
 const CACHE = `workout-${VERSION}`;
 
 const SHELL = [
@@ -56,6 +56,7 @@ const SHELL = [
   './js/gewichte.js',
   './js/supersatz.js',
   './js/vorrat.js',
+  './js/buero.js',
   './js/muster.js',
   './js/termine.js',
   './js/aktivitaeten.js',

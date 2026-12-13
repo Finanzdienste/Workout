@@ -54,6 +54,9 @@ MODULES = ['js/dates.js',
            # vorrat.js vor plan.js: exBasis() filtert damit, was gerade an
            # Geraet fehlt.
            'js/vorrat.js',
+           # buero.js vor plan.js: teilung() fragt dort, welche Uebung ins Buero
+           # gehoert (v279).
+           'js/buero.js',
            # aktivitaeten.js vor termine.js: Der Katalog sagt, welche Gruppen
            # eine Aktivitaet an welchem Tag trifft; termine.js fragt ihn.
            'js/aktivitaeten.js',

@@ -16,7 +16,7 @@ import * as store from './store.js';
 import { FOKUS_ERSATZ, PLAN, PLANS } from './data.js';
 import { esc, fmtNum } from './text.js';
 import { addDays, fmtDate, monthStart, plural, todayISO } from './dates.js';
-import { completedMode, effDate, einheitEx, progressOf, resolve } from './plan.js';
+import { completedMode, effDate, einheitEx, progressOf, resolve, teilung } from './plan.js';
 import { MODE_ICON, MODE_LABEL, repsLabel, umfangText } from './anzeige.js';
 import { termine, terminLabel } from './termine.js';
 import { AKT_BY_ID, gruppenAm } from './aktivitaeten.js';
@@ -397,7 +397,15 @@ export function calendarWorkout(w, iso, today) {
   // Die ganze Einheit, samt eingefügtem Zusatztag (einheitEx()) – so, wie sie
   // trainiert wird oder wurde. Künftige Tage zeigen keinen: Er gehört zu der
   // Einheit, die heute fällig ist, und wird erst dort gerechnet.
-  const items = einheitEx(w, mode).map((it) => resolve(it, mode));
+  //
+  // Eine geteilte Einheit (Büro + Zuhause, v279) steht da, wie sie gemacht
+  // wird: der Büro-Teil ohne Hanteln, der Rest mit – jede Zeile in ihrer
+  // Fassung (`fassung`), wie im Kalender „Workout" (posten() in js/kalender.js).
+  const t = store.istGeteilt(w.n) ? teilung(w.n) : null;
+  const items = t
+    ? [...t.buero.map((it) => ({ ...resolve(it, 'bw'), fassung: 'bw' })),
+      ...t.heim.map((it) => ({ ...resolve(it, 'db'), fassung: 'db' }))]
+    : einheitEx(w, mode).map((it) => ({ ...resolve(it, mode), fassung: mode }));
   const kopf = KIND_TEXT[st.kind];
   const prog = progressOf(w.n, mode);
 
@@ -411,14 +419,14 @@ export function calendarWorkout(w, iso, today) {
                nachgeholt ist, steht in der Liste darunter. -->
           <div class="hint">${esc(fmtDate(iso, true))} · ${esc(umfangText(items))}</div>
         </div>
-        <span class="chip ${mode}">${MODE_ICON[mode]} ${esc(MODE_LABEL[mode])}</span>
+        <span class="chip ${mode}">${t ? '🏢 Büro + Zuhause' : `${MODE_ICON[mode]} ${esc(MODE_LABEL[mode])}`}</span>
       </div>
       ${st.kind === 'part' ? `<div class="hint">${prog.done} von ${prog.total} Sätzen stehen.</div>` : ''}
       <ul class="cal-list">
         ${items.map((it) => `
           <li>
             <span class="cal-ex">${esc(it.name)}</span>
-            <span class="cal-sets">${it.sets} × ${esc(repsLabel(it, mode))}${it.zusatz ? ' · nachgeholt' : ''}</span>
+            <span class="cal-sets">${it.sets} × ${esc(repsLabel(it, it.fassung))}${it.zusatz ? ' · nachgeholt' : ''}</span>
           </li>`).join('')}
       </ul>
       <button type="button" class="btn btn-sm" data-act="cal-open" data-n="${w.n}">
