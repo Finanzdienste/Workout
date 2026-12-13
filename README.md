@@ -224,21 +224,32 @@ Zwischen zwei Sätzen soll die App so wenig Aufmerksamkeit wie möglich kosten:
   über CDP nach (`Emulation.setSafeAreaInsetsOverride`), frisch und wie bei
   Tobi (Supersätze, Aufwärmen, Haltung und Plattfuß), vor dem ersten Satz und
   in der Pause – gegen v274 5 von 15 Prüfungen rot.
-* **Zwischen Gewicht und Satz-Knöpfen steht nichts mehr (v280).** *„Ich will
+* **Zwischen Gewicht und Satz-Knöpfen nur noch die Scheiben (v280).** *„Ich will
   meine Sätze direkt oben abhaken können, nicht immer nach unten scrollen
   müssen"* (13.12., Screenshot: Langhantelrudern im Supersatz, Knöpfe unter
   der Leiste). Über den Knöpfen standen bis dahin auch Scheiben, Aufwärmen,
   „Statt Chin-ups", die Anfänger- und die Haltungszeile; jede davon schob sie
-  weiter nach unten. Die Figur gab dafür kaum Platz ab: Ihre Zeichnung bekommt
+  weiter nach unten. Die Scheibenzeile („Zwei Scheiben aufeinander: 2 +
+  1,25 kg", v277) bleibt am Gewicht – die braucht man beim Aufbauen. Die
+  Figur gab dafür kaum Platz ab: Ihre Zeichnung bekommt
   beim Einblenden eine feste Höhe und hielt den Rahmen offen – in der Pause
   war das schon gelöst, ohne Pause nicht. Jetzt stehen diese Zeilen unter den
   Knöpfen (man liest sie einmal, abgehakt wird jeder Satz), und die Figur
   nimmt auch ohne Pause nur, was übrig bleibt (mindestens 110 px). Über den
   Knöpfen bleiben Kopf, Fortschritt, Figur, Name, Sätze × Wiederholungen,
-  Supersatz-Partner, Aufbauen und das Gewicht. `tests/test-pause-knoepfe.mjs`
+  Supersatz-Partner, Aufbauen, das Gewicht und seine Scheiben. `tests/test-pause-knoepfe.mjs`
   geht ohne Klimmzugstange, mit Supersatz, Aufwärmen, Haltung und Plattfuß
   jede Übung der Einheit durch, bei 360 × 640 und 412 × 835 mit dem Rand des
   Handys – gegen v279 bei 360 × 640 drei von fünf Übungen unter der Leiste.
+* **Reverse Snow Angel: Daumen zur Decke (v280).** *„Hab iwie das Gefühl ich
+  mach reverse snow Angel falsch?"* Der Hinweis sagte „Arme neben dem Körper,
+  Handrücken nach oben" und im selben Satz „die Daumen zeigen die ganze Zeit
+  nach oben" – mit den Armen neben dem Körper und dem Handrücken oben zeigen
+  die Daumen zur Hüfte. Gemeint war immer: Daumen zur Decke, Handflächen nach
+  außen, im großen Bogen bis zum Y über dem Kopf. So steht es jetzt in beiden
+  Modi, und die Erklärung sagt, woran man es merkt (hinten an der Schulter
+  richtig; Nacken = Kopf gehoben, unterer Rücken = Hohlkreuz). Test:
+  `tests/test-katalog.mjs`.
 * **Fortschrittsleiste.** Über der Fokus-Ansicht ein Kasten je Übung, darunter
   ein Feld je Satz: was steht, wo man gerade ist, was noch kommt. Die Breite
   folgt der Satzzahl, ein Tipp auf einen Kasten springt dorthin.

@@ -281,6 +281,19 @@ check(!!liegend && liegend.cues.every((s) => /Zu leicht\? Den Oberkörper leicht
   && /aus dem Bauch, nicht aus dem Nacken/.test(zuLeicht) && /Hände bleiben unter dem Gesäß/.test(zuLeicht),
 'Knieheben im Liegen: den Oberkörper leicht mit anheben – im Hinweis und in der Erklärung, mit Kinn, Nacken und Händen');
 
+// „Hab iwie das Gefühl ich mach reverse snow Angel falsch?" (v280) – der
+// Hinweis sagte „Handrücken nach oben" und „Daumen die ganze Zeit nach oben"
+// zugleich; mit den Armen neben dem Körper geht das nicht. Jetzt: Daumen zur
+// Decke, Handflächen nach außen, in beiden Modi und in der Erklärung.
+const engel = await page.evaluate(async () => {
+  const { EXERCISES } = await import('./js/data.js');
+  const e = EXERCISES.find((x) => x.id === 'reverse-snow-angel');
+  return e ? { detail: (e.detail || []).map(([t, x]) => `${t}: ${x}`).join(' '), cues: ['db', 'bw'].map((m) => e[m].cue || '') } : null;
+});
+check(!!engel && engel.cues.length === 2 && engel.cues.every((c) => !/Handrücken/.test(c) && /Daumen zeigen zur Decke/.test(c) && /Handflächen also nach außen/.test(c))
+  && /Handflächen nach außen, nicht nach unten/.test(engel.detail) && /Woran du es merkst/.test(engel.detail),
+'Reverse Snow Angel: Daumen zur Decke, Handflächen nach außen – kein „Handrücken nach oben" mehr, dazu woran man es merkt');
+
 check(errs.length === 0, `keine Fehler${errs.length ? ': ' + errs[0] : ''}`);
 console.log(`\n${fails ? fails + ' FEHLER' : 'alle Prüfungen bestanden'}`);
 await browser.close();

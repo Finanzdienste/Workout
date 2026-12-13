@@ -2794,8 +2794,9 @@ function renderFocus() {
    * Fortschritt, Figur, Name, Gewicht, Satzknöpfe. Die Figur nimmt, was
    * dazwischen übrig bleibt, statt auf 270 Pixeln zu bestehen.
    *
-   * Seit v280 steht zwischen Gewicht und Knöpfen nichts mehr: Aufwärmen,
-   * Scheiben, „Statt …", Anfänger- und Haltungszeile kommen darunter, und die
+   * Seit v280 steht zwischen Gewicht und Knöpfen nur noch, welche Scheiben
+   * aufeinanderkommen: Aufwärmen, „Statt …", Anfänger- und Haltungszeile
+   * kommen darunter, und die
    * Figur wird auch ohne Pause kleiner, wenn es eng wird.
    *
    * Was *nicht* mit hineingezwungen wird: Hinweistext, die ausführliche
@@ -2872,11 +2873,14 @@ function renderFocus() {
         </div>
         ${kgKnopf(it, 1, mode)}
       </div>
+      ${stapelZeile(n, mode, it, kg)}
     `}
 
     <div class="focus-sets">
       ${satzKnoepfe(it, sets, 'set-btn focus-set')}
     </div>
+    ${anderswo > 0 ? `<div class="small muted ex-anderswo">${anderswo === 1 ? 'Ein Satz' : `${anderswo} Sätze`}
+      schon ${mode === 'bw' ? 'mit Hanteln' : 'ohne Hanteln'} gemacht – ${anderswo === 1 ? 'zählt' : 'zählen'} mit.</div>` : ''}
     </section>
 
     <!-- Unter den Knöpfen, nicht darüber (v280): *„Ich will meine Sätze direkt
@@ -2884,11 +2888,9 @@ function renderFocus() {
          dieser Zeilen schob die Knöpfe ein Stück weiter nach unten – bei Tobi
          (Langhantelrudern im Supersatz, Aufbauen über zwei Zeilen, „Statt
          Chin-ups", Aufwärmen, Haltung) unter die Leiste. Man liest sie einmal,
-         abgehakt wird jeder Satz. -->
-    ${anderswo > 0 ? `<div class="small muted ex-anderswo">${anderswo === 1 ? 'Ein Satz' : `${anderswo} Sätze`}
-      schon ${mode === 'bw' ? 'mit Hanteln' : 'ohne Hanteln'} gemacht – ${anderswo === 1 ? 'zählt' : 'zählen'} mit.</div>` : ''}
+         abgehakt wird jeder Satz. Die Scheibenzeile bleibt am Gewicht (v277:
+         ohne sie steht man vor der Stange und sucht eine 3,25er). -->
     ${kg === null ? '' : `
-      ${stapelZeile(n, mode, it, kg)}
       ${anders ? `<div class="kg-next focus-next">${esc(anders)}</div>` : ''}
       ${aufwaermZeile(it, mode, n)}`}
     ${fassungRow(it, mode)}
