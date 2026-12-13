@@ -13,13 +13,13 @@
 import * as store from './store.js';
 import { EXERCISES, FOKUS_ERSATZ, PLAN, PLANS, REST } from './data.js';
 import { EX_BY_ID, directOf, directSets, gezaehlteReps, satzKilo, stufenWerte } from './uebung.js';
-import { addDays, daysBetween, plural, todayISO } from './dates.js';
+import { addDays, daysBetween, plural, toISO, todayISO } from './dates.js';
 import { INJURIES, applyInjuries, gesperrt, modusTausch } from './injuries.js';
 import { WIRKT_AN, faelltAus, termine } from './termine.js';
 import { esc } from './text.js';
 import { ruestOrderStabil } from './gewichte.js';
 import { nichtsAbgewaehlt, uebungGeht, vorratFassung } from './vorrat.js';
-import { bueroTauglich } from './buero.js';
+import { BUERO_BIS, bueroAn, bueroTag, bueroTauglich } from './buero.js';
 import { satzZahlIm } from './stufen.js';
 import { figurGeraet } from './figure.js';
 
@@ -2087,6 +2087,59 @@ export function teilung(n) {
     fertig,
     heimSicht: db.filter((it) => !durch.has(it.id)),
   };
+}
+
+/**
+ * Steht diese Einheit von sich aus als Büro-Workout da (v281)? Dann ihre
+ * Teilung, sonst null.
+ *
+ * Nur eine noch nicht angefangene, mit „Büro + Zuhause" unter Mehr, an einem
+ * Büro-Tag (bueroTag() in js/buero.js) und – wenn es heute ist – vor
+ * BUERO_BIS Uhr. Ihr Tag ist der, auf dem sie liegt; die von morgen zeigt
+ * also schon heute Abend, was morgen früh dran ist.
+ *
+ * Das ist eine Ansicht, kein Zustand: Im Protokoll steht nichts, bis der
+ * erste Handgriff kommt (bueroStart()). So schreibt die Uhrzeit keinen Stand
+ * um, und der Kalender „Workout" bekommt keine Sendung, nur weil es 16 Uhr
+ * geworden ist.
+ */
+export function bueroVorgabe(n, jetzt = new Date()) {
+  if (!bueroAn() || istCustom(n)) return null;
+  const s = store.getState();
+  const e = s.log[n];
+  if (e && (e.done || e.teil)) return null;
+  if (store.workoutMode(n) !== 'db' || store.isStarted(n)) return null;
+  // Läuft sie schon (Start „alles zu Hause", noch kein Satz), ist entschieden.
+  if (s.session && String(s.session.n) === String(n)) return null;
+  const w = PLAN.find((x) => x.n === n);
+  if (!w) return null;
+  const heute = toISO(jetzt);
+  const termin = effDate(w);
+  const tag = termin > heute ? termin : heute;
+  if (!bueroTag(tag)) return null;
+  if (tag === heute && jetzt.getHours() >= BUERO_BIS) return null;
+  const t = teilung(n);
+  return t && t.buero.length ? t : null;
+}
+
+/**
+ * Was auf dem Bildschirm gezählt wird: bei einer geteilten Einheit nur das
+ * Workout, das gerade dasteht – im Büro der Büro-Teil, zu Hause der Rest
+ * („zwei unabhängige Workouts"). progressOf() zählt weiter die ganze Einheit;
+ * daran hängt, ob der Tag fertig ist.
+ */
+export function teilFortschritt(n, mode) {
+  if (!store.istGeteilt(n)) {
+    const p = progressOf(n, mode);
+    return { done: p.done, total: p.total, pct: p.pct };
+  }
+  let done = 0;
+  let total = 0;
+  einheitSicht(n, mode).ex.forEach((it) => {
+    total += it.sets;
+    done += saetzeErledigt(n, it.id, it.sets);
+  });
+  return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
 }
 
 /** Ist die geteilte Einheit gerade im Büro (und nicht zu Hause)? */

@@ -187,7 +187,25 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (13.12.2026)
-- Workout v279: **Büro + Zuhause** – dritte Wahl unter *Mehr → Womit
+- Workout v281: **Büro + Zuhause von selbst** – Montag bis Freitag (kein
+  bundesweiter Feiertag) vor 16 Uhr steht eine noch nicht angefangene Einheit
+  als Büro-Workout da, sonst ganz mit Hanteln; der andere Weg ist der kleine
+  Knopf (`bueroTag()`, `BUERO_BIS` in `js/buero.js`, `bueroVorgabe()` in
+  `js/plan.js`, `sicht()` in `js/app.js`). Das ist eine Ansicht: Im Protokoll
+  steht nichts, bis gestartet oder in der Liste abgehakt wird. Nach dem Büro
+  wechselt die Einheit von selbst auf „zu Hause", und die Startseite zeigt nur
+  noch den Rest; jedes Workout zählt für sich (`teilFortschritt()`), der Tag
+  über `progressOf()`. Kalender und To Do bleiben ein Eintrag je Tag. Tobi:
+  „Find es sollte an Wochentagen schon voreingestellt sein und es sollten
+  einfach zwei unabhängige Workouts sein." Tests mit Büro brauchen eine
+  gestellte Uhr (`page.clock.setFixedTime`, `tests/test-buero.mjs`).
+- v280: In der Fokusansicht stehen die Satz-Knöpfe direkt unter Gewicht und
+  Scheibenzeile; Aufwärmen, „Statt …", Anfänger- und Haltungszeile darunter,
+  die Figur nimmt nur den Rest (`tests/test-pause-knoepfe.mjs`). Reverse Snow
+  Angel: „Daumen zur Decke, Handflächen nach außen" statt „Handrücken nach
+  oben". Offen: Tobi rutscht beim einbeinigen Sliding Leg Curl das Handtuch
+  vom Fuß – gefragt, ob Matte oder glatter Boden (keine Antwort bis 13.12.).
+- Davor v279: **Büro + Zuhause** – dritte Wahl unter *Mehr → Womit
   trainierst du* (`teilen` im Store, nur mit Hanteln). Eine Einheit, zwei
   Orte: Startseite mit *▶︎ Im Büro* und *🏠 Alles zu Hause*; im Büro nur die
   Übungen, die ohne Hanteln gut gehen (Liegestütze, Band, Waden, Bauch –

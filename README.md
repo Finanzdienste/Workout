@@ -5897,7 +5897,7 @@ Bänder und Stange abgewählt, in *Was da ist* auf *Bodyweight* – vorn
 „Bodyweight · …", der Startknopf sagt Bodyweight), dazu das Umstellen hin und
 zurück, die Liste je Modus und der Fokus; gegen v271 5 von 37 Prüfungen rot.
 
-### Büro + Zuhause: eine Einheit, zwei Orte (v279)
+### Büro + Zuhause: eine Einheit, zwei Workouts (v279, v281)
 
     „Hab im büro immer nichts zu tun und hab n einzelbüro und kann tun und
      lassen was ich will. Dann könnte ich ja theoretisch bodyweight Workout
@@ -5919,34 +5919,58 @@ Sätze Band-Reverse-Fly (`bwSets`) standen dann als „2 von 3" da.
 
 **Jetzt** hat *Mehr → Womit trainierst du* eine dritte Wahl, **🏢 Büro +
 Zuhause** (`teilen` im Store, gilt nur mit Hanteln; `bueroAn()` in
-`js/buero.js`). Die Einheit bleibt eine – ein Tag, ein Fortschritt, ein
-Abschluss, ein Termin im Kalender, eine Aufgabe in To Do. Geteilt wird, was wo
-gemacht wird:
+`js/buero.js`). Im Protokoll bleibt die Einheit eine – ein Tag, ein Abschluss,
+ein Termin im Kalender, eine Aufgabe in To Do. Auf dem Bildschirm sind es
+zwei Workouts, eins fürs Büro und eins für zu Hause:
 
-* **Startseite: zwei Starts.** *▶︎ Im Büro · 2 Übungen · 6 Sätze* (groß) und
-  *🏠 Alles zu Hause · Hanteln* (klein, für Wochenende und Homeoffice – der
-  gewöhnliche Start). Kein Wochentag entscheidet das von selbst: Der Kalender
-  „Workout" beschreibt jede Einheit, und eine Regel nach Wochentag hätte alle
-  künftigen Termine umgeschrieben, sobald sich der Plan um einen Tag schiebt.
-  Bis zum Büro-Start ist die Einheit deshalb die gewöhnliche mit Hanteln.
+    „Find es sollte an Wochentagen schon voreingestellt sein und es sollten
+     einfach zwei unabhängige Workouts sein. Bedeutet vormittags sieht man im
+     dashboard nur das Büro Workout und abends wenn ich im Büro trainiert hab
+     nur das was noch für abends übrig ist" (13.12., v281)
+
+* **Der Tag gibt vor, was dasteht (v281).** Montag bis Freitag, kein
+  bundesweiter Feiertag, vor 16 Uhr (`bueroTag()`, `feiertag()`, `BUERO_BIS`
+  in `js/buero.js`): Eine noch nicht angefangene Einheit steht als
+  **Büro-Workout** da – Kopf („Im Büro · 2 Übungen · 6 Sätze"), Körperkarte,
+  Übungsliste und der große Knopf *▶︎ Start · 🏢 Im Büro*. Eine Zeile darunter
+  sagt, was abends bleibt („🏠 Abends zu Hause: 3 Übungen · 9 Sätze"). Ab 16
+  Uhr, am Wochenende und am Feiertag steht die ganze Einheit mit Hanteln da.
+  Der andere Weg ist jeweils der kleine Knopf darunter (*🏠 Alles zu Hause ·
+  Hanteln* bzw. *🏢 Im Büro starten*) – Homeoffice, Urlaub, ein Feiertag, den
+  nur das eigene Bundesland hat. In v279 standen immer beide Starts gleich da.
+  Die Einheit von morgen zeigt schon am Abend davor, was morgen früh dran ist
+  (ihr Tag zählt, `bueroVorgabe()` in `js/plan.js`).
+* **Die Vorgabe ist eine Ansicht, kein Zustand** (`sicht()` in `js/app.js`).
+  Im Protokoll steht nichts, bis der erste Handgriff kommt (Start im Büro,
+  oder ein Haken in der Liste des Büro-Workouts). Deshalb schreibt die Uhrzeit
+  keinen Stand um, die Sicherung hat nichts zu tun, und der Kalender „Workout"
+  bekommt keine Sendung, nur weil es 16 Uhr geworden ist – das war der Grund,
+  aus dem v279 ohne Wochentags-Regel blieb („hätte alle künftigen Termine
+  umgeschrieben"). Der Kalender-Reiter der App zeigt künftige Büro-Tage
+  geteilt; im Google-Kalender stehen sie bis zum Start wie mit Hanteln.
 * **Im Büro** steht die Einheit im Modus `bw` und trägt `teil: true`
-  (`bueroStart()` in `js/store.js` – ohne die Wahl unter *Mehr* anzufassen, die
-  nächste Einheit steht wieder mit Hanteln da). Liste, Fokusansicht und
-  Supersätze zeigen nur den Büro-Teil (`einheitSicht()` in `js/plan.js`),
-  gezählt wird die ganze Einheit („0/15 Sätze"). Unter den Karten steht „🏠 Zu
-  Hause, mit Hanteln" mit den Übungen des Rests.
-* **Der letzte Satz im Büro beendet den Büro-Teil, nicht den Tag**
+  (`bueroStart()` in `js/store.js` – ohne die Wahl unter *Mehr* anzufassen).
+  Liste, Fokusansicht und Supersätze zeigen nur das Büro-Workout
+  (`einheitSicht()` in `js/plan.js`), und es zählt für sich („0/6 Sätze",
+  `teilFortschritt()`; bis v280 „0/15"). Unter den Karten steht „🏠 Zu Hause,
+  mit Hanteln" mit den Übungen des Rests.
+* **Der letzte Satz im Büro beendet das Büro-Workout, nicht den Tag**
   (`bueroTeilEnde()` in `js/app.js`): Die Uhr hält an, nichts wird
-  abgeschlossen, Kalender und To Do bleiben offen. Der Knopf in der Liste
-  heißt dort „✓ Büro-Teil beenden". Die Startseite sagt „✓ Büro-Teil fertig –
-  zu Hause noch 3 Übungen · 9 Sätze" und bietet **🏠 Zu Hause weitermachen**.
-* **Zu Hause** wechselt die Einheit auf `db` (`heimWeiter()`), geteilt bleibt
-  sie. Was im Büro fertig wurde, steht nicht noch einmal da („🏢 Im Büro
-  gemacht: …"); was dort liegen blieb, kommt mit Hanteln. Der letzte Satz
-  schließt die Einheit ab wie immer.
-* **Bleibt der Heim-Teil liegen,** schließt der Tagesabschluss die Einheit am
-  nächsten Tag wie jede angefangene, und die fehlenden Sätze sind Rückstand
-  der Woche (Nacharbeit). Dafür schreibt die Fokusansicht im Büro auch den
+  abgeschlossen, Kalender und To Do bleiben offen – und die Einheit wechselt
+  gleich auf „zu Hause" (`heimWeiter()`). Die Startseite zeigt ab dann nur
+  noch das Workout für abends: „Zu Hause · 3 Übungen · 9 Sätze", darüber eine
+  Zeile „✓ Im Büro gemacht: 2 Übungen · 6 Sätze", und *▶︎ Start · 🏠 Zu Hause*
+  (bis v280: „✓ Büro-Teil fertig" mit „Zu Hause weitermachen", und der Kopf
+  zeigte weiter die Büro-Übungen). Der Knopf in der Liste heißt
+  „✓ Büro-Workout beenden".
+* **Zu Hause** zählt der Rest für sich („0/9 Sätze"). Was im Büro fertig
+  wurde, steht nicht noch einmal da („🏢 Im Büro gemacht: …"); was dort liegen
+  blieb, kommt mit Hanteln. Der letzte Satz schließt den Tag ab wie immer,
+  dann mit der Summe („Alle 15 Sätze stehen").
+* **Bleibt das Workout zu Hause liegen,** schließt der Tagesabschluss die
+  Einheit am nächsten Tag wie jede angefangene (im Modus, in dem Sätze stehen
+  – `tagAbschliessen()` in `js/tagstart.js`): Das Büro-Workout bleibt
+  gemacht, die fehlenden Sätze sind Rückstand der Woche (Nacharbeit). Dafür schreibt die Fokusansicht im Büro auch den
   Heim-Teil ins Protokoll (`heimStempeln()`) – ohne den Stempel läse
   `offenImBlock()` ihn als „stand an dem Tag nicht da".
 
@@ -5965,7 +5989,8 @@ Abweichung von der Vorgabe). Im Cut gehen so 223 von 404 Auftritten ins Büro,
 jede der 84 Einheiten hat etwas für dort, acht sind ganz im Büro zu machen.
 
 **Gemessen wird jede Übung an der Fassung, in der sie gemacht wurde.**
-`progressOf()` zählt eine geteilte Einheit über `teilung()` – Büro-Teil mit
+`progressOf()` zählt den ganzen Tag (daran hängt, ob er fertig ist), und zwar
+bei einer geteilten Einheit über `teilung()` – Büro-Teil mit
 den Satzzahlen ohne Hanteln, Heim-Teil mit denen mit – statt über die Liste
 eines Modus. Alles Buchhalterische bleibt, wie es ist: `exBasis()` und
 `exOf()` wissen von der Teilung nichts; der Rückstand misst ohnehin an der
@@ -5978,24 +6003,36 @@ wieder eine ungeteilte mit Hanteln; ein Büro-Start ohne einen Satz ebenso
 (`endSession()`). *Hanteln* oder *Bodyweight* unter *Mehr* mitten im Büro-Teil
 macht sie zu einer gewöhnlichen Einheit (die Sätze beider Varianten zählen
 zusammen, wie bisher). Ein Fehltipp auf „Zu Hause weitermachen" lässt sich in
-der Liste zurücknehmen, solange zu Hause kein Satz steht.
+der Liste zurücknehmen, solange zu Hause kein Satz steht („↩︎ Zurück ins
+Büro-Workout" – seit v281 auch der Weg zurück, wenn das Büro-Workout zu früh
+beendet wurde).
 
 **Was Tobi dafür braucht:** die Bänder im Büro, für das einbeinige Wadenheben
 eine Stufe oder ein dickes Buch, für die Liegestütze mit den Füßen oben einen
 Stuhl, der nicht wegrollt. Unter *Mehr → Was da ist* muss die Klimmzugstange
 angehakt sein – sie hängt zu Hause, und im Büro fragt niemand nach ihr.
 
-**Nicht gebaut:** ein eigener Büro-Tag je Wochentag, zwei Termine im Kalender
-(Büro, Zuhause), eine Uhrzeit für den Büro-Teil.
+**Entschieden, nicht gefragt (v281):** 16 Uhr als Grenze (`BUERO_BIS`) – wer
+vormittags im Büro trainiert, ist bis dahin durch oder macht es abends ganz;
+und nur die neun Feiertage, die überall gelten. Beides fängt der kleine Knopf
+ab.
 
-Geprüft in `tests/test-buero.mjs` (72 Prüfungen): ohne die Wahl nichts anders;
-die Zuordnung über alle Einheiten von Cut und Aufbau; die Karte unter *Mehr*;
-ein ganzer Tag Büro → Zuhause bei 360×740 (jede Startseite eine
-Bildschirmseite), der Büro-Teil **ohne Netz** (alle Anfragen abgebrochen); die
-Fassung (Einheit 6 im Cut: Reverse Fly 2 statt 3 Sätze – roh 14/15, geteilt
-14/14); der liegen gelassene Heim-Teil als Rückstand; die offene Büro-Übung zu
-Hause mit Hanteln; Wahl wechseln und Abbrechen. Gegen v278 läuft der Test
-nicht durch – den Büro-Start gibt es dort nicht.
+**Nicht gebaut:** zwei Termine im Kalender oder zwei Aufgaben in To Do (Büro,
+Zuhause) – der Haken dort kommt mit dem letzten Satz des Tages; eigene
+Büro-Tage je Wochentag zum Einstellen; eine Uhrzeit für das Büro-Workout.
+
+Geprüft in `tests/test-buero.mjs` (103 Prüfungen, die Uhr gestellt): ohne die
+Wahl nichts anders; die Zuordnung über alle Einheiten von Cut und Aufbau; die
+Karte unter *Mehr*; Büro-Tage und Feiertage; die Vorgabe am Montag um 9 und um
+17:30 Uhr, am Samstag, am 25.12. und für die kommenden Einheiten – Startseite
+und Liste, jede Startseite eine Bildschirmseite (360×740), Protokoll und
+Kalender „Workout" von der Uhrzeit unberührt; ein ganzer Tag Büro → Zuhause,
+das Büro-Workout **ohne Netz** (alle Anfragen abgebrochen); die Fassung
+(Einheit 6 im Cut: Reverse Fly 2 statt 3 Sätze – roh 14/15, geteilt 14/14);
+das liegen gelassene Workout zu Hause mit dem echten Tagesabschluss am
+Dienstagmorgen; die offene Büro-Übung zu Hause mit Hanteln; der erste Haken in
+der Liste; „Alles zu Hause"; Wahl wechseln und Abbrechen. Gegen v280 bricht
+der Test nach 26 Prüfungen ab – Büro-Tage kennt die App dort nicht.
 
 ## Übungszuordnung
 

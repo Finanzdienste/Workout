@@ -16,7 +16,7 @@ import * as store from './store.js';
 import { FOKUS_ERSATZ, PLAN, PLANS } from './data.js';
 import { esc, fmtNum } from './text.js';
 import { addDays, fmtDate, monthStart, plural, todayISO } from './dates.js';
-import { completedMode, effDate, einheitEx, progressOf, resolve, teilung } from './plan.js';
+import { bueroVorgabe, completedMode, effDate, einheitEx, progressOf, resolve, teilung } from './plan.js';
 import { MODE_ICON, MODE_LABEL, repsLabel, umfangText } from './anzeige.js';
 import { termine, terminLabel } from './termine.js';
 import { AKT_BY_ID, gruppenAm } from './aktivitaeten.js';
@@ -401,7 +401,9 @@ export function calendarWorkout(w, iso, today) {
   // Eine geteilte Einheit (Büro + Zuhause, v279) steht da, wie sie gemacht
   // wird: der Büro-Teil ohne Hanteln, der Rest mit – jede Zeile in ihrer
   // Fassung (`fassung`), wie im Kalender „Workout" (posten() in js/kalender.js).
-  const t = store.istGeteilt(w.n) ? teilung(w.n) : null;
+  // Seit v281 auch eine, die an ihrem Tag von sich aus als Büro-Workout
+  // dasteht (bueroVorgabe()): Montag bis Freitag, noch nicht angefangen.
+  const t = store.istGeteilt(w.n) ? teilung(w.n) : bueroVorgabe(w.n);
   const items = t
     ? [...t.buero.map((it) => ({ ...resolve(it, 'bw'), fassung: 'bw' })),
       ...t.heim.map((it) => ({ ...resolve(it, 'db'), fassung: 'db' }))]

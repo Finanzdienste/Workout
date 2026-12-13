@@ -1890,3 +1890,9 @@ textarea.diagnose-text {
 .schmerz-b { padding: 0 0 12px; }
 .schmerz-b p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; white-space: pre-line; }
 .schmerz-b .btn-row { flex-wrap: wrap; gap: 6px; }
+
+/* Büro + Zuhause (v281): eine Zeile unter dem Kopf („Abends zu Hause: …")
+   und eine über dem Start zu Hause („✓ Im Büro gemacht: …"). Klein – die
+   Startseite bleibt eine Bildschirmseite. */
+.buero-abend { margin-top: 2px; opacity: .8; }
+.buero-ok { margin: 0 0 8px; text-align: center; }

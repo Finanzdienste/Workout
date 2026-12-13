@@ -24,6 +24,7 @@
  */
 import * as store from './store.js';
 import { EX_BY_ID } from './uebung.js';
+import { addDays, parseISO, toISO } from './dates.js';
 
 /** Warum eine Übung von sich aus zu Hause bleibt – Schlüssel für BUERO_GRUND. */
 const HEIM_VORGABE = {
@@ -72,4 +73,60 @@ export function bueroTauglich(exId) {
 export function bueroAn() {
   const s = store.getState();
   return !!s.teilen && s.mode === 'db';
+}
+
+/* ------------------------------------------------------------------ *
+ * Wann das Büro dran ist (v281).
+ *
+ *     „Find es sollte an Wochentagen schon voreingestellt sein und es sollten
+ *      einfach zwei unabhängige Workouts sein. Bedeutet vormittags sieht man
+ *      im dashboard nur das Büro Workout und abends wenn ich im Büro trainiert
+ *      hab nur das was noch für abends übrig ist"
+ *
+ * Montag bis Freitag, kein bundesweiter Feiertag, vor BUERO_BIS Uhr: Dann
+ * steht eine noch nicht angefangene Einheit als Büro-Workout da
+ * (bueroVorgabe() in js/plan.js). Danach, am Wochenende und am Feiertag steht
+ * sie ganz da, mit Hanteln. Eine Vorgabe, kein Schloss – der andere Weg
+ * bleibt ein kleiner Knopf darunter.
+ * ------------------------------------------------------------------ */
+
+/** Ab dieser Stunde ist niemand mehr im Büro: Was dann noch offen ist, kommt zu Hause. */
+export const BUERO_BIS = 16;
+
+/** Ostersonntag eines Jahres als ISO-Datum (Gauß, gregorianisch). */
+function ostern(jahr) {
+  const a = jahr % 19;
+  const b = Math.floor(jahr / 100);
+  const c = jahr % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const monat = Math.floor((h + l - 7 * m + 114) / 31);
+  const tag = ((h + l - 7 * m + 114) % 31) + 1;
+  return toISO(new Date(jahr, monat - 1, tag));
+}
+
+/**
+ * Ein Feiertag in ganz Deutschland? Nur die neun, die überall gelten – welche
+ * dazukommen, hängt am Bundesland, und das kennt die App nicht. An so einem
+ * Tag genügt der kleine Knopf „Heute alles zu Hause".
+ */
+export function feiertag(iso) {
+  const jahr = Number(iso.slice(0, 4));
+  const fest = ['01-01', '05-01', '10-03', '12-25', '12-26'];
+  if (fest.includes(iso.slice(5))) return true;
+  const o = ostern(jahr);
+  return [-2, 1, 39, 50].some((d) => addDays(o, d) === iso);
+}
+
+/** Ein Tag im Büro: Montag bis Freitag, kein Feiertag. */
+export function bueroTag(iso) {
+  const wt = parseISO(iso).getDay();
+  return wt >= 1 && wt <= 5 && !feiertag(iso);
 }
