@@ -203,8 +203,13 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Scheibenzeile; Aufwärmen, „Statt …", Anfänger- und Haltungszeile darunter,
   die Figur nimmt nur den Rest (`tests/test-pause-knoepfe.mjs`). Reverse Snow
   Angel: „Daumen zur Decke, Handflächen nach außen" statt „Handrücken nach
-  oben". Offen: Tobi rutscht beim einbeinigen Sliding Leg Curl das Handtuch
-  vom Fuß – gefragt, ob Matte oder glatter Boden (keine Antwort bis 13.12.).
+  oben". Das Handtuch beim einbeinigen Sliding Leg Curl (rutschte Tobi vom
+  Fuß): erledigt ohne Änderung – „Sliding leg curl hat heute gut
+  funktioniert" (13.12.).
+- Volle Suite am 13.12. (v280, v281): außer den 12 in `test-kalender-sync`
+  kippten in `test-tagesabschluss` je Lauf andere einzelne Zeitprüfungen (4,
+  5, 10) und einmal eine in `test-mz-einnahme`; allein gestartet waren beide
+  grün (218 bzw. 41).
 - Davor v279: **Büro + Zuhause** – dritte Wahl unter *Mehr → Womit
   trainierst du* (`teilen` im Store, nur mit Hanteln). Eine Einheit, zwei
   Orte: Startseite mit *▶︎ Im Büro* und *🏠 Alles zu Hause*; im Büro nur die
