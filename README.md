@@ -224,6 +224,21 @@ Zwischen zwei Sätzen soll die App so wenig Aufmerksamkeit wie möglich kosten:
   über CDP nach (`Emulation.setSafeAreaInsetsOverride`), frisch und wie bei
   Tobi (Supersätze, Aufwärmen, Haltung und Plattfuß), vor dem ersten Satz und
   in der Pause – gegen v274 5 von 15 Prüfungen rot.
+* **Zwischen Gewicht und Satz-Knöpfen steht nichts mehr (v280).** *„Ich will
+  meine Sätze direkt oben abhaken können, nicht immer nach unten scrollen
+  müssen"* (13.12., Screenshot: Langhantelrudern im Supersatz, Knöpfe unter
+  der Leiste). Über den Knöpfen standen bis dahin auch Scheiben, Aufwärmen,
+  „Statt Chin-ups", die Anfänger- und die Haltungszeile; jede davon schob sie
+  weiter nach unten. Die Figur gab dafür kaum Platz ab: Ihre Zeichnung bekommt
+  beim Einblenden eine feste Höhe und hielt den Rahmen offen – in der Pause
+  war das schon gelöst, ohne Pause nicht. Jetzt stehen diese Zeilen unter den
+  Knöpfen (man liest sie einmal, abgehakt wird jeder Satz), und die Figur
+  nimmt auch ohne Pause nur, was übrig bleibt (mindestens 110 px). Über den
+  Knöpfen bleiben Kopf, Fortschritt, Figur, Name, Sätze × Wiederholungen,
+  Supersatz-Partner, Aufbauen und das Gewicht. `tests/test-pause-knoepfe.mjs`
+  geht ohne Klimmzugstange, mit Supersatz, Aufwärmen, Haltung und Plattfuß
+  jede Übung der Einheit durch, bei 360 × 640 und 412 × 835 mit dem Rand des
+  Handys – gegen v279 bei 360 × 640 drei von fünf Übungen unter der Leiste.
 * **Fortschrittsleiste.** Über der Fokus-Ansicht ein Kasten je Übung, darunter
   ein Feld je Satz: was steht, wo man gerade ist, was noch kommt. Die Breite
   folgt der Satzzahl, ein Tipp auf einen Kasten springt dorthin.

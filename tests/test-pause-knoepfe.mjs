@@ -122,6 +122,56 @@ for (const [w, h, oben, unten, zustand, wer] of [
   await ctx.close();
 }
 
+// --- Jede Übung der Einheit, mit allen Hinweiszeilen (v280) -------------
+// „Ich will meine Sätze direkt oben abhaken können, nicht immer nach unten
+// scrollen müssen" – bei Tobi Langhantelrudern im Supersatz: Aufbauen über
+// zwei Zeilen, Aufwärmen, „Statt Chin-ups", Haltung über drei Zeilen. Jede
+// Zeile über den Knöpfen schob sie weiter nach unten, die Figur gab kaum
+// Platz ab. Jetzt stehen die Hinweise unter den Knöpfen, und die Figur nimmt
+// nur, was übrig bleibt. Gegen v279 bei 360 × 640 drei von fünf Übungen rot.
+for (const [w, h, oben] of [[360, 640, 24], [412, 835, 40]]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errs.push(e.message));
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+    insets: { top: oben, topMax: oben, bottom: 0, bottomMax: 0, left: 0, leftMax: 0, right: 0, rightMax: 0 },
+  });
+  await page.addInitScript((s) => {
+    if (sessionStorage.getItem('gesaet')) return;
+    sessionStorage.setItem('gesaet', '1');
+    localStorage.setItem('workout.state.v1', JSON.stringify(s));
+  }, { ...TOBI, fehlt: ['stange'] });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.locator('[data-act="start-session"]').first().click();
+  await page.waitForTimeout(600);
+  const zeilen = [];
+  let hinweiseDarunter = true;
+  for (let k = 0; k < 10; k++) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const r = await lage(page);
+    const info = await page.evaluate(() => {
+      const knoepfe = document.querySelector('.focus-sets');
+      const hinweise = [...document.querySelectorAll('.aufwaerm, .form-hinweis, .fassung-row, .focus-next')];
+      return {
+        name: document.querySelector('.focus-name')?.textContent || '?',
+        darunter: hinweise.every((e) => knoepfe.compareDocumentPosition(e) & 4 /* DOCUMENT_POSITION_FOLLOWING */),
+        weiter: !document.querySelector('[data-act="focus-step"][data-d="1"]').disabled,
+      };
+    });
+    hinweiseDarunter = hinweiseDarunter && info.darunter;
+    zeilen.push({ ...info, gut: r.scrollY === 0 && r.treffer.length > 0 && r.unten <= r.leiste && r.treffer.every(Boolean), unten: r.unten, leiste: r.leiste });
+    if (!info.weiter) break;
+    await page.locator('[data-act="focus-step"][data-d="1"]').click();
+    await page.waitForTimeout(300);
+  }
+  const name = `${w}×${h}, oben ${oben} px, ohne Klimmzugstange`;
+  check(zeilen.length >= 3 && zeilen.every((z) => z.gut),
+    `${name}: bei jeder Übung stehen alle Satz-Knöpfe ohne Scrollen über der Leiste (${zeilen.map((z) => `${z.name} ${z.gut ? '✓' : `✗ ${z.unten}/${z.leiste}`}`).join(', ')})`);
+  check(hinweiseDarunter, `${name}: Aufwärmen, Haltung, „Statt …" stehen unter den Satz-Knöpfen`);
+  await ctx.close();
+}
+
 check(errs.length === 0, `keine Fehler${errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''}`);
 await browser.close();
 console.log(`\n${fails ? fails + ' FEHLER' : 'alle Prüfungen bestanden'}`);

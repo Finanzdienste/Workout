@@ -624,11 +624,18 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px)); }
   min-height: calc(100vh - 130px - env(safe-area-inset-top, 0px) - var(--safe-b));
   min-height: calc(100dvh - 130px - env(safe-area-inset-top, 0px) - var(--safe-b));
 }
+/* Die Figur nimmt nur, was uebrig bleibt (v280). Vorher hielt ihre
+   Zeichnung mit der beim Einblenden gesetzten Hoehe den Rahmen offen - in der
+   Pause war das schon so geloest, ohne Pause nicht. Bei Tobi (412 x 835, oben
+   40 px, Langhantelrudern im Supersatz mit vielen Hinweiszeilen) blieb die
+   Figur gross und die Satzknoepfe rutschten unter die Leiste: „Ich will meine
+   Sätze direkt oben abhaken können, nicht immer nach unten scrollen müssen". */
 .fo .focus-fig {
-  flex: 1 1 auto;
-  height: auto;
-  min-height: 130px;
+  flex: 1 1 0;
+  min-height: 110px;
+  overflow: hidden;
 }
+.fo .focus-fig > svg { height: 100%; width: 100%; }
 .fo .focus-sets { margin-bottom: 10px; }
 .focus-top {
   display: flex;
