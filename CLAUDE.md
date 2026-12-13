@@ -420,6 +420,12 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Boxenstopp (`tobi_bowl`, Zutaten für 7 Tage auf die Einkaufsliste),
   mittags zwei Hähnchen-Gemüse-Rezepte aus Vorkochen (`VK.MITTAG`). Test
   `tests/test-mz-vorschlag.mjs`.
+  Mahlzeit v35 / Meine Apps a9 (13.12.): „💶 Ein Angebot von Tobi“ – Fenster
+  mit Ja/Nein: 200 € Einsatz, 10 € zurück je Tag mit 5 Portionen Obst/Gemüse
+  und 10.000 Schritten, 28 Tage ab dem Tag nach „Ja“ (`js/wette.js`). An
+  Tobi nur Antwort, Tage und Betrag (`mahlzeit_wette`,
+  `mahlzeit/supabase/wette.sql`), in *Meine Apps* die Zeile „💶 Wette mit
+  Uwe“. Test `tests/test-mz-wette.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

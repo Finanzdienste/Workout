@@ -65,7 +65,7 @@ const werteSql = (await import('node:fs')).readFileSync(new URL('../mahlzeit/sup
 check(LZ.TOBI_ARTEN.every((a) => werteSql.includes(`'${a}'`)) && /dia numeric/.test(werteSql) && /puls numeric/.test(werteSql), 'werte.sql: Die Tabelle beim Server kennt jede Art, die die App schickt, mit „dia“ und „puls“');
 
 // --- 2. In der App -------------------------------------------------------------
-const STAND = { v: 1, hinweise: { willkommen: TAG, erinnerung: TAG, uhrSpaeter: TAG, installiert: TAG }, essenTeilen: false, tage: { [TAG]: [{ id: 'a', n: 'Apfel', p: '1 Stück', m: 1, kcal: 80, z: 'morgens' }] }, werte: [{ id: 'g', art: 'gewicht', tag: TAG, wert: 98.4 }] };
+const STAND = { v: 1, hinweise: { willkommen: TAG, erinnerung: TAG, uhrSpaeter: TAG, installiert: TAG, wetteGefragt: TAG }, essenTeilen: false, tage: { [TAG]: [{ id: 'a', n: 'Apfel', p: '1 Stück', m: 1, kcal: 80, z: 'morgens' }] }, werte: [{ id: 'g', art: 'gewicht', tag: TAG, wert: 98.4 }] };
 let o = await oeffne({ tag: TAG, zeit: '07:20', stand: STAND });
 let page = o.page;
 const anTobi = [];
@@ -159,7 +159,7 @@ check(hinweis.includes('Neues Rezept holen') && hinweis.includes('Tablette A rei
 check(await page.locator('#medi-hinweis a[href="tel:0123456789"]').innerText() === '📞 Praxis anrufen', '„Praxis anrufen“ wählt die Nummer');
 await page.click('#medi-hinweis [data-hinweis="mediSpaeter"]');
 check(await page.locator('#medi-hinweis').count() === 0, '„Später“: für heute weg');
-await page.evaluate((t) => localStorage.setItem('__testtag', t), plus(TAG, 1));
+await page.evaluate((t) => { localStorage.setItem('__testtag', t); const s = JSON.parse(localStorage.getItem('mahlzeit.stand.v1')); s.hinweise.wetteGefragt = t; localStorage.setItem('mahlzeit.stand.v1', JSON.stringify(s)); }, plus(TAG, 1));
 await page.reload();
 await page.waitForSelector('html[data-bereit="1"]');
 hinweis = await page.locator('#medi-hinweis').innerText();

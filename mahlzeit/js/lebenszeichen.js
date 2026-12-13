@@ -197,6 +197,36 @@ export async function werteMelden(stand, { tag, holen = (...a) => fetch(...a) } 
   }
 }
 
+// --- Die Wette (v35) -------------------------------------------------------------
+
+/*
+ * Uwes Antwort auf Tobis Wette und, wenn sie läuft, die geschafften Tage und
+ * was zurückgeht (js/wette.js fuerTobi) – keine Einträge, keine Werte. Geht
+ * auch, wenn das Melden sonst aus ist: Die Antwort ist an Tobi gerichtet.
+ * Ohne Netz bleibt sie ungeschickt und kommt beim nächsten Anlauf (Start,
+ * Weglegen, „online“), weil erst eine Antwort des Servers sie abhakt.
+ */
+export const WETTE_ADRESSE = 'https://vjyohppohmvhhxgwouti.supabase.co/rest/v1/rpc/mahlzeit_wette_melden';
+const WETTE_ZULETZT = 'mahlzeit.wettegemeldet.v1';
+
+export async function wetteMelden(wette, { holen = (...a) => fetch(...a) } = {}) {
+  try {
+    if (!wette || !echtesGeraet()) return false;
+    const fingerabdruck = JSON.stringify(wette);
+    if (localStorage.getItem(WETTE_ZULETZT) === fingerabdruck) return false;
+    const res = await holen(WETTE_ADRESSE, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: OEFFENTLICH },
+      body: JSON.stringify({ p_geraet: geraet(), p_wette: wette }),
+      keepalive: true,
+    });
+    if (res.ok) localStorage.setItem(WETTE_ZULETZT, fingerabdruck);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 // --- Das Essen (v14), nur nach Uwes „Ja“ ----------------------------------------
 
 export const ESSEN_ADRESSE = 'https://vjyohppohmvhhxgwouti.supabase.co/rest/v1/rpc/mahlzeit_essen_melden';

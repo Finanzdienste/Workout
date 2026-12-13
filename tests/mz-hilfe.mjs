@@ -60,8 +60,11 @@ function vorbereiten({ tag, zeit, stand, schluessel, weitere }) {
  */
 export async function oeffne({
   tag = '2026-11-17', zeit = '08:15', stand = null, weitere = null,
-  viewport = { width: 390, height: 844 }, url = MZ_URL, kontext = {}, skripte = [], ki = false, wieEcht = false,
+  viewport = { width: 390, height: 844 }, url = MZ_URL, kontext = {}, skripte = [], ki = false, wieEcht = false, wette = false,
 } = {}) {
+  // Tobis Wette (v35) fragt beim Öffnen, bis Uwe antwortet – in allen anderen
+  // Tests ist für den Tag schon „später“ gesagt (test-mz-wette.mjs: wette: true).
+  if (!wette && stand && !stand.wette) stand = { ...stand, hinweise: { wetteGefragt: tag, ...(stand.hinweise || {}) } };
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport, locale: 'de-DE', acceptDownloads: true, serviceWorkers: 'block', ...kontext });
   await ctx.addInitScript(vorbereiten, { tag, zeit, stand, schluessel: SCHLUESSEL, weitere });
@@ -88,6 +91,8 @@ export async function oeffne({
   // Die Werte an Tobi (v13) ebenso still annehmen.
   await ctx.route(/rest\/v1\/rpc\/mahlzeit_werte_melden/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '0', headers: { 'access-control-allow-origin': '*' } }));
   // Das Essen an Tobi (v14), nur nach „Ja“ – ebenso still annehmen.
+  // Die Wette (v35) ebenso.
+  await ctx.route(/rest\/v1\/rpc\/mahlzeit_wette_melden/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '1', headers: { 'access-control-allow-origin': '*' } }));
   await ctx.route(/rest\/v1\/rpc\/mahlzeit_essen_melden/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '0', headers: { 'access-control-allow-origin': '*' } }));
   if (ki) {
     // Als hätte die Funktion gesagt: KI und Suche eingerichtet (v11) – ohne neue Nachfrage.

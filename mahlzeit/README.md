@@ -16,6 +16,60 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Die Wette mit Tobi (v35, 13.12.2026)
+
+Tobi, 12.12.2026: „Kann man nicht iwie machen Uwe überweist mir 200€ und für
+jeden Tag an dem er gewisse Ziele erreicht hat überweis Ich ihm 10€ zurück
+oder so?“ – und: „Kannst ihm den Vorschlag ja als Pop up einspielen und er
+klickt ja oder nein“.
+
+**Das Fenster** „💶 Ein Angebot von Tobi“ kommt beim Öffnen (nach dem
+Willkommen, nach „Da fehlt wohl etwas“, vor dem Wochenblick), bis Uwe „Ja“
+oder „Nein“ tippt. ✕ heißt „später“: am nächsten Tag wieder
+(`hinweise.wetteGefragt`). Die Antwort bleibt; ein zweites Fenster gibt es
+nicht.
+
+**Die Regeln** (`WETTE` in `js/wette.js`): Uwe überweist Tobi 200 €. Für
+jeden Tag, an dem er **5 Portionen Obst/Gemüse** (dieselbe Zählung wie „5 am
+Tag“) **und 10.000 Schritte** (der höchste Schrittwert des Tages unter
+*Werte*, meist vom Kurzbefehl der Uhr) schafft, gibt Tobi 10 € zurück –
+höchstens 200 €. Es geht am Tag nach „Ja“ los und dauert 28 Tage. Gezählt
+werden nur fertige Tage (bis gestern), heute steht als Stand auf der Karte.
+- **Kein Kalorienziel:** Uwe trägt schon jetzt zu wenig ein (v32) – Geld
+  für „unter dem Ziel“ hieße, noch mehr wegzulassen. Bei 5 am Tag hilft
+  Mehr-Eintragen, Schritte kommen von der Uhr.
+- **10.000 statt 7.000 Schritte:** Uwe hatte in den Wochen davor die meisten
+  Tage über 10.000; 7.000 wären geschenkt. Die eigentliche Hürde ist Obst und
+  Gemüse.
+- **Überweisen tut die App nichts** – sie zählt nur mit.
+
+**Auf *Heute*** steht nach „Ja“ die Karte `#wette-karte`: „Geht morgen los“,
+dann „Tag N von 28 · X € zurück, noch Y € bei Tobi“ und „Heute: 🍎 a von 5 ·
+👟 x von 10.000“; am Ende „Fertig: n von 28 Tagen geschafft – X € zurück“
+(eine Woche lang).
+
+**An Tobi** geht nur die Antwort, Start, Ende, die geschafften Tage und der
+Betrag (`fuerTobi()`), keine Mengen oder Schritte – über
+`mahlzeit_wette_melden` in die Tabelle `mahlzeit_wette`
+(`supabase/wette.sql`). Mit Fingerabdruck in `mahlzeit.wettegemeldet.v1`:
+ohne Netz wird es beim nächsten Start, beim Ereignis `online` oder beim
+Verlassen nachgeschickt, nie doppelt. Es geht auch, wenn das Lebenszeichen
+aus ist – Uwe hat ja ausdrücklich „Ja“ zu Tobi gesagt. Tobi sieht es in
+*Meine Apps* (a9) in der Karte Mahlzeit: „💶 Wette mit Uwe: Tag N von 28 ·
+k Tage geschafft – bisher X € an ihn zurück.“
+
+Abfrage für Tobi:
+
+```sql
+select n.name, w.antwort, w.am, w.start, w.ende, w.zurueck, cardinality(w.ok_tage) as tage
+from mahlzeit_wette w left join mahlzeit_name n using (geraet);
+```
+
+Tests: `tests/test-mz-wette.mjs` (Regeln, Fenster Ja/Nein/✕, Karte vor,
+während und nach der Wette, ohne Netz: kommt nach `online` genau einmal an).
+Andere Mahlzeit-Tests sehen das Fenster nicht: `oeffne()` in
+`tests/mz-hilfe.mjs` setzt `wetteGefragt`, außer mit `wette: true`.
+
 ## Vorschlag: Tobis Bowl zum Frühstück, Hähnchen mit Gemüse mittags (v34, 12.12.2026)
 
 Tobi, 12.12.2026: „Er soll mal zb zum Frühstück einfach Sone bowl essen wie

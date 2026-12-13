@@ -65,7 +65,7 @@ check(VK.dauer(115) === '1 Std. 55 Min.' && VK.dauer(60) === '1 Std.' && VK.daue
 
 // --- In der App -------------------------------------------------------------------------
 const STAND = {
-  v: 1, ziel: 2000, hinweise: { willkommen: TAG, erinnerung: TAG, uhrSpaeter: TAG, installiert: TAG }, essenTeilen: false, werte: [],
+  v: 1, ziel: 2000, hinweise: { willkommen: TAG, erinnerung: TAG, uhrSpaeter: TAG, installiert: TAG, wetteGefragt: TAG }, essenTeilen: false, werte: [],
   tage: { [TAG]: [{ id: 'e1', n: 'Brötchen', p: '', m: 1, kcal: 600, kh: 80, ei: 20, zu: 10, z: 'morgens' }] },
 };
 const o = await oeffne({ tag: TAG, zeit: '12:10', stand: STAND });

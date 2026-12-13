@@ -853,6 +853,12 @@ export function ordnen(roh) {
   // v14: ob Tobi auch das Essen sieht – fehlt es, ist noch nicht gefragt.
   if (typeof roh.essenTeilen === 'boolean') s.essenTeilen = roh.essenTeilen;
   if (/^[a-z0-9]{16,40}$/.test(roh.uhr?.k || '')) s.uhr = { k: roh.uhr.k };
+  // v35: die Wette mit Tobi (js/wette.js) – fehlt sie, ist noch nicht geantwortet.
+  const datum = (t) => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t);
+  const w = roh.wette;
+  if (w && ['ja', 'nein'].includes(w.antwort) && datum(w.am) && (w.antwort === 'nein' || datum(w.start))) {
+    s.wette = { antwort: w.antwort, am: w.am, ...(w.antwort === 'ja' ? { start: w.start } : {}) };
+  }
   return s;
 }
 

@@ -21,7 +21,7 @@
  * vergleicht beide).
  */
 
-const VERSION = 'v34';
+const VERSION = 'v35';
 const CACHE = `mahlzeit-${VERSION}`;
 /*
  * Bilder der Vorkochen-Rezepte (v30) liegen bei Boxenstopp im selben
@@ -50,6 +50,7 @@ const SHELL = [
   './js/vorkochen.js',
   './js/einkauf.js',
   './js/wochenblick.js',
+  './js/wette.js',
   './js/vorkochen-daten.js',
   './icon.svg',
   './icon-192.png',

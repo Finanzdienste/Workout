@@ -23,8 +23,9 @@ import * as E from './erinnerung.js';
 import * as VK from './vorkochen.js';
 import * as EK from './einkauf.js';
 import * as W from './wochenblick.js';
+import * as WE from './wette.js';
 
-export const FASSUNG = 'v34';
+export const FASSUNG = 'v35';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -126,6 +127,7 @@ function seiteHeute(stand) {
   // Einträge, darunter, was warten kann.
   html += kartenOben(stand, tag, h);
   html += wieVorherHtml(stand, tag, h);
+  html += wetteKarte(stand, tag, h);
   html += fuenfKarte(stand, tag, h);
   html += vorschlagKarte(stand, tag, h);
   html += eintragsListe(liste);
@@ -1217,6 +1219,8 @@ function zeigeEbene() {
     el.innerHTML = rezeptHtml();
   } else if (ebene.art === 'protokoll') {
     el.innerHTML = protokollHtml(stand);
+  } else if (ebene.art === 'wette') {
+    el.innerHTML = wetteHtml();
   } else if (ebene.art === 'wochenblick') {
     el.innerHTML = wochenblickHtml();
   } else if (ebene.art === 'luecke') {
@@ -2492,6 +2496,74 @@ function vorschlagKarte(stand, tag, h) {
   </section>`;
 }
 
+// --- Die Wette mit Tobi (v35) -----------------------------------------------------
+
+/*
+ * Tobi: „Kann man nicht iwie machen Uwe überweist mir 200€ und für jeden Tag
+ * an dem er gewisse Ziele erreicht hat überweis Ich ihm 10€ zurück“ – „Kannst
+ * ihm den Vorschlag ja als Pop up einspielen und er klickt ja oder nein“.
+ * Rechnung in js/wette.js. Das Fenster kommt beim Öffnen, bis Uwe Ja oder
+ * Nein sagt – ✕ heißt „später“, dann frühestens am nächsten Tag wieder.
+ */
+const geld = (n) => `${R.zahl(n)} €`;
+const tausend = (n) => Math.round(n).toLocaleString('de-DE');
+
+function wetteFaellig(stand, h) {
+  return !stand.wette && stand.hinweise.willkommen && stand.hinweise.wetteGefragt !== h;
+}
+
+function wetteHtml() {
+  const { einsatz, jeTag, tage, portionen, schritte } = WE.WETTE;
+  return `
+    <div class="ebene-kopf">
+      <button type="button" class="rund" data-tun="wette-spaeter" aria-label="Später">✕</button>
+      <h2>💶 Ein Angebot von Tobi</h2>
+    </div>
+    <div class="ebene-inhalt" id="wette">
+      <p>Tobi wettet mit dir – um dein eigenes Geld:</p>
+      <ol class="wb-tipps">
+        <li>Du überweist Tobi <strong>${geld(einsatz)}</strong>.</li>
+        <li>Für jeden Tag, an dem du <strong>beides</strong> schaffst, bekommst du <strong>${geld(jeTag)}</strong> zurück:
+          <br>🍎 ${portionen} Portionen Obst und Gemüse (zählt die App bei „5 am Tag“)
+          <br>👟 ${tausend(schritte)} Schritte (von der Uhr)</li>
+        <li>Das geht ${tage / 7} Wochen lang, ab morgen. Mit ${einsatz / jeTag} guten Tagen hast du alles wieder – was danach noch bei Tobi ist, behält er.</li>
+      </ol>
+      <p class="klein leise">Die App zählt mit, und Tobi sieht, wie viel er dir zurückzahlen muss – nicht mehr. Wie die Tage laufen, steht jeden Tag auf „Heute“.</p>
+      <button type="button" class="knopf haupt gross-knopf" data-tun="wette-ja" id="wette-ja">Ja, ich mache mit</button>
+      <button type="button" class="knopf leise breit" data-tun="wette-nein" id="wette-nein">Nein, danke</button>
+    </div>`;
+}
+
+function wetteKarte(stand, tag, h) {
+  const s = WE.wetteStand(stand, h);
+  if (!s || tag !== h) return '';
+  if (s.vorbei && R.abstand(s.ende, h) > 7) return '';
+  const { einsatz, tage, portionen, schritte } = WE.WETTE;
+  const kopf = `<h3>💶 Wette mit Tobi</h3>`;
+  if (s.vorher) {
+    return `<section class="karte wette" id="wette-karte">${kopf}
+      <p class="klein" id="wette-text">Geht morgen los. Überweis Tobi bis dahin die ${geld(einsatz)} – dann zählt jeder Tag mit 🍎 ${portionen} und 👟 ${tausend(schritte)} Schritten.</p></section>`;
+  }
+  if (s.vorbei) {
+    return `<section class="karte wette" id="wette-karte">${kopf}
+      <p class="klein" id="wette-text"><strong>Fertig:</strong> ${s.okTage.length} von ${tage} Tagen geschafft – ${geld(s.zurueck)} zurück von Tobi.</p></section>`;
+  }
+  const t = s.heute;
+  return `<section class="karte wette${t.ok ? ' voll' : ''}" id="wette-karte">${kopf}
+    <p class="klein" id="wette-text">Tag ${s.tagNr} von ${tage} · <strong>${geld(s.zurueck)} zurück</strong>, noch ${geld(s.beiTobi)} bei Tobi</p>
+    <p class="klein" id="wette-heute">Heute: 🍎 ${R.zahl(Math.min(t.portionen, portionen))} von ${portionen}${t.portionen >= portionen ? ' ✓' : ''} · 👟 ${tausend(t.schritte)} von ${tausend(schritte)}${t.schritte >= schritte ? ' ✓' : ''}${t.ok ? ' – <strong>heute geschafft 💶</strong>' : ''}</p>
+    <p class="klein leise">Die Schritte kommen von der Uhr, manchmal etwas später.</p>
+  </section>`;
+}
+
+function wetteAntworten(ja) {
+  aendern((s) => { s.wette = WE.antworten(ja, heute()); });
+  schliesseEbene();
+  zeige();
+  meldung(ja ? 'Abgemacht! Tobi sieht dein „Ja“. Morgen geht’s los.' : 'Alles klar – Tobi sieht dein „Nein“.');
+  lebenszeichen();
+}
+
 function wochenblickFaellig(stand, h) {
   if (stand.hinweise.wochenblickAus || !stand.hinweise.willkommen) return null;
   if (stand.hinweise.wochenblick && R.abstand(stand.hinweise.wochenblick, h) < WOCHENBLICK_ABSTAND) return null;
@@ -2949,6 +3021,12 @@ document.addEventListener('click', (ev) => {
       ebene.zuletzt = null;
       zeigeEbene();
       $('#ebene').scrollTo(0, 0);
+      break;
+    case 'wette-ja': wetteAntworten(true); break;
+    case 'wette-nein': wetteAntworten(false); break;
+    case 'wette-spaeter':
+      aendern((s) => { s.hinweise.wetteGefragt = heute(); });
+      schliesseEbene();
       break;
     case 'fuenf-dazu': schnellEintragen(el.dataset.f); break;
     case 'vorschlag-bowl': schnellEintragen(VK.FRUEHSTUECK.sache, 'morgens'); break;
@@ -3423,6 +3501,7 @@ const lebenszeichen = async () => {
   LZ.melden(lesen(), { tag: heute(), fassung: FASSUNG, alsApp: standalone() });
   LZ.werteMelden(lesen(), { tag: heute() });
   LZ.essenMelden(lesen(), { tag: heute() });
+  LZ.wetteMelden(WE.fuerTobi(lesen(), heute()));
 };
 setTimeout(lebenszeichen, 4000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') lebenszeichen(); });
@@ -3493,6 +3572,8 @@ zeige();
   // v32: einmal beim Öffnen, wenn das Eingetragene nicht zur Waage passt
   const l = lueckeFaellig(lesen(), heute());
   if (l && !ebene) oeffneEbene({ art: 'luecke', l });
+  // v35: Tobis Wette, bis Uwe Ja oder Nein sagt
+  if (!l && !ebene && wetteFaellig(lesen(), heute())) oeffneEbene({ art: 'wette' });
   // v33: einmal die Woche der Wochenblick – nicht am selben Tag wie das Fenster oben
   const b = !l && !ebene ? wochenblickFaellig(lesen(), heute()) : null;
   if (b) oeffneEbene({ art: 'wochenblick', b, vonSelbst: true });
