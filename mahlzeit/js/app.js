@@ -25,8 +25,9 @@ import * as EK from './einkauf.js';
 import * as W from './wochenblick.js';
 import * as WE from './wette.js';
 import * as VR from './vorrat.js';
+import * as AU from './aufgaben.js';
 
-export const FASSUNG = 'v37';
+export const FASSUNG = 'v38';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -131,6 +132,7 @@ function seiteHeute(stand) {
   html += wieVorherHtml(stand, tag, h);
   html += wetteKarte(stand, tag, h);
   html += fuenfKarte(stand, tag, h);
+  html += aufgabeKarte(stand, tag, h);
   html += vorschlagKarte(stand, tag, h);
   html += eintragsListe(liste);
   html += kartenUnten(stand, tag, h);
@@ -1129,6 +1131,12 @@ function seiteMehr(stand) {
       <button type="button" class="chip" data-tun="essen-teilen" data-an="" aria-pressed="${stand.essenTeilen !== true}">nein</button>
     </div>` : ''}
   </section>
+  <section class="karte" id="karte-aufgaben">
+    <h3>📝 Aufgaben aus der Ernährungsberatung</h3>
+    <p>Sechs Aufgaben, eine je Woche – mit dem, was in deinen Einträgen dazu steht.</p>
+    <div class="reihe"><button type="button" class="knopf" data-tun="aufgabe-zeigen" data-w="${AU.woche(heute())}" id="aufgaben-mehr">Ansehen</button>
+    ${stand.hinweise.aufgabenAus ? '<button type="button" class="knopf leise" data-tun="aufgaben-wieder" id="aufgaben-wieder">Wieder auf „Heute“ zeigen</button>' : ''}</div>
+  </section>
   <section class="karte" id="karte-protokoll">
     <h3>📋 Ernährungsprotokoll</h3>
     <p>Für die Ernährungsberatung: alles, was du eingetragen hast, Tag für Tag – zum Teilen, Drucken oder als PDF. Nichts doppelt aufschreiben.</p>
@@ -1228,6 +1236,8 @@ function zeigeEbene() {
     el.innerHTML = wochenblickHtml();
   } else if (ebene.art === 'luecke') {
     el.innerHTML = lueckeHtml();
+  } else if (ebene.art === 'aufgabe') {
+    el.innerHTML = aufgabeHtml(stand);
   } else if (ebene.art === 'vorrat') {
     el.innerHTML = vorratEbeneHtml(stand);
     if (!el.innerHTML) { schliesseEbene(); return; }
@@ -2755,6 +2765,7 @@ function seiteVorrat(stand) {
     : `<section class="karte hinweis" id="vr-leer"><p>Noch nichts eingetragen.</p>
     <p class="klein">Tipp ein, was im Kühlschrank und im Schrank ist, scann den Strichcode – oder tipp oben die Zutaten an. Darunter stehen dann Rezepte, die du daraus kochen kannst.</p></section>`}
   ${vorratRezepteHtml(stand, h)}
+  ${vorratKiHtml(stand)}
   <p class="klein leise">Der Vorrat bleibt auf diesem Handy und geht auch ohne Internet.</p>`;
 }
 
@@ -2790,6 +2801,212 @@ function vorratKarte(stand, tag, h) {
     ${idee?.bald.length ? `<button type="button" class="sache vk-sache" data-tun="vk-idee" data-id="vk-${esc(idee.r.id)}" id="vorrat-idee">${vkBild(idee.r, 'klein')}<span class="sache-name">Idee: ${esc(idee.r.n)}<small>${idee.fehlt.length ? `${idee.da.length} von ${zutatenZahl(idee.da.length + idee.fehlt.length)} da` : 'Alles da'}</small></span></button>` : ''}
     <button type="button" class="knopf leise breit" data-tun="vr-zeigen" id="vr-zeigen">🏠 Zum Vorrat</button>
   </section>`;
+}
+
+// --- Aufgabe der Woche (v38): Hausaufgaben aus der Ernährungsberatung --------
+
+const TELLER_BILD = `<svg class="teller-bild" viewBox="0 0 120 120" role="img" aria-label="Teller: die Hälfte Gemüse, ein Viertel Eiweiß, ein Viertel Beilage">
+  <path class="teller-gemuese" d="M60 60 L60 5 A55 55 0 0 0 60 115 Z"/>
+  <path class="teller-eiweiss" d="M60 60 L60 5 A55 55 0 0 1 115 60 Z"/>
+  <path class="teller-beilage" d="M60 60 L115 60 A55 55 0 0 1 60 115 Z"/>
+  <text x="31" y="58">½</text><text x="18" y="70">Gemüse</text>
+  <text x="80" y="34">¼</text><text x="70" y="45">Eiweiß</text>
+  <text x="80" y="82">¼</text><text x="69" y="93">Beilage</text>
+</svg>`;
+
+const TAG_KURZ = (tag) => R.datumKurz(tag).slice(0, 2);
+
+/** Was in seinen Einträgen zur Aufgabe steht – nur zeigen, nicht bewerten. */
+function aufgabeHelfer(stand, a, w, h) {
+  if (a.id === 'portion') {
+    const g = AU.groesstePortionen(stand, h);
+    if (!g.length) return '<p class="klein leise">Sobald du einträgst, stehen hier deine größten Portionen der letzten sieben Tage.</p>';
+    return `<p class="klein"><strong>Deine größten Portionen</strong> (letzte 7 Tage):</p>
+      <ul class="aufgabe-liste">${g.map((e) => `<li>${esc(e.n)}${e.p ? ` <span class="leise">(${e.m !== 1 ? `${R.menge(e.m)} × ` : ''}${esc(e.p)})</span>` : ''} – ${R.zahl(e.kcal)} kcal</li>`).join('')}</ul>`;
+  }
+  if (a.id === 'teller') {
+    const heuteHaken = stand.aufgaben.teller[h] || [];
+    const zahl = AU.tellerWoche(stand.aufgaben.teller, w, h);
+    return `<div class="teller-zeile">${TELLER_BILD}
+      <div><p class="klein"><strong>Heute so ein Teller?</strong></p>
+      <div class="chips" role="group" aria-label="Teller heute">${AU.TELLER_ZEITEN.map((z) => `<button type="button" class="chip" data-tun="teller" data-z="${z}" aria-pressed="${heuteHaken.includes(z)}">${z === 'mittags' ? 'Mittag' : 'Abend'} ✓</button>`).join('')}</div>
+      <p class="klein leise" id="teller-woche">Diese Woche: ${zahl} Teller nach dem Prinzip</p></div></div>`;
+  }
+  if (a.id === 'eiweiss') {
+    const je = AU.eiweissJeMahlzeit(stand.tage[h] || []);
+    return `<p class="klein"><strong>Heute eingetragen:</strong></p>
+      <ul class="aufgabe-liste" id="eiweiss-heute">${je.map((m) => `<li>${m.name}: ${m.eingetragen ? `${R.zahl(m.ei)} g Eiweiß${m.quellen.length ? ` <span class="leise">(${esc(m.quellen.join(', '))})</span>` : ''}` : '<span class="leise">noch nichts</span>'}</li>`).join('')}</ul>
+      <p class="klein leise">Viele Beratungen nennen als Richtwert 20 bis 30 g je Hauptmahlzeit.</p>`;
+  }
+  if (a.id === 'baukasten') {
+    return `<ul class="aufgabe-liste">${a.beispiele.map(([m, b]) => `<li><strong>${m}:</strong> ${esc(b)}</li>`).join('')}</ul>`;
+  }
+  if (a.id === 'bewegung') {
+    const n = AU.sportTage(stand, h);
+    return `<p class="klein" id="sport-tage">Letzte 7 Tage: ${n ? `${n} ${n === 1 ? 'Tag' : 'Tage'} mit Sport` : 'noch kein Sport eingetragen'}.</p>
+      <button type="button" class="knopf leise" data-tun="seite" data-seite="sport">🤸 Zum Sport</button>`;
+  }
+  if (a.id === 'regelmaessig') {
+    const woche = AU.mahlzeitenWoche(stand, h);
+    const zelle = (an) => `<td class="${an ? 'an' : ''}">${an ? '●' : '·'}</td>`;
+    return `<table class="mahlzeiten-woche" id="mahlzeiten-woche"><thead><tr><th></th>${woche.map((d) => `<th>${TAG_KURZ(d.tag)}</th>`).join('')}</tr></thead><tbody>
+      ${AU.HAUPT.map(([z, name]) => `<tr><th>${name}</th>${woche.map((d) => zelle(d[z])).join('')}</tr>`).join('')}
+      <tr><th>Zwischendurch</th>${woche.map((d) => `<td>${d.zwischendurch || ''}</td>`).join('')}</tr></tbody></table>
+      <p class="klein leise">● = eingetragen, letzte 7 Tage. „Zwischendurch“ ist alles, was du nachmittags einträgst.</p>`;
+  }
+  return '';
+}
+
+function aufgabeKarte(stand, tag, h) {
+  if (tag !== h || stand.hinweise.aufgabenAus || AU.fertig(h)) return '';
+  const w = AU.woche(h);
+  const a = AU.AUFGABEN[w];
+  return `<section class="karte aufgabe" id="aufgabe-karte" data-aufgabe="${a.id}">
+    <h3>📝 Aufgabe der Woche <small class="leise">· ${w + 1} von ${AU.AUFGABEN.length}</small></h3>
+    <p><strong>${esc(a.titel)}</strong></p>
+    <p class="klein">${esc(a.text)}</p>
+    ${aufgabeHelfer(stand, a, w, h)}
+    <div class="reihe">
+      <button type="button" class="knopf leise" data-tun="aufgabe-zeigen" data-w="${w}" id="aufgabe-mehr">Mehr dazu</button>
+      <button type="button" class="knopf leise" data-tun="hinweis-weg" data-hinweis="aufgabenAus">Ausblenden</button>
+    </div>
+  </section>`;
+}
+
+function aufgabeHtml(stand) {
+  const h = heute();
+  const w = Math.max(0, Math.min(AU.AUFGABEN.length - 1, ebene.w));
+  const a = AU.AUFGABEN[w];
+  const jetzt = AU.woche(h);
+  return `
+    <div class="ebene-kopf">
+      <button type="button" class="rund" data-tun="ebene-zu" aria-label="Schließen">✕</button>
+      <h2>Aufgabe ${w + 1} von ${AU.AUFGABEN.length}</h2>
+    </div>
+    <div class="ebene-inhalt" id="aufgabe-ebene" data-aufgabe="${a.id}">
+      <p class="klein leise">Aus der Ernährungsberatung: Schritt für Schritt, eine Aufgabe je Woche.${w === jetzt && !AU.fertig(h) ? ' Das ist die von dieser Woche.' : ''}</p>
+      <h3>${esc(a.titel)}</h3>
+      <p>${esc(a.text)}</p>
+      <ul class="aufgabe-tipps">${a.tipps.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+      ${a.id === 'baukasten' ? TELLER_BILD : ''}
+      ${aufgabeHelfer(stand, a, w, h)}
+      <div class="reihe aufgabe-blaettern">
+        <button type="button" class="knopf leise" data-tun="aufgabe-zeigen" data-w="${w - 1}" ${w === 0 ? 'disabled' : ''} aria-label="Aufgabe davor">‹ Davor</button>
+        <button type="button" class="knopf leise" data-tun="aufgabe-zeigen" data-w="${w + 1}" ${w === AU.AUFGABEN.length - 1 ? 'disabled' : ''} aria-label="Nächste Aufgabe">Danach ›</button>
+      </div>
+    </div>`;
+}
+
+
+// --- KI-Rezepte aus allem, was da ist (v38) ----------------------------------
+
+let vrKiLaeuft = false;
+let vrKiFehler = '';
+
+function kiRezeptHtml(r, i) {
+  const werte = `je Portion ${R.zahl(r.kcal)} kcal · ${R.zahl(r.kh)} g Kohlenhydrate · ${R.zahl(r.ei)} g Eiweiß · ${R.zahl(r.zucker)} g Zucker · ${R.zahl(r.fett)} g Fett · ${R.zahl(r.ballast)} g Ballaststoffe`;
+  return `<li class="vr-ki-rezept" data-i="${i}">
+    <h4>${esc(r.name)}</h4>
+    <p class="klein leise">${r.portionen} ${r.portionen === 1 ? 'Portion' : 'Portionen'}${r.minuten ? ` · etwa ${R.zahl(r.minuten)} Min.` : ''}${r.gemuese ? ` · 🥦 ${R.zahl(r.gemuese)} ${r.gemuese === 1 ? 'Portion' : 'Portionen'} Gemüse/Obst je Teller` : ''}</p>
+    <p class="klein">${werte}</p>
+    <details><summary>Zutaten und so geht’s</summary>
+      <ul class="vr-ki-zutaten">${r.zutaten.map((z) => `<li>${z.aus_vorrat ? '✓ ' : ''}${z.menge ? `${esc(z.menge)} ` : ''}${esc(z.name)}</li>`).join('')}</ul>
+      ${r.schritte.length ? `<ol class="vr-ki-schritte">${r.schritte.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}
+    </details>
+    ${r.fehlt.length ? `<p class="klein vr-fehlt">Fehlt: ${esc(r.fehlt.join(', '))}</p>` : '<p class="klein vr-fehlt">Alles da.</p>'}
+    <div class="reihe">
+      <button type="button" class="knopf haupt" data-tun="vr-ki-essen" data-i="${i}">＋ Gegessen</button>
+      ${r.fehlt.length ? `<button type="button" class="knopf leise" data-tun="vr-ki-fehlt" data-i="${i}">🛒 Fehlendes auf die Liste</button>` : ''}
+    </div>
+  </li>`;
+}
+
+function vorratKiHtml(stand) {
+  if (!K.kiAn() || !stand.vorrat.length) return '';
+  const kopf = '<h3>✨ Mit der KI: Rezepte aus allem, was da ist</h3>';
+  if (!K.kiCode()) return `<section class="karte" id="vr-ki">${kopf}${freischaltenHtml()}</section>`;
+  const w = stand.kochenWartet;
+  const ki = stand.kochenKi;
+  const status = vrKiLaeuft ? '<p class="karte hinweis" id="vr-ki-status" role="status">✨ Die KI sucht Rezepte … meist 10 bis 40 Sekunden.</p>'
+    : w ? `<div class="karte hinweis" id="vr-ki-wartet" role="status"><p>⏳ <strong>Wartet auf Netz</strong> – die Rezepte kommen von selbst, sobald das Handy wieder online ist.</p>
+        <button type="button" class="knopf leise" data-tun="vr-ki-nicht" id="vr-ki-nicht">Nicht senden</button></div>`
+      : '';
+  return `<section class="karte" id="vr-ki">${kopf}
+    <p class="klein leise">Auch mit Brot, Käse, Eiern und allem anderen – nach dem Tellerprinzip (½ Gemüse, ¼ Eiweiß, ¼ Beilage). An die KI gehen nur die Namen und Mengen aus deinem Vorrat.</p>
+    <form data-form="vr-ki" class="vr-ki-form">
+      <label for="vr-wunsch">Worauf hast du Lust? <span class="leise klein">(wenn du magst)</span></label>
+      <input id="vr-wunsch" autocomplete="off" maxlength="200" placeholder="z. B. Abendessen, schnell, ohne Fleisch" value="${esc(w?.wunsch || '')}">
+      <button type="submit" class="knopf haupt breit" id="vr-ki-los"${vrKiLaeuft || w ? ' disabled' : ''}>✨ 3 Rezepte vorschlagen</button>
+    </form>
+    ${status}
+    ${vrKiFehler ? `<p class="fehler" role="alert" id="vr-ki-fehler">${esc(vrKiFehler)}</p>` : ''}
+    ${ki ? `<ul class="vr-ki-liste" id="vr-ki-liste">${ki.rezepte.map(kiRezeptHtml).join('')}</ul>
+      <p class="klein leise">Vorgeschlagen ${ki.am === heute() ? 'heute' : `am ${esc(R.datumKurz(ki.am))}`}. Die Nährwerte sind geschätzt.${ki.hinweis ? ` ${esc(ki.hinweis)}` : ''}</p>` : ''}
+  </section>`;
+}
+
+const vorratNeuZeigen = () => { if (!ebene) zeige(); };
+
+/*
+ * Die Anfrage an die KI. Ohne Netz bleibt sie vorgemerkt (stand.kochenWartet)
+ * und geht von selbst, sobald Netz da ist – beim Ereignis „online“ und beim
+ * nächsten Start; geschickt wird der Vorrat, wie er dann ist. Nie doppelt:
+ * Solange eine Anfrage läuft, startet keine zweite, und nach der Antwort ist
+ * die Vormerkung weg.
+ */
+async function kochenFragen() {
+  const st = lesen();
+  const w = st.kochenWartet;
+  if (vrKiLaeuft || !w || !K.kiAn() || !K.kiCode()) return;
+  const vorrat = VR.fuerKi(st.vorrat, heute());
+  if (!vorrat.length) {
+    aendern((s) => { delete s.kochenWartet; });
+    vrKiFehler = 'Im Vorrat ist nichts, was noch gut ist.';
+    vorratNeuZeigen();
+    return;
+  }
+  if (navigator.onLine === false) { vorratNeuZeigen(); return; }
+  vrKiLaeuft = true;
+  vrKiFehler = '';
+  vorratNeuZeigen();
+  try {
+    const d = await K.kiFragen({ art: 'kochen', vorrat, wunsch: w.wunsch });
+    const ki = VR.kiRezepteOrdnen({ ...(d?.kochen || {}), am: heute() });
+    if (!ki) throw new Error('Die KI hat keine Rezepte geschickt. Bitte noch einmal versuchen.');
+    aendern((s) => { s.kochenKi = ki; delete s.kochenWartet; });
+  } catch (e) {
+    // Keine Verbindung: bleibt vorgemerkt. Alles andere: Bescheid sagen, nicht still wiederholen.
+    if (!/^Keine Verbindung/.test(e?.message || '')) {
+      vrKiFehler = e?.message || 'Das hat nicht geklappt.';
+      aendern((s) => { delete s.kochenWartet; });
+    }
+  } finally {
+    vrKiLaeuft = false;
+  }
+  vorratNeuZeigen();
+}
+
+function kochenVormerken() {
+  const wunsch = ($('#vr-wunsch')?.value || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  vrKiFehler = '';
+  aendern((s) => { s.kochenWartet = { wunsch, at: Date.now() }; });
+  zeige();
+  kochenFragen();
+}
+
+/** Ein Rezept der KI als eigenes Gericht (einmal gemerkt) – und gleich zum Eintragen. */
+function kiRezeptEssen(i) {
+  const r = lesen().kochenKi?.rezepte[i];
+  if (!r) return;
+  let id = lesen().eigene.find((e) => e.n === r.name && e.quelle === 'ki-vorrat')?.id;
+  if (!id) {
+    id = neueId('eigen');
+    aendern((s) => {
+      s.eigene.unshift({ id, n: r.name, p: '1 Portion', kcal: Math.round(r.kcal), kh: Math.round(r.kh), ei: Math.round(r.ei), zu: Math.round(r.zucker), fe: Math.round(r.fett), ba: Math.round(r.ballast), quelle: 'ki-vorrat', hinweis: 'Aus dem Vorrat vorgeschlagen – Werte geschätzt.' });
+    });
+  }
+  const tag = heute();
+  oeffneEbene({ art: 'sache', tag, z: wannJetzt(tag), q: '', bereich: null, zuletzt: null, id, m: 1, gramm: '' });
 }
 
 /** Ändern mit Rückgängig: Vorrat und Einkaufsliste werden gemerkt. */
@@ -3393,6 +3610,37 @@ document.addEventListener('click', (ev) => {
       break;
     }
     case 'vr-teilen': vorratTeilen(); break;
+    case 'vr-ki-nicht':
+      aendern((s) => { delete s.kochenWartet; });
+      zeige();
+      meldung('Nicht gesendet.');
+      break;
+    case 'vr-ki-essen': kiRezeptEssen(Number(el.dataset.i)); break;
+    case 'aufgabe-zeigen': {
+      const w = Number(el.dataset.w);
+      if (!Number.isInteger(w) || w < 0 || w >= AU.AUFGABEN.length) break;
+      if (ebene?.art === 'aufgabe') { ebene.w = w; zeigeEbene(); $('#ebene').scrollTo(0, 0); } else oeffneEbene({ art: 'aufgabe', w });
+      break;
+    }
+    case 'aufgaben-wieder':
+      aendern((s) => { delete s.hinweise.aufgabenAus; });
+      zeige();
+      meldung('Die Aufgabe der Woche steht wieder auf „Heute“.');
+      break;
+    case 'teller': {
+      const z = el.dataset.z;
+      if (!AU.TELLER_ZEITEN.includes(z)) break;
+      aendern((s) => { AU.tellerUmschalten(s.aufgaben.teller, heute(), z); });
+      zeige();
+      break;
+    }
+    case 'vr-ki-fehlt': {
+      const r = lesen().kochenKi?.rezepte[Number(el.dataset.i)];
+      if (!r) break;
+      vorratAendern((s) => r.fehlt.filter((f) => ['neu', 'wieder'].includes(EK.dazu(s.einkauf, f).was)).length,
+        (n) => (n ? `${zutatenZahl(n)} für „${r.name}“ ${n === 1 ? 'steht' : 'stehen'} auf der Einkaufsliste.` : 'Steht schon alles auf der Liste.'));
+      break;
+    }
     case 'vk-alle': {
       const tag = zustand.tag || heute();
       oeffneEbene({ art: 'suche', tag, z: wannJetzt(tag), q: '', bereich: 'vorkochen', zuletzt: null });
@@ -3731,6 +3979,7 @@ document.addEventListener('submit', (ev) => {
   else if (form.dataset.form === 'arzt') arztSpeichern();
   else if (form.dataset.form === 'einkauf') einkaufDazu();
   else if (form.dataset.form === 'vorrat') vorratDazu();
+  else if (form.dataset.form === 'vr-ki') kochenVormerken();
   else if (form.dataset.form === 'vr-aendern') vorratSpeichern();
   else if (form.dataset.form === 'ek-menge') {
     const m = $('#ek-menge').value.replace(/\s+/g, ' ').trim().slice(0, 30);
@@ -3802,6 +4051,9 @@ window.addEventListener('online', lebenszeichen);
 // v37: ohne Netz gescannte Vorräte bekommen ihren Namen, sobald Netz da ist.
 setTimeout(vorratNachsehen, 2000);
 window.addEventListener('online', vorratNachsehen);
+// v38: eine vorgemerkte KI-Anfrage (Rezepte aus dem Vorrat) geht, sobald Netz da ist.
+setTimeout(kochenFragen, 2500);
+window.addEventListener('online', kochenFragen);
 
 // Ist die KI eingerichtet (v11)? Beim Öffnen nachfragen; ändert sich etwas, neu zeichnen.
 setTimeout(() => K.statusHolen().then((anders) => { if (anders && !ebene) zeige(); }), 800);

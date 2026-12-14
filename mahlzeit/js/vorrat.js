@@ -418,3 +418,53 @@ export function alsText(vorrat, heute) {
     return `• ${e.menge ? `${e.menge} ` : ''}${e.n}${h ? ` (${h.text})` : ''}`;
   }).join('\n');
 }
+
+// --- Für die KI (v38) ------------------------------------------------------------
+
+/**
+ * Was an die KI geht, wenn Uwe Rezepte aus allem will, was da ist: nur Name,
+ * Menge und „läuft bald ab“ – nichts Abgelaufenes, keine Nummern, kein Datum.
+ */
+export function fuerKi(vorrat, heute, max = 80) {
+  return sortiert(vorrat)
+    .filter((e) => !e.nachsehen && !/^Strichcode \d+$/.test(e.n))
+    .filter((e) => { const h = haltbar(e.ab, heute); return !h || h.tage >= 0; })
+    .slice(0, max)
+    .map((e) => {
+      const h = haltbar(e.ab, heute);
+      return { n: e.n, ...(e.menge ? { menge: e.menge } : {}), ...(h && h.tage <= 3 ? { bald: true } : {}) };
+    });
+}
+
+const zahlIn = (x, max) => { const n = Number(x); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0; };
+const text = (x, max) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+/** Die Rezepte der KI für den Stand (Sicherung, Neuladen): in Grenzen, nur Text und Zahlen. */
+export function kiRezepteOrdnen(roh) {
+  if (!roh || typeof roh !== 'object' || !Array.isArray(roh.rezepte) || !DATUM.test(roh.am || '')) return null;
+  const rezepte = roh.rezepte.slice(0, 3).flatMap((r) => {
+    if (!r || typeof r !== 'object' || !text(r.name, 60) || !Array.isArray(r.zutaten)) return [];
+    return [{
+      name: text(r.name, 60),
+      portionen: Number.isInteger(r.portionen) && r.portionen >= 1 && r.portionen <= 12 ? r.portionen : 2,
+      minuten: zahlIn(r.minuten, 240),
+      zutaten: r.zutaten.slice(0, 20).map((z) => ({ name: text(z?.name, 60), menge: text(z?.menge, 30), aus_vorrat: z?.aus_vorrat === true })).filter((z) => z.name),
+      fehlt: (Array.isArray(r.fehlt) ? r.fehlt : []).map((f) => text(f, 40)).filter(Boolean).slice(0, 5),
+      schritte: (Array.isArray(r.schritte) ? r.schritte : []).map((f) => text(f, 300)).filter(Boolean).slice(0, 10),
+      kcal: zahlIn(r.kcal, 2500),
+      kh: zahlIn(r.kh, 400),
+      ei: zahlIn(r.ei, 200),
+      zucker: zahlIn(r.zucker, 200),
+      fett: zahlIn(r.fett, 200),
+      ballast: zahlIn(r.ballast, 100),
+      gemuese: zahlIn(r.gemuese, 10),
+    }];
+  });
+  return rezepte.length ? { am: roh.am, rezepte, hinweis: text(roh.hinweis, 300) } : null;
+}
+
+/** Vorgemerkt, solange kein Netz da ist: { wunsch, at }. */
+export function kiWartetOrdnen(roh) {
+  if (!roh || typeof roh !== 'object') return null;
+  return { wunsch: text(roh.wunsch, 200), at: Number.isFinite(roh.at) ? roh.at : 0 };
+}

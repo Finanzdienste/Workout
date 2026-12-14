@@ -16,6 +16,46 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## KI-Rezepte aus dem Vorrat und „Aufgabe der Woche“ (v38, 14.12.2026)
+
+Tobi, 14.12.2026: „Ja bau die KI-Rezepte für beliebige Vorräte ein“ – und:
+„Schau mal in meine Mails, hab grad ne Mail von Uwe weitergeleitet“. In der
+Mail standen Uwes Hausaufgaben aus der Ernährungsberatung, eine je Woche.
+
+**KI-Rezepte.** Unter *Einkauf → 🏠 Zu Hause*, unter den Rezepten aus
+Vorkochen: „✨ Mit der KI: Rezepte aus allem, was da ist“ mit einem freien Wunsch („Abendessen,
+schnell“). Die App schickt nur Namen, Mengen und „läuft bald ab“ (höchstens
+80 Sachen, nichts Abgelaufenes, keine Strichcodes ohne Namen –
+`fuerKi()` in `js/vorrat.js`) an `mahlzeit-ki` (v13, Art `kochen`,
+`SYSTEM_KOCHEN`/`SCHEMA_KOCHEN`/`kochenOrdnen` in `handler.ts`). Zurück
+kommen drei Rezepte nach dem Tellerprinzip mit Zutaten (✓ = aus dem Vorrat),
+„Fehlt“, Schritten und Nährwerten je Portion. „＋ Gegessen“ trägt eine
+Portion als eigenes Gericht ein, „🛒 Fehlendes auf die Liste“ setzt das
+Fehlende auf die Einkaufsliste. Die Rezepte bleiben bis zur nächsten Frage
+gespeichert (`stand.kochenKi`, `kiRezepteOrdnen()`), also auch ohne Netz
+lesbar. Ohne Netz wird die Frage vorgemerkt (`stand.kochenWartet`): „wartet
+auf Netz“ mit „Nicht senden“, beim Ereignis `online` und beim nächsten
+Start geht sie von selbst los – mit dem Vorrat von dann, und nur einmal.
+Braucht den Freischalt-Code wie die übrige KI.
+
+**Aufgabe der Woche.** Auf *Heute* die Karte „📝 Aufgabe der Woche“ ab dem
+14.12., jede Woche die nächste (`js/aufgaben.js`): Portionsgrößen,
+Tellerprinzip, Eiweiß je Mahlzeit, Baukästen für Frühstück/Mittag/Abend,
+Bewegung, regelmäßige Hauptmahlzeiten (4–5 Stunden Abstand). Zu jeder
+Aufgabe, was die App schon weiß – die größten Portionen der Woche, das
+Eiweiß je Hauptmahlzeit mit den Quellen, wann Uwe diese Woche gegessen
+hat, an wie vielen Tagen Sport war; beim Teller zum Abhaken „Mittag nach
+dem Teller“ / „Abend nach dem Teller“ (`stand.aufgaben.teller`). „Mehr
+dazu“ blättert durch alle sechs; „Ausblenden“ blendet die Karte aus,
+*Mehr → 📝 Aufgaben aus der Ernährungsberatung* holt sie wieder. Nach sechs Wochen
+verschwindet sie von selbst, unter *Mehr* bleibt sie. Die Texte nennen
+weder Beratung noch Praxis, und wie bisher wird nichts bewertet.
+
+Test: `tests/test-mz-vorrat-ki.mjs` (Frage, Antwort, Gegessen, Fehlendes,
+ohne Netz vorgemerkt, nicht doppelt) und `tests/test-mz-aufgaben.mjs`
+(Woche nach Datum, die Helfer, Teller, Karte, Blättern, Aus- und
+Einblenden).
+
 ## Zu Hause: Vorrat mit Haltbarkeit und Rezepten daraus (v37, 14.12.2026)
 
 Tobi, 14.12.2026: „Uwe will noch ne Funktion dass man eingeben kann was man
@@ -1768,7 +1808,8 @@ Startbildschirm müsste er neu anlegen.
 | `js/lebensmittel.js` | die Liste: Kennung, Name, Portion, kcal, Kohlenhydrate, Eiweiß, Bereich, Suchwörter, Tipp |
 | `js/speicher.js` | localStorage, nur Schlüssel mit `mahlzeit.` |
 | `js/strichcode.js` | Prüfziffer, Open Food Facts, Kamera (`BarcodeDetector`) |
-| `js/vorrat.js` | Vorrat (v37): Zutat erkennen, Haltbarkeit, Rezepte aus dem, was da ist |
+| `js/vorrat.js` | Vorrat (v37): Zutat erkennen, Haltbarkeit, Rezepte aus dem, was da ist; KI-Rezepte (v38) |
+| `js/aufgaben.js` | Aufgabe der Woche (v38): sechs Aufgaben, Helfer aus den Einträgen, Teller abhaken |
 | `js/figuren.js` | Strichfiguren der Sportübungen, Start- und Endstellung |
 | `js/sport.js` | Sport: Übungen, Auswahl nach Geräten und Beschwerden, Hanteln, was heute dran ist |
 | `js/ki.js` | Freischalt-Code, Anfrage an `mahlzeit-ki`, Fotos verkleinern |

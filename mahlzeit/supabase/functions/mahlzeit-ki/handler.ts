@@ -26,6 +26,12 @@
  * Gemini kostenlos heißt: Google darf die Anfragen zum Verbessern nutzen –
  * es geht nur das Rezept, das Foto oder der Suchbegriff hin, nichts über Uwe.
  *
+ * v13 (14.12.2026), Tobi: „Ja bau die KI-Rezepte für beliebige Vorräte
+ * ein“. Art „kochen“: Die App schickt, was Uwe zu Hause hat (nur Namen,
+ * Mengen und „läuft bald ab“), dazu einen Wunsch; zurück kommen drei
+ * Rezepte nach dem Tellerprinzip, mit Nährwerten je Portion
+ * (SYSTEM_KOCHEN, SCHEMA_KOCHEN, kochenOrdnen).
+ *
  * Diese Datei kennt weder Deno noch das SDK: index.ts reicht Claude, Gemini,
  * die Suche und die Datenbank herein. So prüft tests/test-mz-ki.mjs alles hier
  * in Node.
@@ -54,7 +60,7 @@ const BILDTYPEN = ["image/jpeg", "image/png", "image/webp"];
 const HINWEISE = ["rezept", "packung", "strichcode", "suche"];
 
 export type Bild = { typ: string; daten: string };
-export type Eingabe = { art: "auswerten" | "suchen"; text: string; bilder: Bild[]; portionen: number | null; hinweis: string };
+export type Eingabe = { art: "auswerten" | "suchen" | "kochen"; text: string; bilder: Bild[]; portionen: number | null; hinweis: string };
 export type Treffer = { titel: string; url: string; text: string };
 
 export type ClaudeAntwort = {
@@ -175,6 +181,7 @@ export const SCHEMA = {
 
 /** Was zur Eingabe dazu geschrieben wird – für Claude und Gemini gleich. */
 export function nutzerText(eingabe: Eingabe, treffer: Treffer[] = []): string {
+  if (eingabe.art === "kochen") return eingabe.text;
   if (eingabe.art === "suchen") {
     const liste = treffer.map((t, i) => `[${i + 1}] ${t.titel}\n${t.url}\n${t.text}`).join("\n\n");
     return `Das ist eine Suche. Er sucht: ${eingabe.text}\n\nErgebnisse der Internetsuche:\n\n${liste || "(keine)"}`;
@@ -209,9 +216,9 @@ export function geminiRumpf(eingabe: Eingabe, treffer: Treffer[] = []): Record<s
   input.push({ type: "text", text: nutzerText(eingabe, treffer) });
   return {
     model: GEMINI_MODELL,
-    system_instruction: SYSTEM,
+    system_instruction: eingabe.art === "kochen" ? SYSTEM_KOCHEN : SYSTEM,
     input,
-    response_format: { type: "text", mime_type: "application/json", schema: ohneZusatz(SCHEMA) },
+    response_format: { type: "text", mime_type: "application/json", schema: ohneZusatz(eingabe.art === "kochen" ? SCHEMA_KOCHEN : SCHEMA) },
     // Ohne Vorgabe denkt Gemini lange nach und schickt bis dahin nur „keep-alive“
     // (21.11.: über 40 Sekunden) – für Nährwerte reicht wenig Nachdenken.
     generation_config: { max_output_tokens: 8000, thinking_level: "low" },
@@ -281,9 +288,9 @@ export function anfrageRumpf(eingabe: Eingabe, treffer: Treffer[] = []): Record<
   return {
     model: MODELL,
     max_tokens: 16000,
-    system: SYSTEM,
+    system: eingabe.art === "kochen" ? SYSTEM_KOCHEN : SYSTEM,
     messages: [{ role: "user", content: inhalt }],
-    output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
+    output_config: { effort: "medium", format: { type: "json_schema", schema: eingabe.art === "kochen" ? SCHEMA_KOCHEN : SCHEMA } },
     // Lehnt Claude Opus 5.5 ab (Sicherheitsfilter, bei Rezepten kaum zu
     // erwarten), springt ein anderes Modell ein, statt dass nichts kommt.
     betas: ["server-side-fallback-2026-07-01"],
@@ -291,11 +298,121 @@ export function anfrageRumpf(eingabe: Eingabe, treffer: Treffer[] = []): Record<
   };
 }
 
+// --- Kochen aus dem Vorrat (v13) --------------------------------------------
+
+export const MAX_VORRAT = 80;
+export const MAX_WUNSCH = 200;
+
+export const SYSTEM_KOCHEN = `Du schlägst für eine Kalorien-App Rezepte vor, die ein Mann in Deutschland aus dem kochen kann, was er zu Hause hat. Er will abnehmen und hat Probleme mit dem Blutzucker. Seine Ernährungsberatung arbeitet mit dem Tellerprinzip: die Hälfte Gemüse, ein Viertel Eiweiß (Fleisch, Fisch, Eier, Quark, Käse, Hülsenfrüchte), ein Viertel Beilage, am besten Vollkorn.
+
+Regeln:
+- Genau drei verschiedene Rezepte (zum Beispiel eine Pfanne, etwas aus dem Ofen, ein Salat oder eine Suppe), alltagstauglich, höchstens 40 Minuten, wenn er nichts anderes wünscht.
+- Nimm vor allem, was da ist. Was mit „läuft bald ab“ markiert ist, zuerst. Öl, Butter zum Braten, Salz, Pfeffer, übliche Gewürze, Brühe, Essig und Senf darf er voraussetzen.
+- Fehlt etwas Wichtiges, höchstens drei Dinge zum Einkaufen je Rezept in „fehlt“ (kurze Namen, wie auf einem Einkaufszettel). aus_vorrat: true nur für Zutaten aus seiner Liste.
+- portionen: wie er wünscht, sonst 2. Mengen für alle Portionen, alltagstauglich („1 Dose“, „200 g“, „1 Zwiebel“).
+- Nährwerte je Portion, ehrlich geschätzt: kcal, kh (Kohlenhydrate), ei (Eiweiß), zucker, fett, ballast (Ballaststoffe) in g; gemuese: Portionen Gemüse und Obst je Portion (eine Portion ≈ 100 g oder eine Handvoll).
+- schritte: drei bis acht kurze Sätze.
+- Hält er einen Wunsch fest (Abendessen, schnell, ohne Fleisch, fürs Büro), halte dich daran.
+- Kein Belehren, keine Gesundheitsratschläge. hinweis: höchstens ein Satz, was du angenommen hast, sonst leer.`;
+
+export const SCHEMA_KOCHEN = {
+  type: "object",
+  properties: {
+    rezepte: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          name: { type: "string" },
+          portionen: { type: "integer" },
+          minuten: { type: "integer" },
+          zutaten: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: { name: { type: "string" }, menge: { type: "string" }, aus_vorrat: { type: "boolean" } },
+              required: ["name", "menge", "aus_vorrat"],
+              additionalProperties: false,
+            },
+          },
+          fehlt: { type: "array", items: { type: "string" } },
+          schritte: { type: "array", items: { type: "string" } },
+          kcal: { type: "number" },
+          kh: { type: "number" },
+          ei: { type: "number" },
+          zucker: { type: "number" },
+          fett: { type: "number" },
+          ballast: { type: "number" },
+          gemuese: { type: "number" },
+        },
+        required: ["name", "portionen", "minuten", "zutaten", "fehlt", "schritte", "kcal", "kh", "ei", "zucker", "fett", "ballast", "gemuese"],
+        additionalProperties: false,
+      },
+    },
+    hinweis: { type: "string" },
+  },
+  required: ["rezepte", "hinweis"],
+  additionalProperties: false,
+};
+
+/** Was die App schickt: { art: "kochen", vorrat: [{ n, menge?, bald? }], wunsch? } → Text für die KI. */
+function kochenPruefen(r: Record<string, unknown>): Eingabe | string {
+  const liste = Array.isArray(r.vorrat) ? r.vorrat : [];
+  const zeilen: string[] = [];
+  for (const x of liste.slice(0, MAX_VORRAT)) {
+    const v = (x ?? {}) as Record<string, unknown>;
+    const n = kurz(v.n, 60);
+    if (!n) continue;
+    const menge = kurz(v.menge, 30);
+    zeilen.push(`- ${menge ? `${menge} ` : ""}${n}${v.bald === true ? " (läuft bald ab)" : ""}`);
+  }
+  if (!zeilen.length) return "Was hast du zu Hause? Die Liste ist leer.";
+  const wunsch = kurz(r.wunsch, MAX_WUNSCH);
+  const text = `Das hat er zu Hause:\n${zeilen.join("\n")}${wunsch ? `\n\nSein Wunsch: ${wunsch}` : ""}`;
+  return { art: "kochen", text, bilder: [], portionen: null, hinweis: "kochen" };
+}
+
+const liste = (x: unknown, max: number, laenge: number) => (Array.isArray(x) ? x : []).map((y) => kurz(y, laenge)).filter(Boolean).slice(0, max);
+
+/** Die Rezepte in Grenzen – höchstens drei, Zahlen je Portion so, wie ein Teller sie haben kann. */
+export function kochenOrdnen(roh: Record<string, unknown>) {
+  const rezepte = (Array.isArray(roh.rezepte) ? roh.rezepte : []).slice(0, 3).flatMap((x) => {
+    const r = (x ?? {}) as Record<string, unknown>;
+    const name = kurz(r.name, 60);
+    const zutaten = (Array.isArray(r.zutaten) ? r.zutaten : []).slice(0, 20).flatMap((z) => {
+      const q = (z ?? {}) as Record<string, unknown>;
+      const n = kurz(q.name, 60);
+      return n ? [{ name: n, menge: kurz(q.menge, 30), aus_vorrat: q.aus_vorrat === true }] : [];
+    });
+    const kcal = zahl(r.kcal, 2500);
+    if (!name || !zutaten.length || !kcal) return [];
+    const p = Number(r.portionen);
+    return [{
+      name,
+      portionen: Number.isInteger(p) && p >= 1 && p <= 12 ? p : 2,
+      minuten: zahl(r.minuten, 240),
+      zutaten,
+      fehlt: liste(r.fehlt, 5, 40),
+      schritte: liste(r.schritte, 10, 300),
+      kcal,
+      kh: zahl(r.kh, 400),
+      ei: zahl(r.ei, 200),
+      zucker: zahl(r.zucker, 200),
+      fett: zahl(r.fett, 200),
+      ballast: zahl(r.ballast, 100),
+      gemuese: zahl(r.gemuese, 10, 1),
+    }];
+  });
+  if (!rezepte.length) return null;
+  return { rezepte, hinweis: kurz(roh.hinweis, 300) };
+}
+
 // --- Eingabe prüfen --------------------------------------------------------
 
 export function eingabePruefen(roh: unknown): Eingabe | string {
   if (!roh || typeof roh !== "object") return "Kein JSON.";
   const r = roh as Record<string, unknown>;
+  if (r.art === "kochen") return kochenPruefen(r);
   if (r.art === "suchen") {
     const q = typeof r.text === "string" ? r.text.replace(/\s+/g, " ").trim() : "";
     if (q.length < 2) return "Wonach soll ich suchen?";
@@ -542,13 +659,16 @@ export function erstelleHandler(env: Umgebung) {
     let ergebnis = null;
     if (antwort.stop !== "refusal" && antwort.stop !== "max_tokens") {
       try {
-        ergebnis = ergebnisOrdnen(JSON.parse(antwort.text), treffer);
+        ergebnis = eingabe.art === "kochen" ? kochenOrdnen(JSON.parse(antwort.text)) : ergebnisOrdnen(JSON.parse(antwort.text), treffer);
       } catch {
         ergebnis = null;
       }
     }
     await env.merken({ hash, art: eingabe.hinweis, usd, modell: antwort.modell, ok: !!ergebnis, grund: ergebnis ? "ok" : "unlesbar", versuche, ms: Date.now() - beginn }).catch((e) => console.error("merken:", e));
-    if (!ergebnis) return fehler(502, eingabe.art === "suchen" ? "Daraus ließ sich nichts ablesen. Anders schreiben – oder selbst eintragen." : "Die KI konnte das nicht auswerten. Versuch es mit einem schärferen Foto oder als Text.");
-    return json(200, { ergebnis });
+    if (!ergebnis) {
+      return fehler(502, eingabe.art === "kochen" ? "Die KI hat gerade keine brauchbaren Rezepte geliefert. Bitte noch einmal versuchen."
+        : eingabe.art === "suchen" ? "Daraus ließ sich nichts ablesen. Anders schreiben – oder selbst eintragen." : "Die KI konnte das nicht auswerten. Versuch es mit einem schärferen Foto oder als Text.");
+    }
+    return json(200, eingabe.art === "kochen" ? { kochen: ergebnis } : { ergebnis });
   };
 }

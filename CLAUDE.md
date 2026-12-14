@@ -475,6 +475,11 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Rezepte aus Vorkochen nach dem, was da ist und bald abläuft, „Fehlendes
   auf die Einkaufsliste“, auf *Heute* „⏰ Bald aufbrauchen“ (`js/vorrat.js`,
   `stand.vorrat`). Test `tests/test-mz-vorrat.mjs`.
+  Mahlzeit v38 (14.12.): „✨ Mit der KI: Rezepte aus allem, was da ist“ im Vorrat – drei
+  KI-Rezepte aus dem, was da ist (`mahlzeit-ki` v13, Art `kochen`; ohne Netz
+  vorgemerkt), und „📝 Aufgabe der Woche“ auf *Heute*: Uwes Hausaufgaben aus
+  der Ernährungsberatung (Mail vom 14.12., je Woche eine, `js/aufgaben.js`).
+  Tests `tests/test-mz-vorrat-ki.mjs`, `tests/test-mz-aufgaben.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

@@ -471,3 +471,33 @@ a.knopf { text-decoration: none; display: inline-flex; align-items: center; }
 .vr-fehlt { margin: .2rem 0 .4rem; color: var(--leise); }
 .vr-bald-liste { margin: .2rem 0 .6rem; padding-left: 1.1rem; }
 #vorrat-karte .vk-sache { margin-bottom: .5rem; }
+
+/* KI-Rezepte aus dem Vorrat (v38) */
+.vr-ki-form label { font-weight: 600; display: block; margin: .4rem 0 .3rem; }
+.vr-ki-form input { width: 100%; font-size: 1rem; padding: .6rem .8rem; border: 1.5px solid var(--linie); border-radius: 12px; background: var(--karte); color: var(--text); margin-bottom: .6rem; }
+.vr-ki-liste { list-style: none; margin: .6rem 0 0; padding: 0; }
+.vr-ki-rezept { border-top: 1px solid var(--linie); padding: .6rem 0; }
+.vr-ki-rezept h4 { margin: 0 0 .2rem; font-size: 1.05rem; }
+.vr-ki-rezept p { margin: .15rem 0; }
+.vr-ki-rezept details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+.vr-ki-zutaten, .vr-ki-schritte { margin: .3rem 0 .5rem; padding-left: 1.2rem; }
+.vr-ki-schritte li { margin-bottom: .3rem; }
+
+/* Aufgabe der Woche (v38) */
+.aufgabe h3 small { font-weight: 400; font-size: .8rem; }
+.aufgabe-liste, .aufgabe-tipps { margin: .3rem 0 .6rem; padding-left: 1.2rem; }
+.aufgabe-liste li, .aufgabe-tipps li { margin-bottom: .2rem; }
+.teller-zeile { display: flex; gap: .8rem; align-items: center; margin: .4rem 0; }
+.teller-bild { width: 120px; height: 120px; flex: none; display: block; margin: .3rem auto; }
+.teller-zeile .teller-bild { margin: 0; width: 104px; height: 104px; }
+.teller-bild path { stroke: var(--karte); stroke-width: 2; }
+.teller-gemuese { fill: #7cb342; }
+.teller-eiweiss { fill: #e57373; }
+.teller-beilage { fill: #f2c14e; }
+.teller-bild text { font-size: 10px; font-weight: 700; fill: #1b1b1b; }
+.mahlzeiten-woche { width: 100%; border-collapse: collapse; font-size: .85rem; margin: .4rem 0; }
+.mahlzeiten-woche th, .mahlzeiten-woche td { text-align: center; padding: .25rem .1rem; }
+.mahlzeiten-woche tbody th { text-align: left; font-weight: 600; white-space: nowrap; }
+.mahlzeiten-woche td { color: var(--leise); }
+.mahlzeiten-woche td.an { color: var(--haupt); font-weight: 800; }
+.aufgabe-blaettern { justify-content: space-between; margin-top: 1rem; }

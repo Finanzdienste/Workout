@@ -8,7 +8,8 @@
 
 import { sportOrdnen } from './sport.js';
 import { einkaufOrdnen, leer as einkaufLeer } from './einkauf.js';
-import { vorratOrdnen } from './vorrat.js';
+import { vorratOrdnen, kiRezepteOrdnen, kiWartetOrdnen } from './vorrat.js';
+import { tellerOrdnen } from './aufgaben.js';
 
 // --- Tage ------------------------------------------------------------------
 
@@ -820,6 +821,7 @@ export function leererStand() {
     medis: [],
     einkauf: einkaufLeer(),
     vorrat: [],
+    aufgaben: { teller: {} },
     genommen: {},
     hinweise: {},
     sicherung: null,
@@ -862,6 +864,13 @@ export function ordnen(roh) {
   s.einkauf = einkaufOrdnen(roh.einkauf);
   // v37: was zu Hause ist (js/vorrat.js).
   s.vorrat = vorratOrdnen(roh.vorrat);
+  // v38: Rezepte der KI aus dem Vorrat, und was ohne Netz darauf wartet.
+  const ki = kiRezepteOrdnen(roh.kochenKi);
+  if (ki) s.kochenKi = ki;
+  const wartet = kiWartetOrdnen(roh.kochenWartet);
+  if (wartet) s.kochenWartet = wartet;
+  // v38: Aufgabe der Woche – welcher Teller nach dem Tellerprinzip war.
+  s.aufgaben = { teller: tellerOrdnen(roh.aufgaben?.teller) };
   if (roh.meldung === false) s.meldung = false;
   // v14: ob Tobi auch das Essen sieht – fehlt es, ist noch nicht gefragt.
   if (typeof roh.essenTeilen === 'boolean') s.essenTeilen = roh.essenTeilen;
