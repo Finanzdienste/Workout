@@ -27,8 +27,10 @@ import * as WE from './wette.js';
 import * as VR from './vorrat.js';
 import * as AU from './aufgaben.js';
 import * as FU from './fuehrung.js';
+import * as B from './bericht.js';
+import { berichtPdf } from './bericht-pdf.js';
 
-export const FASSUNG = 'v40';
+export const FASSUNG = 'v41';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -1147,7 +1149,7 @@ function seiteMehr(stand) {
   </section>
   <section class="karte" id="karte-protokoll">
     <h3>📋 Ernährungsprotokoll</h3>
-    <p>Für die Ernährungsberatung: alles, was du eingetragen hast, Tag für Tag – zum Teilen, Drucken oder als PDF. Nichts doppelt aufschreiben.</p>
+    <p>Für die Ernährungsberatung: alles, was du eingetragen hast, Tag für Tag – als PDF mit Überblick und Grafiken, als Text oder zum Drucken. Nichts doppelt aufschreiben.</p>
     <button type="button" class="knopf" data-tun="protokoll">Protokoll ansehen</button>
   </section>
   <section class="karte" id="karte-sicherung">
@@ -2374,6 +2376,18 @@ function protokollSpanne() {
 function protokollHtml(stand) {
   const { von, bis } = protokollSpanne();
   const tage = R.protokollTage(stand, von, bis);
+  const b = B.bericht(stand, von, bis, { heute: heute(), aufgaben: false });
+  const mitAufgaben = heute() >= AU.START;
+  const kachel = (wert, einheit, n) => `<div class="pk-kachel"><strong>${wert === null ? '–' : R.zahl(wert)}</strong> <small>${einheit}</small><span>${n}</span></div>`;
+  const zeitenTeile = b.zeiten.haupt.filter((h) => h.schnitt !== null).map((h) => `${h.n} ${AU.uhrText(h.schnitt)}`);
+  const ueberblick = tage.length ? `
+        <section class="pk-ueberblick" id="protokoll-ueberblick">
+          <h3>Im Schnitt pro Tag <small class="leise">(${b.tageMit} ${b.tageMit === 1 ? 'Tag' : 'Tage'} mit Einträgen)</small></h3>
+          <div class="pk-kacheln">${kachel(b.schnitt.kcal, 'kcal', 'Energie')}${kachel(b.schnitt.ei, 'g', 'Eiweiß')}${kachel(b.schnitt.kh, 'g', 'Kohlenhydrate')}${kachel(b.schnitt.fe, 'g', 'Fett')}</div>
+          ${b.energie ? `<div class="pk-energie" aria-label="Woher die Energie kommt"><span style="flex:${b.energie.kh}" class="pk-kh">KH ${b.energie.kh} %</span><span style="flex:${b.energie.ei}" class="pk-ei">Eiweiß ${b.energie.ei} %</span><span style="flex:${b.energie.fe}" class="pk-fe">Fett ${b.energie.fe} %</span></div>` : ''}
+          <div class="pk-balken" aria-hidden="true">${b.kcalJeTag.map((t) => `<span class="${t.hafer ? 'hafer' : ''}" style="height:${t.kcal ? Math.max(4, Math.round((t.kcal / Math.max(...b.kcalJeTag.map((x) => x.kcal || 0), 1)) * 100)) : 0}%" title="${esc(R.datumKurz(t.tag))}"></span>`).join('')}</div>
+          ${zeitenTeile.length ? `<p class="klein">Gegessen im Schnitt: ${esc(zeitenTeile.join(' · '))}</p>` : ''}
+        </section>` : '';
   return `
     <div class="ebene-kopf">
       <button type="button" class="rund" data-tun="ebene-zu" aria-label="Schließen">✕</button>
@@ -2381,14 +2395,19 @@ function protokollHtml(stand) {
     </div>
     <div class="ebene-inhalt protokoll">
       <div class="chips nicht-drucken" role="group" aria-label="Zeitraum">${PROTOKOLL_ZEITRAUM.map((x) => `<button type="button" class="chip" data-tun="protokoll-zeitraum" data-z="${x.z}" aria-pressed="${ebene.zeitraum === x.z}">${x.n}</button>`).join('')}</div>
+      <label class="pk-name nicht-drucken" for="protokoll-name">Name auf dem Protokoll <small class="leise">(freiwillig)</small>
+        <input type="text" id="protokoll-name" maxlength="60" autocomplete="name" value="${esc(stand.protokollName || '')}" placeholder="z. B. dein Vor- und Nachname"></label>
+      ${mitAufgaben ? `<label class="haken-zeile nicht-drucken"><input type="checkbox" id="protokoll-aufgaben" ${ebene.aufgaben === false ? '' : 'checked'}> Hausaufgaben mit ins PDF</label>` : ''}
       <div class="reihe nicht-drucken">
-        <button type="button" class="knopf haupt" data-tun="protokoll-teilen" id="protokoll-teilen" ${tage.length ? '' : 'disabled'}>📤 Teilen</button>
-        <button type="button" class="knopf" data-tun="protokoll-drucken" id="protokoll-drucken" ${tage.length ? '' : 'disabled'}>🖨️ Drucken / PDF</button>
+        <button type="button" class="knopf haupt" data-tun="protokoll-pdf" id="protokoll-pdf" ${tage.length ? '' : 'disabled'}>📄 Als PDF schicken</button>
+        <button type="button" class="knopf" data-tun="protokoll-teilen" id="protokoll-teilen" ${tage.length ? '' : 'disabled'}>📤 Als Text</button>
+        <button type="button" class="knopf leise" data-tun="protokoll-drucken" id="protokoll-drucken" ${tage.length ? '' : 'disabled'}>🖨️ Drucken</button>
       </div>
-      <p class="klein leise nicht-drucken">„Teilen“ schickt es als Text, etwa per WhatsApp oder Mail. „Drucken / PDF“: auf dem iPhone im Druckfenster auf das Teilen-Symbol – dann ist es ein PDF.</p>
+      <p class="klein leise nicht-drucken">Das PDF hat vorne einen Überblick mit Grafiken – Schnitt je Tag, Kalorien je Tag, wann gegessen wurde, deine Messwerte – und danach jeden Tag als Tabelle. Es geht direkt per WhatsApp oder Mail raus, auch ohne Netz.</p>
       <div class="druck" id="protokoll">
-        <h2 class="nur-drucken">Ernährungsprotokoll</h2>
+        <h2 class="nur-drucken">Ernährungsprotokoll${stand.protokollName ? ` · ${esc(stand.protokollName)}` : ''}</h2>
         <p class="leise" id="protokoll-spanne">${esc(R.datumLang(von))} bis ${esc(R.datumLang(bis))}</p>
+        ${ueberblick}
         ${tage.length ? tage.map((t) => `<section class="protokoll-tag">
           <h3>${esc(R.datumLang(t.tag))}${t.hafer ? ' · 🌾 Hafertag' : ''}</h3>
           ${t.zeiten.map((z) => `<h4>${esc(z.n)}</h4><ul>${z.eintraege.map((e) => `<li><span>${esc(e.text)}</span><span class="wert">${R.zahl(e.kcal)} kcal</span></li>`).join('')}</ul>`).join('')}
@@ -2398,6 +2417,37 @@ function protokollHtml(stand) {
         <p class="klein leise">Die kcal sind Richtwerte aus der App „Mahlzeit“.</p>
       </div>
     </div>`;
+}
+
+/*
+ * v41: das Protokoll als PDF-Datei (js/bericht.js rechnet, js/bericht-pdf.js
+ * zeichnet). Alles läuft ohne Netz und ohne await vor navigator.share – iOS
+ * teilt eine Datei nur direkt nach dem Tippen. Wo Teilen mit Datei nicht geht
+ * (Computer), lädt die App die Datei herunter.
+ */
+function protokollPdf() {
+  const { von, bis } = protokollSpanne();
+  const b = B.bericht(lesen(), von, bis, { heute: heute(), aufgaben: ebene?.aufgaben !== false });
+  const datei = new File([berichtPdf(b, { datum: new Date() })], B.dateiname(b), { type: 'application/pdf' });
+  if (navigator.share && navigator.canShare?.({ files: [datei] })) {
+    navigator.share({ files: [datei], title: 'Ernährungsprotokoll' }).catch((e) => {
+      if (e?.name !== 'AbortError') pdfHerunterladen(datei);
+    });
+    return;
+  }
+  pdfHerunterladen(datei);
+}
+
+function pdfHerunterladen(datei) {
+  const url = URL.createObjectURL(datei);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = datei.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  meldung('PDF gespeichert – es liegt bei den Downloads.');
 }
 
 async function protokollTeilen() {
@@ -3697,6 +3747,7 @@ document.addEventListener('click', (ev) => {
     case 'wie-vorher': wieVorherEintragen(el.dataset.z, el.dataset.quelle); break;
     case 'protokoll-zeitraum': ebene.zeitraum = el.dataset.z; zeigeEbene(); break;
     case 'protokoll-teilen': protokollTeilen(); break;
+    case 'protokoll-pdf': protokollPdf(); break;
     case 'protokoll-drucken': window.print(); break;
     case 'uhr-kopieren': {
       const k = lesen().uhr?.k;
@@ -4211,6 +4262,12 @@ document.addEventListener('focusout', (ev) => { if (ev.target.id === 'aufgabe-no
 window.addEventListener('pagehide', notizSichern);
 
 document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'protokoll-name') {
+    // v41: der Name oben im PDF – nur auf diesem Handy, geht an niemanden.
+    const name = ev.target.value.trim().slice(0, 60);
+    aendern((s) => { if (name) s.protokollName = name; else delete s.protokollName; });
+    return;
+  }
   if (ev.target.id === 'aufgabe-notiz') {
     clearTimeout(notizUhr);
     notizUhr = setTimeout(notizSichern, 500);
@@ -4307,6 +4364,10 @@ document.addEventListener('keydown', (ev) => {
 });
 
 document.addEventListener('change', (ev) => {
+  if (ev.target.id === 'protokoll-aufgaben' && ebene?.art === 'protokoll') {
+    ebene.aufgaben = ev.target.checked;
+    return;
+  }
   if (ev.target.id === 'einlesen' && ev.target.files?.[0]) {
     einlesen(ev.target.files[0]);
     ev.target.value = '';

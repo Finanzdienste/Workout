@@ -16,6 +16,54 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Ernährungsprotokoll als PDF (v41, 14.12.2026)
+
+Tobi: „wir können das was Uwe ihr gibt ja so geisteskrank geil aufbereiten
+dass sie von selbst hellhörig wird“ – „ihr“ ist Uwes Ernährungsberaterin.
+Davor hatte er gefragt, ob sich seine Apps verkaufen lassen; Werbe-Mails an
+Beraterinnen sind ohne deren Zustimmung verboten (§ 7 UWG), Uwe als Bote
+wollte er nicht. Also soll das Protokoll selbst überzeugen.
+
+Bis v40 gab es das Protokoll (v16) als Text zum Teilen und als Druckansicht
+des Browsers. Jetzt baut die App eine **echte PDF-Datei**, ohne Netz und ohne
+Bibliothek (`js/pdf.js`: PDF 1.4 mit den Standardschriften Helvetica,
+Breiten aus den Adobe-AFM-Tabellen; `js/bericht.js` rechnet,
+`js/bericht-pdf.js` setzt):
+
+- **Seite 1–2, Überblick:** grüner Kopf mit Name und Zeitraum, sechs Kacheln
+  (Energie, Eiweiß, Kohlenhydrate mit KE, Fett, Zucker, Ballaststoffe – je
+  Tag im Schnitt), Anteile an der Energie, Kalorien je Tag als Balken
+  (Hafertage in Haferfarbe, Ø daneben), Verteilung über den Tag, Obst und
+  Gemüse, selbst eingeschätzte Portionen, Messwerte (Gewicht von–bis,
+  Blutzucker, Blutdruck, HbA1c, Schlaf, Schritte, Bewegung), „Wann gegessen
+  wurde“ als Zeitleiste mit Blutzucker-Rauten und den häufigsten
+  Lebensmitteln.
+- **Dann Tag für Tag:** je Tag eine Tabelle Uhrzeit / Was und wie viel /
+  kcal / KH / Eiweiß / Fett, nach Tageszeit, mit den Messungen und der
+  Bewegung des Tages.
+- **Zu den Hausaufgaben:** der Text von „📋 Für den nächsten Termin“ (v40),
+  abschaltbar mit dem Haken über den Knöpfen.
+- **Unten auf jeder Seite** klein „erstellt mit der App Mahlzeit“ – mit
+  Absicht nur der Name der App, keine Adresse, kein Telefon. Fragt die
+  Beraterin, erzählt Uwe von selbst.
+
+Wie die App bewertet auch das PDF nichts: keine Zielwerte, keine Ampeln.
+Fehlt ein Nährwert bei mehr als 20 % der Kalorien (Einträge vor v29/v36),
+steht „–“ mit Fußnote statt einer zu kleinen Zahl.
+
+In der App: *Heute* oder *Mehr* → „📋 Ernährungsprotokoll“ → Zeitraum →
+Name (wird gemerkt, `stand.protokollName`) → **📄 Als PDF schicken**. Auf dem
+Handy geht das Teilen-Fenster mit der Datei auf (WhatsApp, Mail); wo das
+nicht geht, wird sie heruntergeladen. Das PDF entsteht ohne `await` vor
+`navigator.share` – das iPhone lässt Teilen nur direkt nach dem Tipp zu.
+Über dem Protokoll steht derselbe Überblick in klein (Kacheln, Balken).
+„📤 Als Text“ und „🖨️ Drucken“ bleiben.
+
+Test: `tests/test-mz-bericht.mjs` (Rechnung, Aufbau der Datei samt
+Querverweistabelle, Text, Teilen, Download, Name, ohne Netz; mit
+erfundenen Daten aus `tests/mz-bericht-stand.mjs`).
+
+
 ## Bei den Hausaufgaben begleiten (v40, 14.12.2026)
 
 Tobi: „Uwe meinte er muss noch all die Sachen aufessen die er eh zuhause

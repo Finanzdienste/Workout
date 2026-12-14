@@ -872,6 +872,8 @@ export function ordnen(roh) {
   // v38: Aufgabe der Woche – welcher Teller nach dem Tellerprinzip war.
   s.aufgaben = aufgabenOrdnen(roh.aufgaben);
   if (roh.meldung === false) s.meldung = false;
+  // v41: der Name oben im Ernährungsprotokoll (nur auf dem Handy).
+  if (typeof roh.protokollName === 'string' && roh.protokollName.trim()) s.protokollName = roh.protokollName.trim().slice(0, 60);
   // v14: ob Tobi auch das Essen sieht – fehlt es, ist noch nicht gefragt.
   if (typeof roh.essenTeilen === 'boolean') s.essenTeilen = roh.essenTeilen;
   if (/^[a-z0-9]{16,40}$/.test(roh.uhr?.k || '')) s.uhr = { k: roh.uhr.k };

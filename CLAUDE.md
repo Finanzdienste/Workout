@@ -490,6 +490,13 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   `aendern()`) mit Abständen, Notiz je Aufgabe, „📋 Für den nächsten
   Termin“ als Text zum Teilen (`stand.aufgaben`, `js/aufgaben.js`). Uwe isst
   laut Tobi erst auf, was zu Hause ist. Test `tests/test-mz-aufgaben.mjs`.
+  Mahlzeit v41 (14.12.): Ernährungsprotokoll als echtes PDF („📄 Als PDF
+  schicken“) – Überblick mit Kacheln und Grafiken, dann Tag für Tag als
+  Tabelle, unten „erstellt mit der App Mahlzeit“ (nur der Name, keine
+  Kontaktdaten). Eigener PDF-Schreiber ohne Bibliothek (`js/pdf.js`,
+  `js/bericht.js`, `js/bericht-pdf.js`). Tobi: „so geisteskrank geil
+  aufbereiten dass sie von selbst hellhörig wird“ (Uwes Beraterin). Keine
+  Werbe-Mails an Fremde (§ 7 UWG). Test `tests/test-mz-bericht.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,
