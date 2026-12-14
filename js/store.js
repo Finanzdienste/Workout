@@ -84,6 +84,15 @@ const DEFAULT_STATE = {
   // Supersätze: zwei verträgliche Übungen im Wechsel statt lange Pausen.
   // Welche zwei zusammenpassen, entscheidet js/supersatz.js.
   supersatz: false,
+  // „Büro + Zuhause" (v279): eine Einheit, zwei Orte – im Büro, was ohne
+  // Hanteln gut geht, zu Hause der Rest mit Hanteln. Gilt nur zusammen mit
+  // `mode: 'db'` (bueroAn() in js/buero.js). `bueroWahl` ist die eigene
+  // Zuordnung je Übung, wo sie von der Vorgabe abweicht: { exId: 'buero' |
+  // 'heim' }. An der Einheit selbst steht `teil: true`, sobald sie im Büro
+  // angefangen wurde (bueroStart()); ihr Modus sagt dann, wo man gerade ist –
+  // 'bw' im Büro, 'db' zu Hause.
+  teilen: false,
+  bueroWahl: {},
   rest: null,            // laufende Pause: { endsAt, total, next }
   weights: {},           // Arbeitsgewicht je Übung in kg, vom Nutzer gepflegt
   bands: {},             // Bandstärke je Übung: 'gelb' (leicht) oder 'rot' (schwer)
@@ -678,12 +687,59 @@ export function getState() { return state; }
  * noch so dasteht, gibt die Wahl hier frei. Trainiertes und Abgeschlossenes
  * bleibt in seiner Variante.
  */
-export function setMode(mode) {
+export function setMode(mode, teilen = false) {
   state.mode = mode === 'bw' ? 'bw' : 'db';
+  // „Büro + Zuhause" gibt es nur mit Hanteln; jede Wahl unter Mehr sagt es neu.
+  state.teilen = !!teilen && state.mode === 'db';
   Object.keys(state.log).forEach((k) => {
     const e = state.log[k];
-    if (e && e.mode && !e.done && !isStarted(k)) delete e.mode;
+    if (!e || e.done) return;
+    if (e.mode && !isStarted(k)) delete e.mode;
+    // Eine geteilte Einheit, die noch läuft, folgt der neuen Wahl wie jede
+    // andere: Ohne „Büro + Zuhause" ist sie eine gewöhnliche Einheit, in der
+    // die Sätze beider Varianten zusammen zählen. Mit bleibt sie geteilt.
+    if (e.teil && (!state.teilen || !isStarted(k))) delete e.teil;
   });
+  persist();
+  emit();
+}
+
+/**
+ * Büro + Zuhause: die Einheit im Büro anfangen (oder dorthin zurück).
+ *
+ * Ihr Modus wird 'bw', ohne die Wahl unter Mehr anzufassen – die nächste
+ * Einheit steht wieder mit Hanteln da, bis auch sie im Büro angefangen wird.
+ * setWorkoutMode() täte genau das Falsche: Es stellt die Wahl für alle um.
+ */
+export function bueroStart(n) {
+  const e = ensure(n);
+  e.mode = 'bw';
+  e.teil = true;
+  persist();
+  emit();
+}
+
+/** Büro + Zuhause: zu Hause weiter – der Rest mit Hanteln. Geteilt bleibt sie. */
+export function heimWeiter(n) {
+  const e = state.log[n];
+  if (!e || !e.teil) return;
+  e.mode = 'db';
+  persist();
+  emit();
+}
+
+/** Ist diese Einheit geteilt (im Büro angefangen)? */
+export function istGeteilt(n) {
+  const e = state.log[n];
+  return !!(e && e.teil);
+}
+
+/** Die eigene Zuordnung einer Übung: 'buero', 'heim' oder null für die Vorgabe. */
+export function setBueroWahl(exId, wahl) {
+  const neu = { ...(state.bueroWahl || {}) };
+  if (wahl === 'buero' || wahl === 'heim') neu[exId] = wahl;
+  else delete neu[exId];
+  state.bueroWahl = neu;
   persist();
   emit();
 }
@@ -1063,6 +1119,12 @@ export function startSession(n) {
 /** `bis`: siehe clockStop() – nur der Tagesabschluss gibt es mit. */
 export function endSession(bis) {
   clockStop(bis);
+  // Im Büro gestartet und ohne einen Satz wieder aufgehört: Dann ist nichts
+  // geteilt, und die Einheit steht wieder mit Hanteln da (bueroStart()).
+  if (state.session) {
+    const e = state.log[state.session.n];
+    if (e && e.teil && !e.done && !isStarted(state.session.n)) { delete e.teil; delete e.mode; }
+  }
   state.session = null;
   persist();
   emit();
@@ -1257,7 +1319,11 @@ export function resetWorkout(n, mode) {
   syncStartedOn(n);
   // Steht danach nichts mehr, ist der nächste Anlauf ein neuer – mit der
   // Nacharbeit, die dann gilt, und mit dem Zusatztag, der dann gilt.
-  if (!isStarted(n)) { delete e.nachFest; delete e.nachWarum; delete e.zusatz; }
+  if (!isStarted(n)) {
+    delete e.nachFest; delete e.nachWarum; delete e.zusatz;
+    // Und geteilt ist sie auch nicht mehr (bueroStart()): wieder mit Hanteln.
+    if (e.teil && !e.done) { delete e.teil; delete e.mode; }
+  }
   // Nicht mehr abgeschlossen – dann sagt die Zeile zum Tagesabschluss über sie
   // nichts mehr, was stimmt.
   if (!e.done) abschlussOhne(n);
@@ -1284,6 +1350,9 @@ export function verwirfEinheit(n) {
   delete e.paare;
   delete e.nachFest;
   delete e.nachWarum;
+  // Und die Teilung: Eine verworfene Einheit steht wieder da wie vor dem
+  // Start – mit Hanteln, ungeteilt (bueroStart()).
+  if (e.teil) { delete e.teil; delete e.mode; }
   // Und der eingefügte Zusatztag: Verworfen ist verworfen. pruefeZusatztag()
   // in js/tagstart.js legt danach einen neuen Träger an, und die Einheit zeigt ihn
   // wieder – neu gerechnet, wie vor dem ersten Satz.

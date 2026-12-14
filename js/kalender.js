@@ -43,7 +43,7 @@
  */
 import * as store from './store.js';
 import { PLAN } from './data.js';
-import { ZUSATZ_NAME, completedMode, effDate, exOf, resolve, workoutByNo } from './plan.js';
+import { ZUSATZ_NAME, completedMode, effDate, exOf, resolve, teilung, workoutByNo } from './plan.js';
 import { todayISO } from './dates.js';
 import { terminText } from './ics.js';
 import { naechsteEinheit } from './tagstart.js';
@@ -62,6 +62,14 @@ export const KENNUNG = /^[a-z0-9]{1,24}-\d{1,4}-z?\d{1,4}$/;
  */
 function posten(n, zusatz) {
   const mode = store.workoutMode(n);
+  // Büro + Zuhause (v279): Eine geteilte Einheit steht im Kalender, wie sie
+  // gemacht wird – der Büro-Teil ohne Hanteln, der Rest mit (teilung() in
+  // js/plan.js). Aus einem Modus allein stünden die Klimmzüge als
+  // Bodyweight-Fassung da oder die Liegestütze als Floor Press.
+  if (zusatz && store.istGeteilt(n)) {
+    const t = teilung(n);
+    if (t) return [...t.buero.map((it) => resolve(it, 'bw')), ...t.heim.map((it) => resolve(it, 'db'))];
+  }
   const w = workoutByNo(n, mode);
   return (zusatz ? w.ex : exOf(w, mode)).map((it) => resolve(it, mode));
 }

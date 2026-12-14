@@ -186,8 +186,46 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   ältere Code. Der stündliche Lauf kommt bei Tobi zur halben Stunde; eine
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
-## Stand (05.12.2026)
-- Workout v278: Im Skript läuft To Do vor dem Kalender (`todoZuerst_()` in
+## Stand (13.12.2026)
+- Workout v281: **Büro + Zuhause von selbst** – Montag bis Freitag (kein
+  bundesweiter Feiertag) vor 16 Uhr steht eine noch nicht angefangene Einheit
+  als Büro-Workout da, sonst ganz mit Hanteln; der andere Weg ist der kleine
+  Knopf (`bueroTag()`, `BUERO_BIS` in `js/buero.js`, `bueroVorgabe()` in
+  `js/plan.js`, `sicht()` in `js/app.js`). Das ist eine Ansicht: Im Protokoll
+  steht nichts, bis gestartet oder in der Liste abgehakt wird. Nach dem Büro
+  wechselt die Einheit von selbst auf „zu Hause", und die Startseite zeigt nur
+  noch den Rest; jedes Workout zählt für sich (`teilFortschritt()`), der Tag
+  über `progressOf()`. Kalender und To Do bleiben ein Eintrag je Tag. Tobi:
+  „Find es sollte an Wochentagen schon voreingestellt sein und es sollten
+  einfach zwei unabhängige Workouts sein." Tests mit Büro brauchen eine
+  gestellte Uhr (`page.clock.setFixedTime`, `tests/test-buero.mjs`).
+- v280: In der Fokusansicht stehen die Satz-Knöpfe direkt unter Gewicht und
+  Scheibenzeile; Aufwärmen, „Statt …", Anfänger- und Haltungszeile darunter,
+  die Figur nimmt nur den Rest (`tests/test-pause-knoepfe.mjs`). Reverse Snow
+  Angel: „Daumen zur Decke, Handflächen nach außen" statt „Handrücken nach
+  oben". Das Handtuch beim einbeinigen Sliding Leg Curl (rutschte Tobi vom
+  Fuß): erledigt ohne Änderung – „Sliding leg curl hat heute gut
+  funktioniert" (13.12.).
+- Volle Suite am 13.12. (v280, v281): außer den 12 in `test-kalender-sync`
+  kippten in `test-tagesabschluss` je Lauf andere einzelne Zeitprüfungen (4,
+  5, 10) und einmal eine in `test-mz-einnahme`; allein gestartet waren beide
+  grün (218 bzw. 41).
+- Davor v279: **Büro + Zuhause** – dritte Wahl unter *Mehr → Womit
+  trainierst du* (`teilen` im Store, nur mit Hanteln). Eine Einheit, zwei
+  Orte: Startseite mit *▶︎ Im Büro* und *🏠 Alles zu Hause*; im Büro nur die
+  Übungen, die ohne Hanteln gut gehen (Liegestütze, Band, Waden, Bauch –
+  `js/buero.js`, je Übung verlegbar, `bueroWahl`), in der Bodyweight-Fassung;
+  der letzte Satz dort beendet den Büro-Teil, nicht den Tag
+  (`bueroTeilEnde()`); zu Hause der Rest mit Hanteln (`heimWeiter()`). Die
+  Einheit trägt `teil: true`, ihr Modus sagt den Ort (`bw` Büro, `db`
+  Zuhause); angezeigt wird über `einheitSicht()`, gezählt über `teilung()`
+  (beide `js/plan.js`) – `workoutByNo()`, `exOf()`, `exBasis()` bleiben die
+  ganze Einheit. Tobi: „Kann mans nicht so machen dass ich die Übungen bei
+  denen es Sinn macht immer im Büro mach und die anderen zuhause?" Er hat ein
+  Einzelbüro mit Teppich, nimmt die Bänder mit, die Stange hängt zu Hause.
+  Bewusst ohne Wochentags-Regel (README „Büro + Zuhause"). Test:
+  `tests/test-buero.mjs`. Kein neuer Code für Apps Script.
+- Davor v278: Im Skript läuft To Do vor dem Kalender (`todoZuerst_()` in
   `kalender/workout-kalender.gs`) – bei jeder Sendung, stündlich, beim
   Abschalten. Tobi: „Hab heute Workout abgeschlossen. Müsste dann nicht nicht
   Instant das todo abgehakt werden?“ (5.12., gesendet 09:31, Kalender 09:32

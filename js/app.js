@@ -85,10 +85,11 @@ import {
 } from './supersatz.js';
 import {
   PLAN_WEEKS, WEEK_SESSIONS, ZUSATZ_NAME,
-  activeInjuries, ausfallTage, completedMode, defaultWorkoutNo, effDate, einheitEx, ersatzGrund,
-  exOf, fassungen, festerZusatz, firstOpen, hasAnyEntry, injuryNotes, istCustom, liegenGeblieben, nacharbeit,
-  nacharbeitPlan, nacharbeitVorschau, nachWarumJe, offenImBlock, progressOf, saetzeErledigt,
-  resolve, sammleStats, shiftToToday, tagLaenge, vorratNotiz, workoutByNo,
+  activeInjuries, ausfallTage, bueroVorgabe, completedMode, defaultWorkoutNo, effDate, einheitEx, einheitSicht,
+  ersatzGrund,
+  exOf, fassungen, festerZusatz, firstOpen, hasAnyEntry, imBueroTeil, injuryNotes, istCustom, liegenGeblieben,
+  nacharbeit, nacharbeitPlan, nacharbeitVorschau, nachWarumJe, offenImBlock, progressOf, saetzeErledigt,
+  resolve, sammleStats, shiftToToday, tagLaenge, teilFortschritt, teilung, vorratNotiz, workoutByNo,
   zusatzBindung, zusatzEinheitFuer, zusatzRueckstand, zusatzVergeben, zusatzWeg,
 } from './plan.js';
 import { lebenStats, pruefeAufstieg, rundenBilanz } from './bilanz.js';
@@ -99,6 +100,7 @@ import {
 import { vorneUm } from './muster.js';
 import { GERAETE, ausUebungen, bandFarbe, fehlt, nichtsAbgewaehlt, setzeUebung, setzeVorrat, uebungGeht } from './vorrat.js';
 import { termine, terminLabel } from './termine.js';
+import { BUERO_BIS, BUERO_GRUND, bueroAn, bueroStange, bueroTauglich, bueroVorgabeGrund } from './buero.js';
 import { AKTIVITAETEN, AKT_BY_ID, familien, gruppenAm, nachwirkung } from './aktivitaeten.js';
 
 /*
@@ -1464,14 +1466,90 @@ function backupDue() {
  * (tests/test-new.mjs) – und ein Training über Mitternacht ebenso, es ist
  * noch nicht abgeschlossen.
  */
+/* ------------------------------------------------------------------ *
+ * Büro + Zuhause (v279) – was die Ansicht dazu braucht.
+ *
+ * Die Zuordnung steht in js/buero.js, die Rechnung in js/plan.js (teilung()).
+ * Hier: wann der Büro-Teil zu Ende ist und was dann passiert.
+ * ------------------------------------------------------------------ */
+
+/** Steht im Büro-Teil jeder Satz? */
+function bueroDurch(n) {
+  const t = teilung(n);
+  return !!t && t.buero.every((it) => saetzeErledigt(n, it.id, it.sets) >= it.sets);
+}
+
+/** Ist zu Hause noch etwas offen? Ohne das ist der Büro-Teil die ganze Einheit. */
+function heimOffen(n) {
+  const t = teilung(n);
+  return !!t && t.heim.some((it) => saetzeErledigt(n, it.id, it.sets) < it.sets);
+}
+
+/**
+ * Den Heim-Teil ins Protokoll schreiben, solange man im Büro ist: jede Übung
+ * mit der Satzzahl der Hantel-Fassung. Angezeigt wird er dort als Liste; zum
+ * Tag gehört er trotzdem, und die Nacharbeit misst einen ausgelassenen
+ * Heim-Teil nur, wenn er an dem Tag „dastand" (`soll`, offenImBlock()).
+ */
+function heimStempeln(n) {
+  const t = teilung(n);
+  if (!t) return;
+  t.heim.forEach((x) => {
+    if (x.zusatz && x.zusatz.live) return;
+    store.getSets(n, 'db', x.id, x.sets, x.nach || 0);
+  });
+}
+
+/**
+ * Der Büro-Teil ist zu Ende: Uhr anhalten, zurück zur Startseite, sichern.
+ *
+ * Kein Abschluss (einheitBeenden()): Die Einheit ist nicht fertig, also bleibt
+ * der Termin im Kalender offen und die Aufgabe in To Do stehen, bis zu Hause
+ * der letzte Satz steht. Liegt der Heim-Teil am Abend noch, schließt der
+ * Tagesabschluss die Einheit am nächsten Tag wie jede angefangene.
+ */
+function bueroTeilEnde(n) {
+  const lief = store.getState().session;
+  if (lief && String(lief.n) === String(n)) store.endSession();
+  // Zwei unabhängige Workouts (v281): Mit dem Ende im Büro steht das für zu
+  // Hause da – auf der Startseite nur noch, „was noch für abends übrig ist".
+  // Ohne einen Satz im Büro hat endSession() die Teilung schon zurückgenommen.
+  if (store.istGeteilt(n) && heimOffen(n)) store.heimWeiter(n);
+  ui.focus = false;
+  ui.listView = false;
+  if (store.getState().rest) endRest(false);
+  notieren('einheit', { was: 'buero-ende', n });
+  sicherungJetzt();
+  sound('exercise');
+  render();
+  toast('Büro-Workout geschafft ✓');
+}
+
+/**
+ * Was von dieser Einheit auf dem Bildschirm steht, und in welcher Fassung
+ * (v281): die Einheit selbst (einheitSicht()), oder – noch nicht angefangen,
+ * an einem Büro-Tag vor 16 Uhr – ihr Büro-Workout (bueroVorgabe() in
+ * js/plan.js). Für Startseite und Übungsliste; im Training steht der Ort
+ * längst im Protokoll.
+ */
+function sicht(n) {
+  const vor = bueroVorgabe(n);
+  if (vor) return { w: { ...workoutByNo(n), ex: vor.buero }, mode: 'bw', vor };
+  return { w: einheitSicht(n), mode: store.workoutMode(n), vor: null };
+}
+
 function sessionButtons(n, mode) {
-  const prog = progressOf(n, mode);
+  const prog = teilFortschritt(n, mode);
+  // Im Büro-Teil beendet der Knopf den Büro-Teil, nicht den Tag: Wer hier
+  // tippt, geht zurück an den Schreibtisch, und zu Hause geht es weiter.
+  const buero = imBueroTeil(n, mode) && heimOffen(n);
   return `
     <div class="btn-row nav">
       ${frueherFertig(n) ? '' : '<button type="button" class="btn btn-danger" data-act="discard-session">Abbrechen</button>'}
-      <button type="button" class="btn btn-ok" data-act="finish-session">
+      ${buero ? `<button type="button" class="btn btn-ok" data-act="buero-ende">
+        ✓ Büro-Workout beenden</button>` : `<button type="button" class="btn btn-ok" data-act="finish-session">
         ✓ Abschließen${prog.done ? ` (${prog.done}/${prog.total})` : ''}
-      </button>
+      </button>`}
     </div>`;
 }
 
@@ -2018,7 +2096,7 @@ const ui = {
  * Weiterrücken nach einer fertigen Übung.
  */
 function firstOpenExercise(n, mode) {
-  const w = workoutByNo(n, mode);
+  const w = einheitSicht(n, mode);
   if (superAn()) {
     const ziel = naechsterOffen(superGruppen(n, mode), satzSteht(n, mode));
     const idx = ziel ? w.ex.findIndex((x) => x.id === ziel.id) : -1;
@@ -2337,7 +2415,7 @@ function weiterZurNaechsten(n, mode) {
   const nextIdx = firstOpenExercise(n, mode);
   if (nextIdx === ui.focusIdx) return;
   ui.focusIdx = nextIdx;
-  toast(`Weiter: ${resolve(workoutByNo(n, mode).ex[nextIdx], mode).name}`);
+  toast(`Weiter: ${resolve(einheitSicht(n, mode).ex[nextIdx], mode).name}`);
 }
 
 /* ------------------------------------------------------------------ *
@@ -2423,7 +2501,9 @@ const superAn = () => !!store.getState().supersatz;
  * Sätzen umzustecken ist (scheibenReichen()), statt still umzustellen.
  */
 function superGruppen(n, mode) {
-  const items = workoutByNo(n, mode).ex.map((x) => resolve(x, mode));
+  // Die Sicht, nicht die ganze Einheit: Im Büro-Teil wechseln nur Übungen
+  // miteinander, die auch im Büro dran sind (einheitSicht() in js/plan.js).
+  const items = einheitSicht(n, mode).ex.map((x) => resolve(x, mode));
   const fest = festePaarung(n, mode, items);
   return fest || paare(items, mode);
 }
@@ -2452,7 +2532,7 @@ function festePaarung(n, mode, items) {
 /** Mit dem ersten abgehakten Satz: Die Paarung gilt ab jetzt für die Einheit. */
 function paarungFesthalten(n, mode) {
   if (!superAn()) return;
-  const items = workoutByNo(n, mode).ex.map((x) => resolve(x, mode));
+  const items = einheitSicht(n, mode).ex.map((x) => resolve(x, mode));
   if (festePaarung(n, mode, items)) return;
   store.setPaarung(n, mode, {
     key: paarungsKey(items),
@@ -2602,7 +2682,7 @@ function satzSteht(n, mode) {
  */
 function superWeiter(n, mode, id) {
   if (!superAn() || !ui.focus) return false;
-  const w = workoutByNo(n, mode);
+  const w = einheitSicht(n, mode);
   const g = gruppeVon(superGruppen(n, mode), id);
   if (!g || g.length < 2) return false;
 
@@ -2674,7 +2754,7 @@ function progressStrip(n, mode, w, cur) {
  */
 function renderFocus() {
   const n = ui.workoutNo;
-  const w = workoutByNo(n);
+  const w = einheitSicht(n);
   const mode = store.workoutMode(n);
   // Die ganze Einheit ins Protokoll, nicht nur die angezeigte Übung – so wie
   // die Listenansicht es mit jeder Karte tut. Sonst kennt ein späterer
@@ -2687,8 +2767,15 @@ function renderFocus() {
       const v = resolve(x, mode);
       store.getSets(n, mode, v.id, v.sets, v.nach || 0);
     });
+    // Büro + Zuhause: Was zu Hause bleibt, steht im Büro nicht auf dem
+    // Bildschirm, gehört aber zur Einheit – also auch ins Protokoll, mit der
+    // Satzzahl der Hantel-Fassung. Sonst hielte die Nacharbeit einen
+    // ausgelassenen Heim-Teil für „stand an dem Tag nicht da".
+    if (imBueroTeil(n, mode)) heimStempeln(n);
   }
-  const prog = progressOf(n, mode);
+  // Gezählt wird das Workout, das dasteht – im Büro das Büro-Workout, zu
+  // Hause der Rest (teilFortschritt(), v281).
+  const anz = teilFortschritt(n, mode);
 
   // Eine Einheit kann leer sein: mit genug angehakten Beschwerden fällt jede
   // Übung weg. Dann gibt es nichts zu fokussieren – zurück in die Startansicht,
@@ -2728,6 +2815,11 @@ function renderFocus() {
    * Fortschritt, Figur, Name, Gewicht, Satzknöpfe. Die Figur nimmt, was
    * dazwischen übrig bleibt, statt auf 270 Pixeln zu bestehen.
    *
+   * Seit v280 steht zwischen Gewicht und Knöpfen nur noch, welche Scheiben
+   * aufeinanderkommen: Aufwärmen, „Statt …", Anfänger- und Haltungszeile
+   * kommen darunter, und die
+   * Figur wird auch ohne Pause kleiner, wenn es eng wird.
+   *
    * Was *nicht* mit hineingezwungen wird: Hinweistext, die ausführliche
    * Erklärung, der Weg zur nächsten Übung. Das liest man einmal und dann nicht
    * mehr; es darf darunter stehen. Eine Seite, auf die alles passt, gäbe es
@@ -2738,7 +2830,7 @@ function renderFocus() {
     <div class="focus-top">
       <button type="button" class="back-link" data-act="focus-list">☰ Übersicht</button>
       <span class="focus-count">
-        <span id="sessionBadge">⏱ 0:00</span> · Übung ${i + 1} von ${w.ex.length} · ${prog.done}/${prog.total} Sätze
+        <span id="sessionBadge">⏱ 0:00</span> · Übung ${i + 1} von ${w.ex.length} · ${anz.done}/${anz.total} Sätze
       </span>
     </div>
     ${progressStrip(n, mode, w, i)}
@@ -2803,11 +2895,7 @@ function renderFocus() {
         ${kgKnopf(it, 1, mode)}
       </div>
       ${stapelZeile(n, mode, it, kg)}
-      ${anders ? `<div class="kg-next focus-next">${esc(anders)}</div>` : ''}
-      ${aufwaermZeile(it, mode, n)}`}
-    ${fassungRow(it, mode)}
-    ${anfaengerZeile(it)}
-    ${formZeile(it)}
+    `}
 
     <div class="focus-sets">
       ${satzKnoepfe(it, sets, 'set-btn focus-set')}
@@ -2815,6 +2903,20 @@ function renderFocus() {
     ${anderswo > 0 ? `<div class="small muted ex-anderswo">${anderswo === 1 ? 'Ein Satz' : `${anderswo} Sätze`}
       schon ${mode === 'bw' ? 'mit Hanteln' : 'ohne Hanteln'} gemacht – ${anderswo === 1 ? 'zählt' : 'zählen'} mit.</div>` : ''}
     </section>
+
+    <!-- Unter den Knöpfen, nicht darüber (v280): *„Ich will meine Sätze direkt
+         oben abhaken können, nicht immer nach unten scrollen müssen"* Jede
+         dieser Zeilen schob die Knöpfe ein Stück weiter nach unten – bei Tobi
+         (Langhantelrudern im Supersatz, Aufbauen über zwei Zeilen, „Statt
+         Chin-ups", Aufwärmen, Haltung) unter die Leiste. Man liest sie einmal,
+         abgehakt wird jeder Satz. Die Scheibenzeile bleibt am Gewicht (v277:
+         ohne sie steht man vor der Stange und sucht eine 3,25er). -->
+    ${kg === null ? '' : `
+      ${anders ? `<div class="kg-next focus-next">${esc(anders)}</div>` : ''}
+      ${aufwaermZeile(it, mode, n)}`}
+    ${fassungRow(it, mode)}
+    ${anfaengerZeile(it)}
+    ${formZeile(it)}
 
     <div class="cue focus-cue">${esc(it.cue)}</div>
     ${hebenBlock(it)}
@@ -2911,7 +3013,19 @@ function planVorziehen(n) {
  * nächste Schritt nicht „nochmal rein", sondern „abschließen" – und genau der
  * Knopf steht dann hier, statt ihn eine Ebene tiefer suchen zu lassen.
  */
-function startBlock(n, mode, prog) {
+/**
+ * Die Teilung einer noch nicht angefangenen Einheit, wenn „Büro + Zuhause"
+ * gewählt ist und an diesem Tag etwas fürs Büro dabei ist – sonst null.
+ */
+function bueroVorschau(n, mode) {
+  if (!bueroAn() || mode !== 'db' || istCustom(n) || store.isStarted(n) || store.istGeteilt(n)) return null;
+  const e = store.getState().log[n];
+  if (e && e.done) return null;
+  const t = teilung(n);
+  return t && t.buero.length ? t : null;
+}
+
+function startBlock(n, mode, prog, vor = null) {
   // Nur die eigene Einheit „läuft". Bis hierher genügte irgendeine laufende:
   // Wer mitten im Training zur nächsten Einheit blätterte, sah dort „▶︎ Start",
   // und ein Tipp ersetzte die Uhr der laufenden Einheit – die Zeit seit dem
@@ -2959,6 +3073,46 @@ function startBlock(n, mode, prog) {
               style="margin-top:8px">Doch noch weitermachen</button>`)}`;
   }
 
+  // Büro + Zuhause, im Büro-Teil: Solange dort etwas offen ist, geht es dort
+  // weiter; steht er, ist der Weg nach Hause der große Knopf. Der kleine
+  // darunter ist jeweils der andere Weg – wer das Band vergessen hat, macht
+  // den Rest eben zu Hause mit.
+  if (prog.done && imBueroTeil(n, mode) && heimOffen(n)) {
+    const t = teilung(n);
+    const rest = t.heim.map((it) => resolve(it, 'db'));
+    if (bueroDurch(n)) {
+      return `
+      <div class="fertig">
+        <div class="fertig-kopf">✓ Büro-Workout geschafft</div>
+        <div class="fertig-sub">Zu Hause noch ${esc(umfangText(rest))}.</div>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" data-act="heim-weiter" style="margin-top:8px">
+        🏠 Zu Hause weitermachen
+      </button>`;
+    }
+    return `
+      <button type="button" class="btn btn-primary btn-block btn-start" data-act="start-session">
+        ▶︎ Im Büro weitermachen
+      </button>
+      <button type="button" class="btn btn-ghost btn-block" data-act="heim-weiter" style="margin-top:8px">
+        🏠 Zu Hause weitermachen
+      </button>`;
+  }
+
+  // Zu Hause, dort noch nichts gemacht (v281): das zweite Workout des Tages
+  // mit seinem eigenen Start – nicht „Training fortsetzen" für etwas, das
+  // heute Morgen im Büro zu Ende war.
+  if (prog.done && store.istGeteilt(n) && mode === 'db' && !laeuft && teilFortschritt(n, 'db').done === 0) {
+    const gemacht = teilung(n).fertig.map((it) => resolve(it, 'bw'));
+    return `
+      ${gemacht.length ? `<div class="small muted buero-ok">✓ Im Büro gemacht: ${esc(umfangText(gemacht))}</div>` : ''}
+      <button type="button" class="btn btn-primary btn-block btn-start" data-act="start-session"
+              aria-label="Workout zu Hause starten">
+        ▶︎ Start
+        <span class="start-modus">🏠 Zu Hause</span>
+      </button>`;
+  }
+
   if (prog.done) {
     return `
       <button type="button" class="btn btn-primary btn-block btn-start" data-act="start-session">
@@ -2968,6 +3122,49 @@ function startBlock(n, mode, prog) {
       <button type="button" class="btn btn-ghost btn-block" data-act="mark-done" style="margin-top:8px">
         ✓ Als trainiert markieren
       </button>`}`;
+  }
+
+  // Büro + Zuhause (Mehr → Womit trainierst du): Der große Knopf ist der, den
+  // der Tag vorgibt (v281, bueroVorgabe()) – Montag bis Freitag vor 16 Uhr
+  // das Büro-Workout, sonst alles zu Hause. Der kleine darunter ist der andere
+  // Weg: Homeoffice, Urlaub, oder doch noch im Büro. In v279 standen immer
+  // beide gleich da („▶︎ Im Büro" / „🏠 Alles zu Hause"), und Tobi: „Find es
+  // sollte an Wochentagen schon voreingestellt sein". Ohne Büro-Übung an
+  // diesem Tag bleibt es bei dem einen Knopf.
+  const vorschau = bueroVorschau(n, mode);
+  // Im Büro gestartet, noch kein Satz, und zur Startseite zurückgeblättert:
+  // Dann geht es dort weiter – nicht mit „Start · Bodyweight".
+  if (imBueroTeil(n, mode)) {
+    return `
+    <button type="button" class="btn btn-primary btn-block btn-start" data-act="start-session"
+            aria-label="Im Büro weitermachen">
+      ▶︎ Im Büro
+      <span class="start-modus">${esc(umfangText(einheitSicht(n, mode).ex.map((it) => resolve(it, 'bw'))))}</span>
+    </button>`;
+  }
+  if (vor) {
+    return `
+    <button type="button" class="btn btn-primary btn-block btn-start" data-act="buero-start"
+            aria-label="Workout im Büro starten">
+      ▶︎ Start
+      <span class="start-modus">🏢 Im Büro</span>
+    </button>
+    <button type="button" class="btn btn-ghost btn-block" data-act="start-session" style="margin-top:8px"
+            aria-label="Alles zu Hause starten (${esc(MODE_LABEL[mode])})">
+      🏠 Alles zu Hause · ${esc(MODE_LABEL[mode])}
+    </button>`;
+  }
+  if (vorschau) {
+    return `
+    <button type="button" class="btn btn-primary btn-block btn-start" data-act="start-session"
+            aria-label="Workout starten (${esc(MODE_LABEL[mode])})">
+      ▶︎ Start
+      <span class="start-modus">${MODE_ICON[mode]} ${esc(MODE_LABEL[mode])}</span>
+    </button>
+    <button type="button" class="btn btn-ghost btn-block" data-act="buero-start" style="margin-top:8px"
+            aria-label="Im Büro starten">
+      🏢 Im Büro starten
+    </button>`;
   }
 
   // Ein Knopf, nicht zwei. Welche Variante gilt, steht darunter – gewechselt
@@ -3161,6 +3358,7 @@ function zurLaufendenKnopf(k, n = null) {
  * heute.
  */
 function modusKarte(mode) {
+  const teil = bueroAn();
   return `
     <div class="section-title">Womit trainierst du</div>
     <div class="card">
@@ -3171,11 +3369,49 @@ function modusKarte(mode) {
         in der Variante, in der du sie gemacht hast.</div>
       <div class="btn-row nav" style="margin-top:10px" role="group" aria-label="Variante wählen">
         ${['db', 'bw'].map((m) => `
-          <button type="button" class="btn ${m === mode ? 'btn-primary' : ''}"
-                  aria-pressed="${m === mode}" data-act="set-modus" data-v="${m}">
+          <button type="button" class="btn ${m === mode && !teil ? 'btn-primary' : ''}"
+                  aria-pressed="${m === mode && !teil}" data-act="set-modus" data-v="${m}" data-teilen="0">
             ${MODE_ICON[m]} ${esc(MODE_LABEL[m])}</button>`).join('')}
       </div>
+      <button type="button" class="btn btn-block ${teil ? 'btn-primary' : ''}" style="margin-top:8px"
+              aria-pressed="${teil}" data-act="set-modus" data-v="db" data-teilen="1" id="modus-teilen">
+        🏢 Büro + Zuhause</button>
+      <div class="small muted" style="margin-top:8px"><b>Büro + Zuhause:</b> ein Training, zwei Orte.
+        Im Büro machst du, was ohne Hanteln so gut geht wie mit – Liegestütze, alles am Band, Waden,
+        Bauch. Zu Hause den Rest mit Hanteln und Stange. <b>Montag bis Freitag</b> steht bis ${BUERO_BIS} Uhr
+        von selbst das Büro-Workout auf der Startseite, danach das für zu Hause. Am Wochenende, am
+        Feiertag und ab ${BUERO_BIS} Uhr steht alles für zu Hause da; der andere Weg ist der kleine Knopf darunter.</div>
+      ${teil ? bueroListe() : ''}
     </div>`;
+}
+
+/**
+ * Welche Übung wo – jede Übung des laufenden Plans mit ihrem Ort und einem
+ * Knopf zum Umstellen. Die Vorgabe ist eine Entscheidung (js/buero.js), und
+ * wer trainiert, weiß es besser: Was sich im Büro albern anfühlt, bleibt zu
+ * Hause. Nur die Stange lässt sich nicht verlegen.
+ */
+function bueroListe() {
+  const ids = [...new Set(PLAN.flatMap((w) => w.ex.map((x) => x.id)))].filter((id) => EX_BY_ID.has(id));
+  const zeile = (id) => {
+    const ex = EX_BY_ID.get(id);
+    const imBuero = bueroTauglich(id);
+    const vorgabe = bueroVorgabeGrund(id);
+    const name = ex.db.name === ex.bw.name || !imBuero ? esc(ex.db.name)
+      : `${esc(ex.db.name)} <span class="muted">→ im Büro: ${esc(ex.bw.name)}</span>`;
+    const grund = !imBuero && vorgabe ? `<div class="small muted">${esc(BUERO_GRUND[vorgabe])}</div>` : '';
+    return `<li class="buero-zeile" data-ex="${esc(id)}" data-ort="${imBuero ? 'buero' : 'heim'}">
+      <span class="cal-ex">${name}${grund}</span>
+      ${bueroStange(id) ? '<span class="cal-sets">🏠 Zuhause</span>'
+        : `<button type="button" class="btn btn-sm" data-act="buero-wahl" data-ex="${esc(id)}"
+                   aria-label="${esc(ex.db.name)}: ${imBuero ? 'im Büro – nach Hause verlegen' : 'zu Hause – ins Büro verlegen'}">
+             ${imBuero ? '🏢 Büro' : '🏠 Zuhause'}</button>`}
+    </li>`;
+  };
+  return `
+    <div class="lbl" style="margin-top:14px">Welche Übung wo</div>
+    <div class="small muted">Tippe auf den Ort, um eine Übung zu verlegen.</div>
+    <ul class="cal-list buero-liste">${ids.map(zeile).join('')}</ul>`;
 }
 
 /**
@@ -3722,9 +3958,14 @@ function zusatzMorgen(w) {
  */
 function renderOverview() {
   const n = ui.workoutNo;
-  const w = workoutByNo(n);
-  const mode = store.workoutMode(n);
-  const prog = progressOf(n, mode);
+  // Was dasteht (sicht()): an einem Büro-Tag das Büro-Workout, nach dem Büro
+  // der Rest für zu Hause – gezählt wird jeweils nur das (teilFortschritt()).
+  // Ob der Tag fertig ist, sagt weiter die ganze Einheit (prog).
+  const { w, mode, vor } = sicht(n);
+  const echt = store.workoutMode(n);
+  const prog = progressOf(n, echt);
+  const anz = vor ? { done: 0, total: 0, pct: 0 } : (prog.erledigt ? prog : teilFortschritt(n, mode));
+  const abends = vor ? vor.heim.map((it) => resolve(it, 'db')) : [];
   const today = todayISO();
   const date = effDate(w);
   const diff = daysBetween(today, date);
@@ -3818,10 +4059,11 @@ function renderOverview() {
              nichts – es stand nur da und sah nach einem Rückstand aus, den es
              nicht gibt. Wer die Zahl wirklich sucht, findet sie unter
              Mehr → Termine. -->
-        <div class="hero-sub">${tagKopf(w, mode, items)}</div>
+        <div class="hero-sub">${tagKopf(w, mode, items, !!vor)}</div>
+        ${abends.length ? `<div class="hero-sub buero-abend">🏠 Abends zu Hause: ${esc(umfangText(abends))}</div>` : ''}
         ${ruhetagZeile(w)}
-        ${prog.done ? `<div class="progress"><i style="width:${prog.pct}%"></i></div>
-          <div class="ov-prog">${prog.done}/${prog.total} Sätze${prog.erledigt ? ' · abgeschlossen' : ''}</div>` : ''}
+        ${anz.done ? `<div class="progress"><i style="width:${anz.pct}%"></i></div>
+          <div class="ov-prog">${anz.done}/${anz.total} Sätze${prog.erledigt ? ' · abgeschlossen' : ''}</div>` : ''}
         <!-- Hier stand: "↩ 2 Sätze aus dieser Woche nachgeholt – diese Woche ist
              etwas liegen geblieben …". Raus auf Zuruf, und ohne Verlust: An
              jeder betroffenen Übung steht in der Liste weiterhin "+1
@@ -3842,7 +4084,7 @@ function renderOverview() {
         .map((m) => `<span class="${primary.has(m) ? '' : 'sub'}">${esc(MUSCLE_LABEL[m] || m)}</span>`).join('')}</div>
 
       ${items.length ? `
-        ${startBlock(n, mode, prog)}
+        ${startBlock(n, echt, prog, vor)}
 `
       : leererTag(n)}
       <!-- Hier stand die Zeile „↩︎ Als zweite Einheit heute: Zusatztag Woche 2,
@@ -4745,19 +4987,71 @@ const SHARE_TEXT = 'Mein Trainingsplan als App: 84 Einheiten, mit Hanteln oder o
  * beendete ein Tipp in der Liste von Workout 2 das laufende Workout 1 ohne ein
  * Wort davor.
  */
-function listeStartKnoepfe(n, mode, prog, sess, session) {
+/**
+ * Büro + Zuhause in der Übungsliste, über den Karten: vor dem Start, was
+ * davon ins Büro geht; zu Hause, was im Büro schon gemacht ist.
+ */
+function bueroZeile(n, mode) {
+  // Steht das Büro-Workout von sich aus da (sicht()), ist `mode` hier 'bw'
+  // und die Karten sind schon die fürs Büro – dann keine Zeile.
+  const vorschau = bueroVorschau(n, mode);
+  if (vorschau) {
+    const namen = vorschau.buero.map((it) => resolve(it, 'bw'));
+    return `<div class="card small buero-vorab">🏢 <b>Im Büro</b> gehen davon
+      ${esc(undListe(namen.map((x) => x.name)))} – ${esc(umfangText(namen))} ohne Hanteln.
+      Der Rest bleibt für zu Hause.</div>`;
+  }
+  if (!store.istGeteilt(n) || mode !== 'db') return '';
+  const t = teilung(n);
+  if (!t || !t.fertig.length) return '';
+  const namen = t.fertig.map((it) => resolve(it, 'bw'));
+  // Zurück ins Büro nur, solange zu Hause noch nichts steht: Ein Fehltipp auf
+  // „Zu Hause weitermachen" soll sich zurücknehmen lassen.
+  const e = store.getState().log[n] || {};
+  const zuHauseSchon = Object.values(e.db || {})
+    .some((arr) => Array.isArray(arr) && arr.some((x) => x && (x.done || x.seite)));
+  return `<div class="card small buero-gemacht">🏢 <b>Im Büro gemacht:</b>
+    ${esc(undListe(namen.map((x) => x.name)))} – ${esc(umfangText(namen))} ✓${
+    zuHauseSchon || !t.buero.some((it) => !t.fertig.includes(it)) ? '' : `
+    <div style="margin-top:8px"><button type="button" class="btn btn-sm" data-act="buero-zurueck">↩︎ Zurück ins Büro-Workout</button></div>`}</div>`;
+}
+
+/** Im Büro-Teil unter den Karten: was zu Hause bleibt, und der Weg dorthin. */
+function heimBlock(n, mode, vor = null) {
+  if (!vor && !imBueroTeil(n, mode)) return '';
+  const t = vor || teilung(n);
+  if (!t || !t.heim.length) return '';
+  return `
+    <div class="card buero-rest">
+      <div class="lbl">🏠 Zu Hause, mit Hanteln</div>
+      <ul class="cal-list">
+        ${t.heim.map((x) => {
+          const v = resolve(x, 'db');
+          return `<li><span class="cal-ex">${esc(v.name)}</span>
+            <span class="cal-sets">${v.sets} × ${esc(repsLabel(v, 'db'))}</span></li>`;
+        }).join('')}
+      </ul>
+      <button type="button" class="btn btn-block" data-act="heim-weiter">${
+        vor ? '🏠 Alles zu Hause · Hanteln' : '🏠 Zu Hause weitermachen'}</button>
+    </div>`;
+}
+
+function listeStartKnoepfe(n, mode, prog, sess, session, vor = null) {
   if (session) return sessionButtons(n, mode);
   if (sess) return prog.erledigt ? zurLaufendenKnopf(sess.n, n) : laufendWoandersBlock(sess.n, prog, n);
   return `<div class="btn-row">
-       <button type="button" class="btn btn-primary btn-block" data-act="start-session">▶︎ Workout starten</button>
+       <button type="button" class="btn btn-primary btn-block" data-act="${vor ? 'buero-start' : 'start-session'}">▶︎ ${
+         vor ? 'Im Büro starten' : 'Workout starten'}</button>
      </div>`;
 }
 
 function renderDashboard() {
   const n = ui.workoutNo;
-  const w = workoutByNo(n);
-  const mode = store.workoutMode(n);
-  const prog = progressOf(n, mode);
+  // Wie auf der Startseite: was dasteht, und nur das gezählt (sicht()).
+  const { w, mode, vor } = sicht(n);
+  const prog = progressOf(n, store.workoutMode(n));
+  const anz = vor ? { done: 0, pct: 0, total: vor.buero.reduce((a, it) => a + it.sets, 0) }
+    : (prog.erledigt ? prog : teilFortschritt(n, mode));
   const today = todayISO();
   const date = effDate(w);
   const diff = daysBetween(today, date);
@@ -4783,19 +5077,21 @@ function renderDashboard() {
     <section class="card">
       <div class="hero-eyebrow" data-n="${esc(String(w.n))}">${esc(einheitAugenbraue(w, when))}</div>
       <h2 class="hero-title">${w.custom ? esc(w.name) : esc(fmtDate(date, true))}</h2>
-      <div class="hero-sub">${tagKopf(w, mode, items)}</div>
+      <div class="hero-sub">${tagKopf(w, mode, items, !!vor)}</div>
       <div class="hero-badges">
-        <span class="badge accent">${mode === 'db' ? '🏋️ Hantel-Variante' : '🤸 Bodyweight-Variante'}</span>
+        <span class="badge accent">${(vor || store.istGeteilt(n)) && !w.custom
+          ? (mode === 'bw' ? '🏢 Im Büro' : '🏠 Zu Hause')
+          : (mode === 'db' ? '🏋️ Hantel-Variante' : '🤸 Bodyweight-Variante')}</span>
         ${prog.erledigt ? '<span class="badge done">✓ Abgeschlossen</span>'
-                        : `<span class="badge">${prog.done}/${prog.total} Sätze</span>`}
+                        : `<span class="badge">${anz.done}/${anz.total} Sätze</span>`}
         <!-- Hier stand dasselbe "Plan +2 Tage" wie in der Übersicht, nur als
              Abzeichen. Es dort rauszunehmen und einen Tipp weiter wieder
              hinzustellen wäre keine Änderung gewesen. Die Zahl steht weiterhin
              unter Mehr → Termine, wo man sie sucht, wenn man sie sucht. -->
         ${session ? '<span class="badge accent" id="sessionBadge">⏱ läuft</span>' : ''}
       </div>
-      <div class="progress"><i style="width:${prog.pct}%"></i></div>
-      ${listeStartKnoepfe(n, mode, prog, sess, session)}
+      <div class="progress"><i style="width:${anz.pct}%"></i></div>
+      ${listeStartKnoepfe(n, mode, prog, sess, session, vor)}
       <div class="btn-row nav">
         <button type="button" class="btn btn-ghost" data-act="nav-workout" data-delta="-1" ${w.custom || n === PLAN[0].n ? 'disabled' : ''}>← Vorheriges</button>
         <button type="button" class="btn btn-ghost" data-act="nav-today">Heute</button>
@@ -4811,9 +5107,10 @@ function renderDashboard() {
   // Einheit nicht wieder.
   parts.push(`<div class="focus-top">
       <button type="button" class="back-link" data-act="${session ? 'focus-back' : 'hide-list'}">‹ Zurück</button>
-      <span class="focus-count">${plural(items.length, 'Übung', 'Übungen')} · ${prog.done}/${prog.total} Sätze</span>
+      <span class="focus-count">${plural(items.length, 'Übung', 'Übungen')} · ${anz.done}/${anz.total} Sätze</span>
     </div>
-    ${tagNotiz(w, mode, items)}`);
+    ${tagNotiz(w, mode, items)}
+    ${bueroZeile(n, mode)}`);
 
   items.forEach((it, i) => {
     const sets = saetzeZeigen(n, mode, it).slice(0, it.sets);
@@ -4886,6 +5183,7 @@ function renderDashboard() {
     `);
   });
 
+  parts.push(heimBlock(n, mode, vor));
   parts.push(careBlock(n));
   parts.push(`
     <div class="btn-row">
@@ -5760,14 +6058,17 @@ function tagesGroesse(w, mode, anzahl) {
  * 83 verhält, ist eine Einordnung und keine Angabe – die gehört eine Ebene
  * tiefer, über die Übungsliste, wo sie mit Zahlen dasteht (tagNotiz).
  */
-function tagKopf(w, mode, items) {
+function tagKopf(w, mode, items, vor = false) {
   // Die Summe, Nachholsätze und eingefügter Zusatztag eingerechnet: „Hanteln ·
   // 6 Übungen · 17 Sätze". In v238 stand hier „12 + 3 Sätze", in v239 „5 + 1
   // Übungen · 15 + 2 Sätze" – raus auf Zuruf, siehe umfangText() in
   // js/anzeige.js. Woher das Mehr kommt, steht an der Übung; eine eigene Zeile
   // dafür gibt es auch hier nicht – siehe den Kommentar in der Startansicht,
   // warum dort keine Buchhaltung mehr steht.
-  return `${MODE_LABEL[mode]} · ${umfangText(items)}`;
+  // Büro + Zuhause: Die Zeile zählt, was hier dran ist (einheitSicht()), und
+  // sagt, wo „hier" ist.
+  const wo = !w.custom && (vor || store.istGeteilt(w.n)) ? (mode === 'bw' ? 'Im Büro' : 'Zu Hause') : MODE_LABEL[mode];
+  return `${wo} · ${umfangText(items)}`;
 }
 
 /**
@@ -8263,7 +8564,7 @@ function render() {
   // nicht bei jedem Satz.
   let offen = null;
   if (ui.tab === 'dashboard' && ui.focus) {
-    const ex = workoutByNo(ui.workoutNo).ex;
+    const ex = einheitSicht(ui.workoutNo).ex;
     const x = ex[Math.min(Math.max(0, ui.focusIdx), ex.length - 1)];
     offen = { n: ui.workoutNo, id: x ? x.id : null };
   }
@@ -8621,6 +8922,14 @@ function satzUmschalten(n, mode, id, i, extra = null) {
       : `Training abgeschlossen – alle ${progressOf(n, mode).total} Sätze 🎉`);
     return;
   }
+  // Büro + Zuhause: Der letzte Satz im Büro beendet nicht die Einheit,
+  // sondern ihren Büro-Teil – die Uhr hält an, der Rest wartet zu Hause.
+  // Kein Abschluss: Kalender und To Do bleiben offen, bis auch der steht.
+  if (done && !workoutComplete && imBueroTeil(n, mode) && bueroDurch(n) && heimOffen(n)) {
+    notieren('satz', { einheit: n, mode, ex: id, satz: i + 1, von: item.sets, done, buero: 'fertig' });
+    bueroTeilEnde(n);
+    return;
+  }
   // Fertig ist eine Übung, wenn ihre Sätze stehen – gezählt über beide
   // Modi, so wie die Karte und satzSteht() es tun. Bis v219 zählte hier
   // nur der Eimer des aktuellen Modus, und nur der Haken auf dem letzten
@@ -8749,7 +9058,15 @@ view.addEventListener('click', (e) => {
   if (!t) return;
   const act = t.dataset.act;
   const n = ui.workoutNo;
-  const mode = store.workoutMode(n);
+  let mode = store.workoutMode(n);
+  // Was von sich aus als Büro-Workout dasteht (sicht(), v281), wird mit dem
+  // ersten Handgriff in der Liste eines: Der Satz gehört in die Fassung, die
+  // auf der Karte steht. Bis dahin steht nichts im Protokoll.
+  if ((act === 'toggle-set' || act === 'toggle-side' || act === 'complete-workout') && bueroVorgabe(n)) {
+    store.bueroStart(n);
+    pruefeZusatztag();
+    mode = 'bw';
+  }
 
   switch (act) {
     case 'toggle-schmerz': {
@@ -8775,7 +9092,7 @@ view.addEventListener('click', (e) => {
       // Liste wird kürzer, und auf derselben Position stand bisher die nächste
       // – auch wenn die längst fertig war (Knieheben 4/4 statt Band-Seitheben).
       if (ui.focus) {
-        const da = workoutByNo(n, store.workoutMode(n)).ex[ui.focusIdx];
+        const da = einheitSicht(n, store.workoutMode(n)).ex[ui.focusIdx];
         if (!da || saetzeErledigt(n, da.id, da.sets) >= da.sets) {
           ui.focusIdx = firstOpenExercise(n, store.workoutMode(n));
         }
@@ -8959,6 +9276,49 @@ view.addEventListener('click', (e) => {
     case 'finish-session':
       trainingBeenden(n, mode);
       break;
+    case 'buero-start': {
+      // Büro + Zuhause: die Einheit im Büro anfangen. Ohne Büro-Übung an
+      // diesem Tag (alles verlegt) bleibt es ein gewöhnlicher Start.
+      const t = teilung(n);
+      if (!t || !t.buero.length) { einheitStarten(n); break; }
+      store.bueroStart(n);
+      // Wie beim Umstellen unter Mehr: Ein noch unberührter Zusatztag rechnet
+      // im Modus der Einheit neu, in die er eingefügt wird.
+      pruefeZusatztag();
+      einheitStarten(n);
+      break;
+    }
+    case 'buero-zurueck':
+      // Fehltipp auf „Zu Hause weitermachen": zurück in den Büro-Teil,
+      // solange zu Hause noch kein Satz steht (bueroZeile()).
+      if (!store.istGeteilt(n)) break;
+      store.bueroStart(n);
+      ui.focusIdx = firstOpenExercise(n, 'bw');
+      render();
+      toast('Zurück im Büro-Workout');
+      break;
+    case 'buero-ende':
+      if (store.getState().session && store.getState().session.n === n) bueroTeilEnde(n);
+      break;
+    case 'heim-weiter':
+      // Zu Hause weiter: Die Einheit wechselt auf Hanteln, geteilt bleibt sie
+      // – was im Büro fertig wurde, steht nicht noch einmal da (teilung()).
+      if (!store.istGeteilt(n)) { einheitStarten(n); break; }
+      store.heimWeiter(n);
+      einheitStarten(n);
+      break;
+    case 'buero-wahl': {
+      // Eine Übung verlegen. Zurück auf die Vorgabe heißt: keine eigene Wahl
+      // mehr – dann zieht sie mit, falls sich die Vorgabe einmal ändert.
+      const exId = t.dataset.ex;
+      if (!EX_BY_ID.has(exId) || bueroStange(exId)) break;
+      const jetzt = bueroTauglich(exId);
+      const vorgabe = !bueroVorgabeGrund(exId);
+      store.setBueroWahl(exId, !jetzt === vorgabe ? null : (!jetzt ? 'buero' : 'heim'));
+      render();
+      toast(`${EX_BY_ID.get(exId).db.name}: ${!jetzt ? 'im Büro' : 'zu Hause'}`);
+      break;
+    }
     case 'discard-session': {
       // Eine an einem früheren Tag abgeschlossene Einheit wird nicht verworfen
       // (siehe sessionButtons()) – auch nicht über einen Knopf, der noch von
@@ -9036,7 +9396,7 @@ view.addEventListener('click', (e) => {
       render();
       break;
     case 'focus-step':
-      ui.focusIdx = Math.max(0, Math.min(workoutByNo(n).ex.length - 1, ui.focusIdx + Number(t.dataset.d)));
+      ui.focusIdx = Math.max(0, Math.min(einheitSicht(n).ex.length - 1, ui.focusIdx + Number(t.dataset.d)));
       render();
       break;
     case 'complete-workout': {
@@ -9050,13 +9410,18 @@ view.addEventListener('click', (e) => {
       // Gewicht der letzten Einheit nicht wiederfindet. Beim einzelnen
       // Abhaken schreibt toggle-set es längst mit.
       notieren('einheit', { was: 'alles abgehakt', n, mode });
-      store.completeWorkout(n, mode, workoutByNo(n, mode).ex.map((x) => {
+      // Was dasteht, nicht mehr: Im Büro-Teil einer geteilten Einheit sind
+      // das die Übungen fürs Büro (einheitSicht()), der Rest bleibt für zu Hause.
+      const imBuero = imBueroTeil(n, mode) && heimOffen(n);
+      if (imBuero) heimStempeln(n);
+      store.completeWorkout(n, mode, einheitSicht(n, mode).ex.map((x) => {
         const v = resolve(x, mode);
         return { ...x, w: v.weight === null ? '' : fmtNum(workingWeight(x.id)) };
       }));
       // Läuft diese Einheit, ist sie damit fertig – wie mit dem letzten Haken
       // (siehe trainingBeenden()).
       const lief = store.getState().session;
+      if (imBuero) { bueroTeilEnde(n); break; }
       if (lief && lief.n === n) { trainingBeenden(n, mode); break; }
       if (store.getState().rest) endRest(false);
       sound('done');
@@ -9228,6 +9593,15 @@ view.addEventListener('click', (e) => {
        * weiter.
        */
       const neu = t.dataset.v === 'bw' ? 'bw' : 'db';
+      // „Büro + Zuhause" ist die dritte Wahl in derselben Karte: Hanteln, und
+      // dazu der Büro-Start. Die Knöpfe unter „Was da ist" sagen dazu nichts –
+      // wer dort auf Hanteln tippt, behält, was oben gewählt ist.
+      const teilen = neu === 'db' && (t.dataset.teilen === undefined
+        ? !!store.getState().teilen : t.dataset.teilen === '1');
+      // Eine geteilte Einheit, die gerade läuft, bleibt mit „Büro + Zuhause",
+      // wo sie ist (im Büro oder zu Hause) – nur ohne folgt sie der Wahl.
+      const warGeteilt = !!store.getState().session && store.istGeteilt(store.getState().session.n);
+      const geteiltLaeuft = teilen && warGeteilt;
       // Jede unberührte Einheit folgt der Wahl – die vorn stehende ebenso wie
       // eine, deren Liste man vorab angesehen hat (setMode() in js/store.js).
       // Dazu die laufende, solange sie nicht fertig ist. `ui.workoutNo` ist,
@@ -9239,7 +9613,7 @@ view.addEventListener('click', (e) => {
       // Variante, in der es trainiert wurde – auch die laufende, wenn alles
       // abgehakt ist und nur der Abschluss fehlt: Sonst stand die fertige
       // Einheit nach dem Wechsel bei 17/18.
-      store.setMode(neu);
+      store.setMode(neu, teilen);
       // Ein noch unberührter Zusatztag rechnet im Modus der Einheit neu, in die
       // er eingefügt wird – mit den Übungen, die es dort gibt.
       pruefeZusatztag();
@@ -9248,12 +9622,22 @@ view.addEventListener('click', (e) => {
       const vornEintrag = store.getState().log[vorn];
       const unberuehrt = !store.isStarted(vorn) && !(vornEintrag && vornEintrag.done);
       const laufendOffen = lief && !progressOf(lief.n, store.workoutMode(lief.n)).erledigt;
-      if (laufendOffen) store.setWorkoutMode(lief.n, neu);
+      if (laufendOffen && !geteiltLaeuft) store.setWorkoutMode(lief.n, neu);
       // Die Fokusansicht zeigt eine Übung an ihrer Position; die andere
       // Variante hat dieselbe Zahl Übungen, aber wer gerade bei Nummer 5 stand,
       // soll dort auch wieder landen. Das tut sie von selbst – ui.focusIdx
       // bleibt stehen und wird beim Zeichnen begrenzt.
+      // War die laufende Einheit geteilt und ist es nicht mehr, ist ihre Liste
+      // jetzt länger als der Büro-Teil – dann weiter bei einer offenen Übung.
+      // Sonst bleibt die Position stehen, wie oben beschrieben.
+      if (ui.focus && lief && warGeteilt && !store.istGeteilt(lief.n)) {
+        ui.focusIdx = firstOpenExercise(lief.n, store.workoutMode(lief.n));
+      }
       render();
+      if (teilen) {
+        toast('Büro + Zuhause – Montag bis Freitag steht morgens das Büro-Workout da');
+        break;
+      }
       toast(unberuehrt || (laufendOffen && lief.n === vorn)
         ? `${MODE_LABEL[neu]} – Abgehaktes bleibt gespeichert`
         : `${MODE_LABEL[neu]} – ${einheitImSatz(vorn)} bleibt so, wie du trainiert hast`);
@@ -9978,7 +10362,7 @@ view.addEventListener('touchend', (e) => {
 function blaettern(richtung) {
   const n = ui.workoutNo;
   if (ui.focus) {
-    const w = workoutByNo(n, store.workoutMode(n));
+    const w = einheitSicht(n, store.workoutMode(n));
     const ziel = ui.focusIdx + richtung;
     if (ziel < 0 || ziel >= w.ex.length) return;
     ui.focusIdx = ziel;
@@ -10463,7 +10847,7 @@ if (startLauf.gestiegen || startLauf.zusatz) {
   if (heute && offen.n === laeuft.n && !startHinweis && !ui.standAngebot
       && ui.tab === 'dashboard' && workoutByNo(laeuft.n).ex.length) {
     const mode = store.workoutMode(laeuft.n);
-    const ex = workoutByNo(laeuft.n, mode).ex;
+    const ex = einheitSicht(laeuft.n, mode).ex;
     const da = ex.findIndex((x) => x.id === offen.id);
     ui.workoutNo = laeuft.n;
     ui.focus = true;
@@ -10551,7 +10935,7 @@ store.subscribe(() => {
  */
 {
   const FELDER = ['sound', 'soundSets', 'notify', 'supersatz', 'share', 'level', 'restSeconds',
-    'useExerciseRest', 'mode', 'focus', 'aufwaermen'];
+    'useExerciseRest', 'mode', 'focus', 'aufwaermen', 'teilen'];
   const bild = (s) => FELDER.map((k) => s[k]);
   let vorher = bild(store.getState());
   store.subscribe((s) => {

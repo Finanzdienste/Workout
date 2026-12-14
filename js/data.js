@@ -2595,7 +2595,7 @@ export const EXERCISES = [
       ],
       [
         "Die Daumen",
-        "Nach oben gedreht die ganze Zeit. Dreht die Hand ein, rollt die Schulter mit nach vorn und der Muskel, um den es geht, macht Feierabend."
+        "Zeigen zur Decke, von der Hüfte bis über den Kopf – auch am Start, wo die Arme neben dem Körper liegen: Handflächen nach außen, nicht nach unten. Dreht die Hand ein, rollt die Schulter mit nach vorn und der Muskel, um den es geht, macht Feierabend."
       ],
       [
         "Der Nacken",
@@ -2603,7 +2603,7 @@ export const EXERCISES = [
       ],
       [
         "Typische Fehler",
-        "Die Arme auf dem Boden ablegen und von dort neu starten. Zu schnell arbeiten. Ins Hohlkreuz gehen, statt Gesäß und Bauch fest zu lassen."
+        "Die Arme auf dem Boden ablegen und von dort neu starten. Zu schnell arbeiten. Ins Hohlkreuz gehen, statt Gesäß und Bauch fest zu lassen. Woran du es merkst: Richtig brennt es hinten an der Schulter und zwischen den Schulterblättern. Im Nacken heißt: Kopf gehoben. Im unteren Rücken: Hohlkreuz. Zu leicht: Hände eingedreht oder zu schnell."
       ]
     ],
     "schmerz": [
@@ -2623,7 +2623,7 @@ export const EXERCISES = [
       "name": "Reverse Snow Angel",
       "reps": "10–20",
       "equip": "Ohne Gerät",
-      "cue": "Bauchlage, Stirn auf einem gefalteten Handtuch, Arme neben dem Körper, Handrücken zeigen nach oben. Arme knapp über dem Boden halten und langsam über die Seite nach oben zum Kopf führen, dann denselben Weg zurück. Der Boden wird nie berührt. Daumen zeigen die ganze Zeit nach oben. Zu schwer? Den Weg verkürzen: nur bis Schulterhöhe statt über den Kopf.",
+      "cue": "Bauchlage, Stirn auf einem gefalteten Handtuch, Arme neben dem Körper, die Daumen zeigen zur Decke – die Handflächen also nach außen, weg von den Oberschenkeln. Arme knapp über dem Boden halten und langsam in einem großen Bogen seitlich nach oben über den Kopf führen, bis ein Y entsteht, dann denselben Weg zurück. Der Boden wird nie berührt, die Daumen zeigen die ganze Zeit zur Decke. Zu schwer? Den Weg verkürzen: nur bis Schulterhöhe statt über den Kopf.",
       "rest": 90,
       "pattern": "snowangel",
       "shares": {
@@ -2641,7 +2641,7 @@ export const EXERCISES = [
       "name": "Reverse Snow Angel",
       "reps": "10–20",
       "equip": "Ohne Gerät",
-      "cue": "Bauchlage, Stirn auf einem gefalteten Handtuch, Arme neben dem Körper, Handrücken nach oben. Arme knapp über dem Boden halten und langsam über die Seite nach oben zum Kopf führen, dann denselben Weg zurück. Der Boden wird nie berührt, die Daumen zeigen die ganze Zeit nach oben. Der Reiz kommt aus der Zeit unter Spannung: vier Sekunden hin, vier zurück. Zu schwer? Den Weg verkürzen – nur bis Schulterhöhe statt über den Kopf; das nimmt den Hebel heraus. Wird es zu leicht, langsamer werden, nicht schneller.",
+      "cue": "Bauchlage, Stirn auf einem gefalteten Handtuch, Arme neben dem Körper, die Daumen zeigen zur Decke – die Handflächen also nach außen, weg von den Oberschenkeln. Arme knapp über dem Boden halten und langsam in einem großen Bogen seitlich nach oben über den Kopf führen, bis ein Y entsteht, dann denselben Weg zurück. Der Boden wird nie berührt, die Daumen zeigen die ganze Zeit zur Decke. Der Reiz kommt aus der Zeit unter Spannung: vier Sekunden hin, vier zurück. Zu schwer? Den Weg verkürzen – nur bis Schulterhöhe statt über den Kopf; das nimmt den Hebel heraus. Wird es zu leicht, langsamer werden, nicht schneller.",
       "rest": 90,
       "pattern": "snowangel",
       "shares": {

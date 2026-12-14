@@ -13,12 +13,13 @@
 import * as store from './store.js';
 import { EXERCISES, FOKUS_ERSATZ, PLAN, PLANS, REST } from './data.js';
 import { EX_BY_ID, directOf, directSets, gezaehlteReps, satzKilo, stufenWerte } from './uebung.js';
-import { addDays, daysBetween, plural, todayISO } from './dates.js';
+import { addDays, daysBetween, plural, toISO, todayISO } from './dates.js';
 import { INJURIES, applyInjuries, gesperrt, modusTausch } from './injuries.js';
 import { WIRKT_AN, faelltAus, termine } from './termine.js';
 import { esc } from './text.js';
 import { ruestOrderStabil } from './gewichte.js';
 import { nichtsAbgewaehlt, uebungGeht, vorratFassung } from './vorrat.js';
+import { BUERO_BIS, bueroAn, bueroTag, bueroTauglich } from './buero.js';
 import { satzZahlIm } from './stufen.js';
 import { figurGeraet } from './figure.js';
 
@@ -2031,6 +2032,136 @@ export function workoutByNo(n, mode) {
   return ex === w.ex ? w : { ...w, ex };
 }
 
+/* ------------------------------------------------------------------ *
+ * Büro + Zuhause: eine Einheit, zwei Orte (v279)
+ *
+ *     „Kann mans nicht so machen dass ich die Übungen bei denen es Sinn macht
+ *      immer im Büro mach und die anderen zuhause?"
+ *
+ * Die Einheit bleibt eine: ein Tag, ein Fortschritt, ein Abschluss, ein
+ * Termin im Kalender. Geteilt wird nur, was wo gemacht wird – und das ist ein
+ * Wechsel der Variante, den die App längst kann (die Sätze beider Varianten
+ * zählen zusammen, saetzeErledigt()). Neu ist, dass sie ihn führt:
+ *
+ *   im Büro    Modus 'bw'. Gezeigt wird nur, was ins Büro gehört
+ *              (bueroTauglich() in js/buero.js), in der Bodyweight-Fassung.
+ *   zu Hause   Modus 'db'. Gezeigt wird alles andere mit Hanteln – auch was
+ *              im Büro nicht fertig wurde. Was dort fertig wurde, ist fertig
+ *              und steht nicht noch einmal da.
+ *
+ * **Gemessen wird jede Übung an der Fassung, in der sie gemacht wurde.** Die
+ * Bodyweight-Fassung hat ihre eigene Satzzahl (`bwSets`, zwei bis vier). Ein
+ * bloßer Wechsel der Variante misst die im Büro gemachten zwei Sätze
+ * Liegestütze zu Hause an den drei der Hantel-Fassung – dann fehlte dort ein
+ * Satz, den es im Büro nie gab. Deshalb zählt progressOf() eine geteilte
+ * Einheit über diese Liste und nicht über die eines Modus.
+ *
+ * Alles Buchhalterische (Woche, Nacharbeit, Statistik) bleibt, wie es ist:
+ * exBasis() und exOf() wissen von der Teilung nichts. Der Rückstand misst
+ * jede Übung ohnehin an der Satzzahl, die an ihrem Tag dastand (`soll`).
+ * ------------------------------------------------------------------ */
+
+/**
+ * Wie diese Einheit sich teilt – auch für eine, die noch nicht geteilt ist
+ * (die Vorschau unter dem Startknopf). null für eigene Einheiten.
+ *
+ *   buero      was im Büro dran ist, mit den Satzzahlen ohne Hanteln
+ *   heim       was zu Hause bleibt, mit den Satzzahlen mit Hanteln
+ *   fertig     was im Büro schon fertig abgehakt ist (Teil von `buero`)
+ *   heimSicht  die Liste zu Hause: alles außer `fertig`
+ */
+export function teilung(n) {
+  if (istCustom(n)) return null;
+  const w = PLAN.find((x) => x.n === n);
+  if (!w) return null;
+  const buero = einheitEx(w, 'bw').filter((it) => bueroTauglich(it.id));
+  const db = einheitEx(w, 'db');
+  const imBuero = new Set(buero.map((it) => it.id));
+  const e = store.getState().log[n] || {};
+  const ohne = (id) => (((e.bw || {})[id]) || []).filter((x) => x && x.done).length;
+  const fertig = buero.filter((it) => ohne(it.id) >= it.sets);
+  const durch = new Set(fertig.map((it) => it.id));
+  return {
+    buero,
+    heim: db.filter((it) => !imBuero.has(it.id)),
+    fertig,
+    heimSicht: db.filter((it) => !durch.has(it.id)),
+  };
+}
+
+/**
+ * Steht diese Einheit von sich aus als Büro-Workout da (v281)? Dann ihre
+ * Teilung, sonst null.
+ *
+ * Nur eine noch nicht angefangene, mit „Büro + Zuhause" unter Mehr, an einem
+ * Büro-Tag (bueroTag() in js/buero.js) und – wenn es heute ist – vor
+ * BUERO_BIS Uhr. Ihr Tag ist der, auf dem sie liegt; die von morgen zeigt
+ * also schon heute Abend, was morgen früh dran ist.
+ *
+ * Das ist eine Ansicht, kein Zustand: Im Protokoll steht nichts, bis der
+ * erste Handgriff kommt (bueroStart()). So schreibt die Uhrzeit keinen Stand
+ * um, und der Kalender „Workout" bekommt keine Sendung, nur weil es 16 Uhr
+ * geworden ist.
+ */
+export function bueroVorgabe(n, jetzt = new Date()) {
+  if (!bueroAn() || istCustom(n)) return null;
+  const s = store.getState();
+  const e = s.log[n];
+  if (e && (e.done || e.teil)) return null;
+  if (store.workoutMode(n) !== 'db' || store.isStarted(n)) return null;
+  // Läuft sie schon (Start „alles zu Hause", noch kein Satz), ist entschieden.
+  if (s.session && String(s.session.n) === String(n)) return null;
+  const w = PLAN.find((x) => x.n === n);
+  if (!w) return null;
+  const heute = toISO(jetzt);
+  const termin = effDate(w);
+  const tag = termin > heute ? termin : heute;
+  if (!bueroTag(tag)) return null;
+  if (tag === heute && jetzt.getHours() >= BUERO_BIS) return null;
+  const t = teilung(n);
+  return t && t.buero.length ? t : null;
+}
+
+/**
+ * Was auf dem Bildschirm gezählt wird: bei einer geteilten Einheit nur das
+ * Workout, das gerade dasteht – im Büro der Büro-Teil, zu Hause der Rest
+ * („zwei unabhängige Workouts"). progressOf() zählt weiter die ganze Einheit;
+ * daran hängt, ob der Tag fertig ist.
+ */
+export function teilFortschritt(n, mode) {
+  if (!store.istGeteilt(n)) {
+    const p = progressOf(n, mode);
+    return { done: p.done, total: p.total, pct: p.pct };
+  }
+  let done = 0;
+  let total = 0;
+  einheitSicht(n, mode).ex.forEach((it) => {
+    total += it.sets;
+    done += saetzeErledigt(n, it.id, it.sets);
+  });
+  return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+}
+
+/** Ist die geteilte Einheit gerade im Büro (und nicht zu Hause)? */
+export function imBueroTeil(n, mode) {
+  return store.istGeteilt(n) && (mode || store.workoutMode(n)) === 'bw';
+}
+
+/**
+ * Die Einheit, wie sie auf dem Bildschirm steht: workoutByNo(), und bei einer
+ * geteilten nur der Teil des Ortes, an dem man gerade ist. Für Liste,
+ * Fokusansicht, Supersätze und Startseite – nicht für die Buchhaltung und
+ * nicht für das Festhalten von Zusatztag und Nacharbeit (die brauchen die
+ * ganze Einheit, workoutByNo()).
+ */
+export function einheitSicht(n, mode) {
+  const w = workoutByNo(n, mode);
+  if (!store.istGeteilt(n)) return w;
+  const t = teilung(n);
+  if (!t) return w;
+  return { ...w, ex: (mode || store.workoutMode(n)) === 'bw' ? t.buero : t.heimSicht };
+}
+
 /** Variante (db/bw) einer geplanten Übung inkl. Sätze. */
 export function resolve(item, mode) {
   const ex = EX_BY_ID.get(item.id);
@@ -2088,10 +2219,17 @@ export function progressOf(n, mode) {
   // Sätze kommen – dann muss auch das Soll aus demselben Modus stammen. Ohne
   // das würde eine im Bodyweight-Modus vollständig gemachte Einheit am Soll
   // der Hantel-Fassung gemessen und käme nie auf "fertig".
-  const w = workoutByNo(n, mode);
+  //
+  // Eine geteilte Einheit (Büro + Zuhause) zählt über ihre beiden Teile, jede
+  // Übung an der Fassung, in der sie gemacht wird – siehe teilung(). Aus
+  // beiden Modi gesehen ist das dieselbe Einheit; nur was im Büro liegen
+  // blieb, steht zu Hause mit der Satzzahl der Hantel-Fassung da.
+  const t = store.istGeteilt(n) ? teilung(n) : null;
+  const posten = !t ? workoutByNo(n, mode).ex
+    : (mode === 'bw' ? [...t.buero, ...t.heim] : [...t.heimSicht, ...t.fertig]);
   let done = 0;
   let total = 0;
-  w.ex.forEach((item) => {
+  posten.forEach((item) => {
     total += item.sets;
     done += saetzeErledigt(n, item.id, item.sets);
   });

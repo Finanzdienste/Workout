@@ -224,6 +224,32 @@ Zwischen zwei Sätzen soll die App so wenig Aufmerksamkeit wie möglich kosten:
   über CDP nach (`Emulation.setSafeAreaInsetsOverride`), frisch und wie bei
   Tobi (Supersätze, Aufwärmen, Haltung und Plattfuß), vor dem ersten Satz und
   in der Pause – gegen v274 5 von 15 Prüfungen rot.
+* **Zwischen Gewicht und Satz-Knöpfen nur noch die Scheiben (v280).** *„Ich will
+  meine Sätze direkt oben abhaken können, nicht immer nach unten scrollen
+  müssen"* (13.12., Screenshot: Langhantelrudern im Supersatz, Knöpfe unter
+  der Leiste). Über den Knöpfen standen bis dahin auch Scheiben, Aufwärmen,
+  „Statt Chin-ups", die Anfänger- und die Haltungszeile; jede davon schob sie
+  weiter nach unten. Die Scheibenzeile („Zwei Scheiben aufeinander: 2 +
+  1,25 kg", v277) bleibt am Gewicht – die braucht man beim Aufbauen. Die
+  Figur gab dafür kaum Platz ab: Ihre Zeichnung bekommt
+  beim Einblenden eine feste Höhe und hielt den Rahmen offen – in der Pause
+  war das schon gelöst, ohne Pause nicht. Jetzt stehen diese Zeilen unter den
+  Knöpfen (man liest sie einmal, abgehakt wird jeder Satz), und die Figur
+  nimmt auch ohne Pause nur, was übrig bleibt (mindestens 110 px). Über den
+  Knöpfen bleiben Kopf, Fortschritt, Figur, Name, Sätze × Wiederholungen,
+  Supersatz-Partner, Aufbauen, das Gewicht und seine Scheiben. `tests/test-pause-knoepfe.mjs`
+  geht ohne Klimmzugstange, mit Supersatz, Aufwärmen, Haltung und Plattfuß
+  jede Übung der Einheit durch, bei 360 × 640 und 412 × 835 mit dem Rand des
+  Handys – gegen v279 bei 360 × 640 drei von fünf Übungen unter der Leiste.
+* **Reverse Snow Angel: Daumen zur Decke (v280).** *„Hab iwie das Gefühl ich
+  mach reverse snow Angel falsch?"* Der Hinweis sagte „Arme neben dem Körper,
+  Handrücken nach oben" und im selben Satz „die Daumen zeigen die ganze Zeit
+  nach oben" – mit den Armen neben dem Körper und dem Handrücken oben zeigen
+  die Daumen zur Hüfte. Gemeint war immer: Daumen zur Decke, Handflächen nach
+  außen, im großen Bogen bis zum Y über dem Kopf. So steht es jetzt in beiden
+  Modi, und die Erklärung sagt, woran man es merkt (hinten an der Schulter
+  richtig; Nacken = Kopf gehoben, unterer Rücken = Hohlkreuz). Test:
+  `tests/test-katalog.mjs`.
 * **Fortschrittsleiste.** Über der Fokus-Ansicht ein Kasten je Übung, darunter
   ein Feld je Satz: was steht, wo man gerade ist, was noch kommt. Die Breite
   folgt der Satzzahl, ein Tipp auf einen Kasten springt dorthin.
@@ -5870,6 +5896,143 @@ Geprüft in `tests/test-vorrat.mjs`: Tobis Fall mit frischem Zustand (Hanteln,
 Bänder und Stange abgewählt, in *Was da ist* auf *Bodyweight* – vorn
 „Bodyweight · …", der Startknopf sagt Bodyweight), dazu das Umstellen hin und
 zurück, die Liste je Modus und der Fokus; gegen v271 5 von 37 Prüfungen rot.
+
+### Büro + Zuhause: eine Einheit, zwei Workouts (v279, v281)
+
+    „Hab im büro immer nichts zu tun und hab n einzelbüro und kann tun und
+     lassen was ich will. Dann könnte ich ja theoretisch bodyweight Workout
+     immer im Büro machen oder?"
+    „Könnte ja meine Bänder mitnehmen, klimmzugstange ja eher nicht hahha"
+    „Hab im Büro teppichboden"
+    „Ich denk mal, nicht jede Übung eignet sich fürs Büro oder? Meiner
+     Erfahrung nach sind Flaschen usw zb für Rudern nie schwer genug.
+     Liegestütze auf der anderen Seite kann man ja gut machen. Kann mans nicht
+     so machen dass ich die Übungen bei denen es Sinn macht immer im Büro mach
+     und die anderen zuhause?"
+
+**Vorher** gab es dafür nur den Umweg: im Büro unter *Mehr* auf Bodyweight
+stellen, selbst wissen, welche Übungen man auslässt, abends zurück auf Hanteln.
+Ohne Stange hätte die App im Büro Rucksack-Rudern für die Klimmzüge
+hingestellt – genau das, was „nie schwer genug" ist. Und der Wechsel maß zu
+Hause die im Büro gemachten Sätze an der Satzzahl der Hantel-Fassung: zwei
+Sätze Band-Reverse-Fly (`bwSets`) standen dann als „2 von 3" da.
+
+**Jetzt** hat *Mehr → Womit trainierst du* eine dritte Wahl, **🏢 Büro +
+Zuhause** (`teilen` im Store, gilt nur mit Hanteln; `bueroAn()` in
+`js/buero.js`). Im Protokoll bleibt die Einheit eine – ein Tag, ein Abschluss,
+ein Termin im Kalender, eine Aufgabe in To Do. Auf dem Bildschirm sind es
+zwei Workouts, eins fürs Büro und eins für zu Hause:
+
+    „Find es sollte an Wochentagen schon voreingestellt sein und es sollten
+     einfach zwei unabhängige Workouts sein. Bedeutet vormittags sieht man im
+     dashboard nur das Büro Workout und abends wenn ich im Büro trainiert hab
+     nur das was noch für abends übrig ist" (13.12., v281)
+
+* **Der Tag gibt vor, was dasteht (v281).** Montag bis Freitag, kein
+  bundesweiter Feiertag, vor 16 Uhr (`bueroTag()`, `feiertag()`, `BUERO_BIS`
+  in `js/buero.js`): Eine noch nicht angefangene Einheit steht als
+  **Büro-Workout** da – Kopf („Im Büro · 2 Übungen · 6 Sätze"), Körperkarte,
+  Übungsliste und der große Knopf *▶︎ Start · 🏢 Im Büro*. Eine Zeile darunter
+  sagt, was abends bleibt („🏠 Abends zu Hause: 3 Übungen · 9 Sätze"). Ab 16
+  Uhr, am Wochenende und am Feiertag steht die ganze Einheit mit Hanteln da.
+  Der andere Weg ist jeweils der kleine Knopf darunter (*🏠 Alles zu Hause ·
+  Hanteln* bzw. *🏢 Im Büro starten*) – Homeoffice, Urlaub, ein Feiertag, den
+  nur das eigene Bundesland hat. In v279 standen immer beide Starts gleich da.
+  Die Einheit von morgen zeigt schon am Abend davor, was morgen früh dran ist
+  (ihr Tag zählt, `bueroVorgabe()` in `js/plan.js`).
+* **Die Vorgabe ist eine Ansicht, kein Zustand** (`sicht()` in `js/app.js`).
+  Im Protokoll steht nichts, bis der erste Handgriff kommt (Start im Büro,
+  oder ein Haken in der Liste des Büro-Workouts). Deshalb schreibt die Uhrzeit
+  keinen Stand um, die Sicherung hat nichts zu tun, und der Kalender „Workout"
+  bekommt keine Sendung, nur weil es 16 Uhr geworden ist – das war der Grund,
+  aus dem v279 ohne Wochentags-Regel blieb („hätte alle künftigen Termine
+  umgeschrieben"). Der Kalender-Reiter der App zeigt künftige Büro-Tage
+  geteilt; im Google-Kalender stehen sie bis zum Start wie mit Hanteln.
+* **Im Büro** steht die Einheit im Modus `bw` und trägt `teil: true`
+  (`bueroStart()` in `js/store.js` – ohne die Wahl unter *Mehr* anzufassen).
+  Liste, Fokusansicht und Supersätze zeigen nur das Büro-Workout
+  (`einheitSicht()` in `js/plan.js`), und es zählt für sich („0/6 Sätze",
+  `teilFortschritt()`; bis v280 „0/15"). Unter den Karten steht „🏠 Zu Hause,
+  mit Hanteln" mit den Übungen des Rests.
+* **Der letzte Satz im Büro beendet das Büro-Workout, nicht den Tag**
+  (`bueroTeilEnde()` in `js/app.js`): Die Uhr hält an, nichts wird
+  abgeschlossen, Kalender und To Do bleiben offen – und die Einheit wechselt
+  gleich auf „zu Hause" (`heimWeiter()`). Die Startseite zeigt ab dann nur
+  noch das Workout für abends: „Zu Hause · 3 Übungen · 9 Sätze", darüber eine
+  Zeile „✓ Im Büro gemacht: 2 Übungen · 6 Sätze", und *▶︎ Start · 🏠 Zu Hause*
+  (bis v280: „✓ Büro-Teil fertig" mit „Zu Hause weitermachen", und der Kopf
+  zeigte weiter die Büro-Übungen). Der Knopf in der Liste heißt
+  „✓ Büro-Workout beenden".
+* **Zu Hause** zählt der Rest für sich („0/9 Sätze"). Was im Büro fertig
+  wurde, steht nicht noch einmal da („🏢 Im Büro gemacht: …"); was dort liegen
+  blieb, kommt mit Hanteln. Der letzte Satz schließt den Tag ab wie immer,
+  dann mit der Summe („Alle 15 Sätze stehen").
+* **Bleibt das Workout zu Hause liegen,** schließt der Tagesabschluss die
+  Einheit am nächsten Tag wie jede angefangene (im Modus, in dem Sätze stehen
+  – `tagAbschliessen()` in `js/tagstart.js`): Das Büro-Workout bleibt
+  gemacht, die fehlenden Sätze sind Rückstand der Woche (Nacharbeit). Dafür schreibt die Fokusansicht im Büro auch den
+  Heim-Teil ins Protokoll (`heimStempeln()`) – ohne den Stempel läse
+  `offenImBlock()` ihn als „stand an dem Tag nicht da".
+
+**Welche Übung wo** (`js/buero.js`, eine Entscheidung, keine Messung):
+
+| Ort | Was | Warum |
+| --- | --- | --- |
+| Büro | Liegestütze in allen Fassungen (auch für Floor Press und Bodenpresse), alles am Band, Waden, Crunches | geht ohne Hanteln so gut wie mit – Tobi: „Liegestütze … kann man ja gut machen" |
+| Zuhause | Chin-ups, Pull-ups, hängendes Knieheben, Inverted Row, Face Pull | braucht die Klimmzugstange (fest, nicht verlegbar) |
+| Zuhause | Goblet Squat (beide), Rumänisches Kreuzheben, Split Squat, Hip Thrust, Langhantelrudern, Rucksack-Rudern | mit Hanteln deutlich schwerer – „nie schwer genug" |
+| Zuhause | Sliding Leg Curl (beide) | braucht glatten Boden, im Büro liegt Teppich |
+
+Unter der Wahl steht die Liste **„Welche Übung wo"** mit jeder Übung des
+Plans; ein Tipp auf den Ort verlegt sie (`bueroWahl` im Store, nur die
+Abweichung von der Vorgabe). Im Cut gehen so 223 von 404 Auftritten ins Büro,
+jede der 84 Einheiten hat etwas für dort, acht sind ganz im Büro zu machen.
+
+**Gemessen wird jede Übung an der Fassung, in der sie gemacht wurde.**
+`progressOf()` zählt den ganzen Tag (daran hängt, ob er fertig ist), und zwar
+bei einer geteilten Einheit über `teilung()` – Büro-Teil mit
+den Satzzahlen ohne Hanteln, Heim-Teil mit denen mit – statt über die Liste
+eines Modus. Alles Buchhalterische bleibt, wie es ist: `exBasis()` und
+`exOf()` wissen von der Teilung nichts; der Rückstand misst ohnehin an der
+Satzzahl, die an dem Tag dastand (`soll`). Im Kalender „Workout" und im
+Kalender-Reiter steht eine geteilte Einheit, wie sie gemacht wird (`posten()`
+in `js/kalender.js`, `calendarWorkout()`).
+
+**Zurück und heraus.** *Abbrechen* und *Zurücksetzen* machen aus der Einheit
+wieder eine ungeteilte mit Hanteln; ein Büro-Start ohne einen Satz ebenso
+(`endSession()`). *Hanteln* oder *Bodyweight* unter *Mehr* mitten im Büro-Teil
+macht sie zu einer gewöhnlichen Einheit (die Sätze beider Varianten zählen
+zusammen, wie bisher). Ein Fehltipp auf „Zu Hause weitermachen" lässt sich in
+der Liste zurücknehmen, solange zu Hause kein Satz steht („↩︎ Zurück ins
+Büro-Workout" – seit v281 auch der Weg zurück, wenn das Büro-Workout zu früh
+beendet wurde).
+
+**Was Tobi dafür braucht:** die Bänder im Büro, für das einbeinige Wadenheben
+eine Stufe oder ein dickes Buch, für die Liegestütze mit den Füßen oben einen
+Stuhl, der nicht wegrollt. Unter *Mehr → Was da ist* muss die Klimmzugstange
+angehakt sein – sie hängt zu Hause, und im Büro fragt niemand nach ihr.
+
+**Entschieden, nicht gefragt (v281):** 16 Uhr als Grenze (`BUERO_BIS`) – wer
+vormittags im Büro trainiert, ist bis dahin durch oder macht es abends ganz;
+und nur die neun Feiertage, die überall gelten. Beides fängt der kleine Knopf
+ab.
+
+**Nicht gebaut:** zwei Termine im Kalender oder zwei Aufgaben in To Do (Büro,
+Zuhause) – der Haken dort kommt mit dem letzten Satz des Tages; eigene
+Büro-Tage je Wochentag zum Einstellen; eine Uhrzeit für das Büro-Workout.
+
+Geprüft in `tests/test-buero.mjs` (103 Prüfungen, die Uhr gestellt): ohne die
+Wahl nichts anders; die Zuordnung über alle Einheiten von Cut und Aufbau; die
+Karte unter *Mehr*; Büro-Tage und Feiertage; die Vorgabe am Montag um 9 und um
+17:30 Uhr, am Samstag, am 25.12. und für die kommenden Einheiten – Startseite
+und Liste, jede Startseite eine Bildschirmseite (360×740), Protokoll und
+Kalender „Workout" von der Uhrzeit unberührt; ein ganzer Tag Büro → Zuhause,
+das Büro-Workout **ohne Netz** (alle Anfragen abgebrochen); die Fassung
+(Einheit 6 im Cut: Reverse Fly 2 statt 3 Sätze – roh 14/15, geteilt 14/14);
+das liegen gelassene Workout zu Hause mit dem echten Tagesabschluss am
+Dienstagmorgen; die offene Büro-Übung zu Hause mit Hanteln; der erste Haken in
+der Liste; „Alles zu Hause"; Wahl wechseln und Abbrechen. Gegen v280 bricht
+der Test nach 26 Prüfungen ab – Büro-Tage kennt die App dort nicht.
 
 ## Übungszuordnung
 
