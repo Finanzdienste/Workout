@@ -122,6 +122,12 @@ const text = pdfText(bytes);
   'Hafertag', 'Gemessen:', 'Bewegung:', 'Zu den Hausaufgaben', 'erstellt mit der App Mahlzeit', `Seite 1 von ${a.seiten}`, `Seite ${a.seiten} von ${a.seiten}`, 'die App bewertet nichts']
   .forEach((t) => check(text.includes(t), `im PDF: „${t}“`));
 check(!text.includes('Samstag, 12. Dezember'), 'der Tag ohne Einträge hat keine Tabelle');
+// v42: Die Ø-Linie lag über den Balken und strich die Zahl eines Tages durch
+// (1.285 am 14.12.) – jetzt kommt sie zuerst, Balken und Zahlen darüber.
+const roh = Buffer.from(bytes).toString('latin1');
+const linieBei = roh.indexOf('[4 2.5] 0 d');
+const ersteZahl = roh.indexOf(`(${b.kcalJeTag.find((t) => t.kcal).kcal.toLocaleString('de-DE')}) Tj`);
+check(linieBei > 0 && ersteZahl > linieBei, `Ø-Linie hinter Balken und Zahlen (Linie bei ${linieBei}, erste Zahl bei ${ersteZahl})`);
 check(!/zu hoch|zu niedrig|schlecht|ungesund/i.test(text), 'nichts bewertet: kein „zu hoch“, „schlecht“, „ungesund“');
 const gelesen = gegenlesen(bytes, 'voll.pdf');
 if (gelesen !== null) {

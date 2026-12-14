@@ -63,6 +63,10 @@ Test: `tests/test-mz-bericht.mjs` (Rechnung, Aufbau der Datei samt
 Querverweistabelle, Text, Teilen, Download, Name, ohne Netz; mit
 erfundenen Daten aus `tests/mz-bericht-stand.mjs`).
 
+v42: Die Ø-Linie in „Kalorien je Tag“ strich die Zahl eines Balkens durch,
+der knapp unter dem Schnitt lag – jetzt liegt sie hinter Balken und Zahlen,
+die Zahlen haben einen weißen Grund.
+
 
 ## Bei den Hausaufgaben begleiten (v40, 14.12.2026)
 

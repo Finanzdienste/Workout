@@ -186,12 +186,21 @@ function kalorienJeTag(s, b) {
   const slot = cb / tage.length;
   const bb = Math.min(24, slot * 0.64);
   const viele = tage.length > 16;
+  // Die Ø-Linie zuerst: Balken und Zahlen liegen darüber, nichts wird durchgestrichen.
+  if (b.schnitt.kcal) {
+    const y = yVon(b.schnitt.kcal);
+    p.linie(x0, y, x0 + cb, y, { farbe: F.text, breite: 0.7, strich: [4, 2.5] });
+  }
   tage.forEach((t, i) => {
     const mx = x0 + slot * i + slot / 2;
     if (t.kcal) {
       const y = yVon(t.kcal);
       p.rechteck(mx - bb / 2, y, bb, basis - y, { fuellung: t.hafer ? F.hafer : F.haupt, radius: Math.min(3, bb / 3) });
-      if (!viele) p.text(mx, y - 3.5, zahl(t.kcal), { groesse: 6.3, farbe: F.text, ausrichtung: 'mitte' });
+      if (!viele) {
+        const zb = p.breite(zahl(t.kcal), 6.3) + 4;
+        p.rechteck(mx - zb / 2, y - 10, zb, 8.5, { fuellung: F.weiss, radius: 2 });
+        p.text(mx, y - 3.5, zahl(t.kcal), { groesse: 6.3, farbe: F.text, ausrichtung: 'mitte' });
+      }
     } else {
       p.text(mx, basis - 3, '–', { groesse: 7, farbe: F.leise, ausrichtung: 'mitte' });
     }
@@ -205,7 +214,6 @@ function kalorienJeTag(s, b) {
   });
   if (b.schnitt.kcal) {
     const y = yVon(b.schnitt.kcal);
-    p.linie(x0, y, x0 + cb, y, { farbe: F.text, breite: 0.7, strich: [4, 2.5] });
     const marke = `Ø ${zahl(b.schnitt.kcal)}`;
     const mw = p.breite(marke, 6.8, true) + 8;
     p.rechteck(x0 + cb + 4, y - 5.5, mw, 11, { fuellung: F.text, radius: 3 });

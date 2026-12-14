@@ -30,7 +30,7 @@ import * as FU from './fuehrung.js';
 import * as B from './bericht.js';
 import { berichtPdf } from './bericht-pdf.js';
 
-export const FASSUNG = 'v41';
+export const FASSUNG = 'v42';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
