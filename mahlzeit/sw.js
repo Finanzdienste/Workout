@@ -21,7 +21,7 @@
  * vergleicht beide).
  */
 
-const VERSION = 'v39';
+const VERSION = 'v40';
 const CACHE = `mahlzeit-${VERSION}`;
 /*
  * Bilder der Vorkochen-Rezepte (v30) liegen bei Boxenstopp im selben

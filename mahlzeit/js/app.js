@@ -28,7 +28,7 @@ import * as VR from './vorrat.js';
 import * as AU from './aufgaben.js';
 import * as FU from './fuehrung.js';
 
-export const FASSUNG = 'v39';
+export const FASSUNG = 'v40';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -1142,6 +1142,7 @@ function seiteMehr(stand) {
     <h3>📝 Aufgaben aus der Ernährungsberatung</h3>
     <p>Sechs Aufgaben, eine je Woche – mit dem, was in deinen Einträgen dazu steht.</p>
     <div class="reihe"><button type="button" class="knopf" data-tun="aufgabe-zeigen" data-w="${AU.woche(heute())}" id="aufgaben-mehr">Ansehen</button>
+    <button type="button" class="knopf" data-tun="aufgaben-termin" id="aufgaben-termin-mehr">📋 Für den nächsten Termin</button>
     ${stand.hinweise.aufgabenAus ? '<button type="button" class="knopf leise" data-tun="aufgaben-wieder" id="aufgaben-wieder">Wieder auf „Heute“ zeigen</button>' : ''}</div>
   </section>
   <section class="karte" id="karte-protokoll">
@@ -1247,6 +1248,8 @@ function zeigeEbene() {
     el.innerHTML = lueckeHtml();
   } else if (ebene.art === 'aufgabe') {
     el.innerHTML = aufgabeHtml(stand);
+  } else if (ebene.art === 'termin') {
+    el.innerHTML = terminHtml(stand);
   } else if (ebene.art === 'vorrat') {
     el.innerHTML = vorratEbeneHtml(stand);
     if (!el.innerHTML) { schliesseEbene(); return; }
@@ -2975,11 +2978,45 @@ const TELLER_BILD = `<svg class="teller-bild" viewBox="0 0 120 120" role="img" a
 const TAG_KURZ = (tag) => R.datumKurz(tag).slice(0, 2);
 
 /** Was in seinen Einträgen zur Aufgabe steht – nur zeigen, nicht bewerten. */
-function aufgabeHelfer(stand, a, w, h) {
+function portionWahlHtml(stand, h) {
+  const heuteWahl = stand.aufgaben.portion[h] || {};
+  const liste = stand.tage[h] || [];
+  const p = AU.portionWoche(stand.aufgaben.portion, h);
+  return `<p class="klein"><strong>Nach dem Essen kurz einschätzen – hätte weniger gereicht?</strong></p>
+    <div class="portion-wahl" id="portion-heute">${AU.HAUPT.map(([z, name]) => `<div class="portion-zeile" data-z="${z}"><span>${name}${liste.some((e) => e.z === z) ? '' : ' <small class="leise">(noch nichts eingetragen)</small>'}</span>
+      <div class="chips" role="group" aria-label="${name}">${AU.PORTION_WAHL.map(([id, text]) => `<button type="button" class="chip" data-tun="portion" data-z="${z}" data-w="${id}" aria-pressed="${heuteWahl[z] === id}">${text}</button>`).join('')}</div></div>`).join('')}</div>
+    <p class="klein leise" id="portion-woche">Letzte 7 Tage: ${p.passt}× passte · ${p.zuviel}× zu viel · ${p.zuwenig}× zu wenig</p>`;
+}
+
+function baukastenHtml(stand) {
+  const bk = stand.aufgaben.baukasten;
+  return `<div class="baukasten" id="baukasten"><p class="klein"><strong>Deine eigenen Baukästen</strong> – was dir schmeckt und satt macht:</p>
+    ${AU.HAUPT.map(([z, name]) => `<div class="bk-mahlzeit" data-z="${z}"><p class="klein"><strong>${name}</strong></p>
+      ${(bk[z] || []).length ? `<ul class="aufgabe-liste">${bk[z].map((t, i) => `<li>${esc(t)} <button type="button" class="knopf-klein" data-tun="bk-weg" data-z="${z}" data-i="${i}" aria-label="Entfernen">✕</button></li>`).join('')}</ul>` : ''}
+      <form data-form="bk-neu" data-z="${z}" class="reihe bk-form"><label class="unsichtbar" for="bk-${z}">Neuer Baukasten ${name}</label>
+        <input id="bk-${z}" maxlength="80" autocomplete="off" placeholder="z. B. ${z === 'morgens' ? 'Skyr + Haferflocken + Beeren + Nüsse' : z === 'mittags' ? 'Hähnchen + Reis + Brokkoli' : 'Rührei + Vollkornbrot + Tomate'}">
+        <button type="submit" class="knopf">＋</button></form></div>`).join('')}
+  </div>`;
+}
+
+function zeitenHtml(stand, h) {
+  const woche = AU.zeitenWoche(stand, h);
+  const s = AU.abstandSchnitt(woche);
+  const zelle = (min, an) => `<td class="${an ? 'an' : ''}">${min !== null ? AU.uhrText(min) : an ? '●' : '·'}</td>`;
+  const mw = AU.mahlzeitenWoche(stand, h);
+  return `<table class="mahlzeiten-woche" id="mahlzeiten-woche"><thead><tr><th></th>${woche.map((d) => `<th>${TAG_KURZ(d.tag)}</th>`).join('')}</tr></thead><tbody>
+      ${AU.HAUPT.map(([z, name]) => `<tr><th>${name}</th>${woche.map((d, i) => zelle(d[z], mw[i][z])).join('')}</tr>`).join('')}
+      <tr><th>Zwischendurch</th>${mw.map((d) => `<td>${d.zwischendurch || ''}</td>`).join('')}</tr></tbody></table>
+    <p class="klein" id="abstand-schnitt">${s ? `Abstand zwischen den Hauptmahlzeiten im Schnitt <strong>${AU.uhrText(s.schnitt)} Stunden</strong> – ${s.imRahmen} von ${s.anzahl} im Rahmen von 4–5 Stunden.` : 'Wenn du beim Essen einträgst, merkt sich die App die Uhrzeit – dann stehen hier die Zeiten und Abstände.'}</p>
+    <p class="klein leise">Uhrzeit = wann du eingetragen hast (nur was zur Mahlzeit passt; Nachgetragenes zählt als ●). „Zwischendurch“ ist alles, was du nachmittags einträgst.</p>`;
+}
+
+function aufgabeHelfer(stand, a, w, h, voll = false) {
   if (a.id === 'portion') {
     const g = AU.groesstePortionen(stand, h);
-    if (!g.length) return '<p class="klein leise">Sobald du einträgst, stehen hier deine größten Portionen der letzten sieben Tage.</p>';
-    return `<p class="klein"><strong>Deine größten Portionen</strong> (letzte 7 Tage):</p>
+    const wahl = portionWahlHtml(stand, h);
+    if (!g.length) return `${wahl}<p class="klein leise">Sobald du einträgst, stehen hier deine größten Portionen der letzten sieben Tage.</p>`;
+    return `${wahl}<p class="klein"><strong>Deine größten Portionen</strong> (letzte 7 Tage):</p>
       <ul class="aufgabe-liste">${g.map((e) => `<li>${esc(e.n)}${e.p ? ` <span class="leise">(${e.m !== 1 ? `${R.menge(e.m)} × ` : ''}${esc(e.p)})</span>` : ''} – ${R.zahl(e.kcal)} kcal</li>`).join('')}</ul>`;
   }
   if (a.id === 'teller') {
@@ -2994,24 +3031,21 @@ function aufgabeHelfer(stand, a, w, h) {
     const je = AU.eiweissJeMahlzeit(stand.tage[h] || []);
     return `<p class="klein"><strong>Heute eingetragen:</strong></p>
       <ul class="aufgabe-liste" id="eiweiss-heute">${je.map((m) => `<li>${m.name}: ${m.eingetragen ? `${R.zahl(m.ei)} g Eiweiß${m.quellen.length ? ` <span class="leise">(${esc(m.quellen.join(', '))})</span>` : ''}` : '<span class="leise">noch nichts</span>'}</li>`).join('')}</ul>
-      <p class="klein leise">Viele Beratungen nennen als Richtwert 20 bis 30 g je Hauptmahlzeit.</p>`;
+      <p class="klein leise">Viele Beratungen nennen als Richtwert 20 bis 30 g je Hauptmahlzeit.</p>
+      ${voll ? `<p class="klein"><strong>Im Schnitt der letzten 7 Tage:</strong></p>
+      <ul class="aufgabe-liste" id="eiweiss-woche">${AU.eiweissWoche(stand, h).map((m) => `<li>${m.name}: ${m.tage ? `${R.zahl(m.schnitt)} g${m.quellen.length ? ` <span class="leise">(meist ${esc(m.quellen.join(', '))})</span>` : ''}` : '<span class="leise">nicht eingetragen</span>'}</li>`).join('')}</ul>` : ''}`;
   }
   if (a.id === 'baukasten') {
-    return `<ul class="aufgabe-liste">${a.beispiele.map(([m, b]) => `<li><strong>${m}:</strong> ${esc(b)}</li>`).join('')}</ul>`;
+    const beispiele = `<ul class="aufgabe-liste">${a.beispiele.map(([m, b]) => `<li><strong>${m}:</strong> ${esc(b)}</li>`).join('')}</ul>`;
+    const zahl = Object.values(stand.aufgaben.baukasten).reduce((n, l) => n + l.length, 0);
+    return voll ? `${beispiele}${baukastenHtml(stand)}` : `${beispiele}<p class="klein leise">${zahl ? `${zahl} eigene Baukästen gespeichert.` : 'Unter „Mehr dazu“ legst du deine eigenen Baukästen an.'}</p>`;
   }
   if (a.id === 'bewegung') {
     const n = AU.sportTage(stand, h);
     return `<p class="klein" id="sport-tage">Letzte 7 Tage: ${n ? `${n} ${n === 1 ? 'Tag' : 'Tage'} mit Sport` : 'noch kein Sport eingetragen'}.</p>
       <button type="button" class="knopf leise" data-tun="seite" data-seite="sport">🤸 Zum Sport</button>`;
   }
-  if (a.id === 'regelmaessig') {
-    const woche = AU.mahlzeitenWoche(stand, h);
-    const zelle = (an) => `<td class="${an ? 'an' : ''}">${an ? '●' : '·'}</td>`;
-    return `<table class="mahlzeiten-woche" id="mahlzeiten-woche"><thead><tr><th></th>${woche.map((d) => `<th>${TAG_KURZ(d.tag)}</th>`).join('')}</tr></thead><tbody>
-      ${AU.HAUPT.map(([z, name]) => `<tr><th>${name}</th>${woche.map((d) => zelle(d[z])).join('')}</tr>`).join('')}
-      <tr><th>Zwischendurch</th>${woche.map((d) => `<td>${d.zwischendurch || ''}</td>`).join('')}</tr></tbody></table>
-      <p class="klein leise">● = eingetragen, letzte 7 Tage. „Zwischendurch“ ist alles, was du nachmittags einträgst.</p>`;
-  }
+  if (a.id === 'regelmaessig') return zeitenHtml(stand, h);
   return '';
 }
 
@@ -3031,6 +3065,42 @@ function aufgabeKarte(stand, tag, h) {
   </section>`;
 }
 
+/** Nach einer Änderung an den Aufgaben: Karte und, wenn offen, das Fenster neu zeichnen. */
+function aufgabeNeu() {
+  zeige();
+  if (ebene?.art === 'aufgabe') { notizSichern(); zeigeEbene(); }
+}
+
+/** Text teilen (Handy) oder kopieren. */
+async function textTeilen(text, titel) {
+  try {
+    if (navigator.share) { await navigator.share({ title: titel, text }); return; }
+  } catch (e) {
+    if (e?.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    meldung('Kopiert – jetzt in die Mail oder Nachricht einfügen.');
+  } catch {
+    meldung('Kopieren ging nicht – bitte den Text markieren und kopieren.');
+  }
+}
+
+function terminHtml(stand) {
+  const text = AU.terminText(stand, heute());
+  return `
+    <div class="ebene-kopf">
+      <button type="button" class="rund" data-tun="ebene-zu" aria-label="Schließen">✕</button>
+      <h2>📋 Für den nächsten Termin</h2>
+    </div>
+    <div class="ebene-inhalt" id="termin">
+      <p class="klein leise">Deine Aufgaben mit dem, was die App dazu weiß, und deinen Notizen – zum Mitnehmen, Teilen oder Vorlesen.</p>
+      <pre class="termin-text" id="termin-text">${esc(text)}</pre>
+      <div class="reihe"><button type="button" class="knopf haupt" data-tun="termin-teilen" id="termin-teilen">📤 Teilen</button>
+      <button type="button" class="knopf leise" data-tun="protokoll" id="termin-protokoll">📋 Ernährungsprotokoll dazu</button></div>
+    </div>`;
+}
+
 function aufgabeHtml(stand) {
   const h = heute();
   const w = Math.max(0, Math.min(AU.AUFGABEN.length - 1, ebene.w));
@@ -3047,7 +3117,10 @@ function aufgabeHtml(stand) {
       <p>${esc(a.text)}</p>
       <ul class="aufgabe-tipps">${a.tipps.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
       ${a.id === 'baukasten' ? TELLER_BILD : ''}
-      ${aufgabeHelfer(stand, a, w, h)}
+      ${aufgabeHelfer(stand, a, w, h, true)}
+      <label class="feld aufgabe-notiz"><span>📝 Meine Notiz dazu – für den nächsten Termin</span>
+        <textarea id="aufgabe-notiz" data-id="${a.id}" rows="3" maxlength="1500" placeholder="Was ist dir aufgefallen? Was war schwer, was ging gut?">${esc(stand.aufgaben.notizen[a.id] || '')}</textarea></label>
+      <button type="button" class="knopf breit" data-tun="aufgaben-termin" id="aufgaben-termin">📋 Für den nächsten Termin</button>
       <div class="reihe aufgabe-blaettern">
         <button type="button" class="knopf leise" data-tun="aufgabe-zeigen" data-w="${w - 1}" ${w === 0 ? 'disabled' : ''} aria-label="Aufgabe davor">‹ Davor</button>
         <button type="button" class="knopf leise" data-tun="aufgabe-zeigen" data-w="${w + 1}" ${w === AU.AUFGABEN.length - 1 ? 'disabled' : ''} aria-label="Nächste Aufgabe">Danach ›</button>
@@ -3806,9 +3879,28 @@ document.addEventListener('click', (ev) => {
       const z = el.dataset.z;
       if (!AU.TELLER_ZEITEN.includes(z)) break;
       aendern((s) => { AU.tellerUmschalten(s.aufgaben.teller, heute(), z); });
-      zeige();
+      aufgabeNeu();
       break;
     }
+    case 'portion':
+      aendern((s) => { AU.portionSetzen(s.aufgaben.portion, heute(), el.dataset.z, el.dataset.w); });
+      aufgabeNeu();
+      break;
+    case 'bk-weg': {
+      const { z } = el.dataset;
+      const i = Number(el.dataset.i);
+      const alt = lesen().aufgaben.baukasten[z]?.[i];
+      if (alt === undefined) break;
+      aendern((s) => { s.aufgaben.baukasten[z] = (s.aufgaben.baukasten[z] || []).filter((_, n) => n !== i); });
+      aufgabeNeu();
+      meldung(`„${alt}“ entfernt.`, () => {
+        aendern((s) => { (s.aufgaben.baukasten[z] ||= []).splice(i, 0, alt); });
+        aufgabeNeu();
+      });
+      break;
+    }
+    case 'aufgaben-termin': notizSichern(); oeffneEbene({ art: 'termin' }); $('#ebene').scrollTo(0, 0); break;
+    case 'termin-teilen': textTeilen(AU.terminText(lesen(), heute()), 'Hausaufgaben – für den nächsten Termin'); break;
     case 'vr-ki-fehlt': {
       const r = lesen().kochenKi?.rezepte[Number(el.dataset.i)];
       if (!r) break;
@@ -4105,7 +4197,25 @@ document.addEventListener('click', (ev) => {
   }
 });
 
+// Die Notiz zur Aufgabe (v40): beim Tippen nach einer halben Sekunde sichern, beim Verlassen sofort.
+let notizUhr = null;
+function notizSichern() {
+  clearTimeout(notizUhr);
+  const feld = $('#aufgabe-notiz');
+  if (!feld) return;
+  const id = feld.dataset.id;
+  const text = feld.value.slice(0, 1500).trim();
+  aendern((s) => { if (text) s.aufgaben.notizen[id] = text; else delete s.aufgaben.notizen[id]; });
+}
+document.addEventListener('focusout', (ev) => { if (ev.target.id === 'aufgabe-notiz') notizSichern(); });
+window.addEventListener('pagehide', notizSichern);
+
 document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'aufgabe-notiz') {
+    clearTimeout(notizUhr);
+    notizUhr = setTimeout(notizSichern, 500);
+    return;
+  }
   if (ev.target.id === 'suche' && ebene) {
     ebene.q = ev.target.value;
     ebene.bereich = null;
@@ -4137,6 +4247,17 @@ document.addEventListener('submit', (ev) => {
   const form = ev.target.closest('[data-form]');
   if (!form) return;
   ev.preventDefault();
+  if (form.dataset.form === 'bk-neu') {
+    const z = form.dataset.z;
+    const feld = form.querySelector('input');
+    const text = (feld?.value || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!text || !AU.HAUPT.some(([x]) => x === z)) return;
+    if ((lesen().aufgaben.baukasten[z] || []).length >= 8) { meldung('Höchstens 8 je Mahlzeit – nimm erst einen heraus.'); return; }
+    aendern((s) => { s.aufgaben.baukasten[z] = [...(s.aufgaben.baukasten[z] || []), text]; });
+    aufgabeNeu();
+    $(`#bk-${z}`)?.focus();
+    return;
+  }
   if (form.dataset.form === 'fu-ml') {
     const ml = FU.mlLesen($('#fu-ml-feld')?.value);
     if (ml) shotSpeichern(ml);

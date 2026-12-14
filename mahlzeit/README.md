@@ -16,6 +16,41 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Bei den Hausaufgaben begleiten (v40, 14.12.2026)
+
+Tobi: „Uwe meinte er muss noch all die Sachen aufessen die er eh zuhause
+hatte deshalb isst er jetzt noch so ungesund und dass sich das bald ändert.
+Können wir ihn bei seinen "Hausaufgaben" vom Arzt so gut wie möglich
+unterstützen?“
+
+Bis v39 zeigte „📝 Aufgabe der Woche“ nur, was in den Einträgen steht.
+Jetzt gibt es zu jeder Aufgabe etwas zum Tun:
+
+- **Portionsgrößen:** je Hauptmahlzeit „👍 passte / 😮‍💨 zu viel /
+  🤏 zu wenig“ antippen (`stand.aufgaben.portion`, 60 Tage), die Woche
+  gezählt; dazu weiter die größten Portionen.
+- **Teller:** abhaken wie in v38.
+- **Eiweiß:** in „Mehr dazu“ je Mahlzeit der Wochenschnitt und woher
+  (`eiweissWoche()`).
+- **Baukästen:** eigene Varianten je Mahlzeit anlegen und löschen, mit
+  Rückgängig (`stand.aufgaben.baukasten`, je höchstens 8).
+- **Regelmäßig essen:** Einträge bekommen beim Eintragen die Uhrzeit
+  (`uhr: 'HH:MM'`, gesetzt in `aendern()` in `js/speicher.js`, nur für neue
+  Einträge von heute). Die App zeigt je Tag, wann gegessen wurde, und den
+  Abstand im Schnitt (4 bis 5½ Stunden gelten als im Rahmen). Was außerhalb
+  des Zeitfensters der Mahlzeit eingetragen wurde (abends das Frühstück
+  nachgetragen), zählt nicht als Uhrzeit.
+- **Notiz** je Aufgabe in „Mehr dazu“ (`stand.aufgaben.notizen`, sichert
+  sich beim Tippen).
+- **„📋 Für den nächsten Termin“** (in „Mehr dazu“ und unter *Mehr*): alle
+  Aufgaben bis zur laufenden Woche mit den Zahlen aus der App und den
+  Notizen als Text zum Teilen (`terminText()`), dazu das
+  Ernährungsprotokoll.
+
+Alles bleibt auf dem Handy, nichts geht an Tobi oder ins Netz. Die Führung
+(v39) erwähnt Einschätzen, Notiz und Termin. Test:
+`tests/test-mz-aufgaben.mjs` (48 Prüfungen, mit Netz abgebrochen).
+
 ## Führung durch das Neue, mit der Frage zum Ingwershot (v39, 14.12.2026)
 
 Tobi, 14.12.2026: „Gut mach ihm n Pop up was in das fragt und wo er das
@@ -1842,7 +1877,7 @@ Startbildschirm müsste er neu anlegen.
 | `js/strichcode.js` | Prüfziffer, Open Food Facts, Kamera (`BarcodeDetector`) |
 | `js/vorrat.js` | Vorrat (v37): Zutat erkennen, Haltbarkeit, Rezepte aus dem, was da ist; KI-Rezepte (v38) |
 | `js/fuehrung.js` | Führung durch das Neue (v39): Frage zum Ingwershot, sieben Schritte |
-| `js/aufgaben.js` | Aufgabe der Woche (v38): sechs Aufgaben, Helfer aus den Einträgen, Teller abhaken |
+| `js/aufgaben.js` | Aufgabe der Woche (v38): sechs Aufgaben, Helfer aus den Einträgen, Teller abhaken; v40: Portion einschätzen, Baukästen, Uhrzeiten, Notizen, Termin-Text |
 | `js/figuren.js` | Strichfiguren der Sportübungen, Start- und Endstellung |
 | `js/sport.js` | Sport: Übungen, Auswahl nach Geräten und Beschwerden, Hanteln, was heute dran ist |
 | `js/ki.js` | Freischalt-Code, Anfrage an `mahlzeit-ki`, Fotos verkleinern |

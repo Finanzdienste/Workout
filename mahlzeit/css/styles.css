@@ -512,3 +512,15 @@ a.knopf { text-decoration: none; display: inline-flex; align-items: center; }
 .eingetragen-zeile { margin: .2rem 0 .6rem; }
 .fu-weiter { border: 2px solid var(--haupt); }
 .fu-hier { outline: 3px solid var(--haupt); outline-offset: 3px; transition: outline-color .4s; }
+
+/* Bei den Hausaufgaben begleiten (v40) */
+.portion-zeile { margin: .35rem 0; }
+.portion-zeile > span { display: block; font-size: .9rem; margin-bottom: .2rem; }
+.portion-zeile .chips { flex-wrap: nowrap; gap: .3rem; }
+.portion-zeile .chip { flex: 1 1 0; min-width: 0; padding: .35rem .3rem; font-size: .85rem; min-height: 2.4rem; white-space: nowrap; }
+.bk-mahlzeit { margin: .6rem 0; }
+.bk-form input { flex: 1; min-width: 0; }
+.knopf-klein { border: 0; background: none; color: var(--leise); font-size: .9rem; padding: 0 .3rem; cursor: pointer; }
+.aufgabe-notiz { display: block; margin: 1rem 0 .6rem; }
+.aufgabe-notiz textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; border-radius: .5rem; border: 1px solid var(--linie); background: var(--karte); color: var(--text); }
+.termin-text { white-space: pre-wrap; font: inherit; font-size: .9rem; background: var(--grund); border: 1px solid var(--linie); border-radius: .5rem; padding: .7rem; }

@@ -30,9 +30,30 @@ export function schreiben(stand) {
 let bitteBehalten = false;
 
 /** Ändern: frisch lesen, `fn` darf den Stand verändern, danach speichern. */
+const zwei = (n) => String(n).padStart(2, '0');
+
+/*
+ * v40: Jeder Eintrag, der heute neu dazukommt, merkt sich die Uhrzeit
+ * (`uhr`, „07:10“) – für die Aufgabe „regelmäßige Hauptmahlzeiten“
+ * (js/aufgaben.js zeitenWoche). An einer Stelle, damit kein Weg zum
+ * Eintragen sie vergisst.
+ */
+function uhrMerken(vorher, stand) {
+  const d = new Date();
+  const tag = `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
+  const liste = stand.tage?.[tag];
+  if (!liste?.length) return;
+  const alt = new Set(vorher.map((e) => e.id));
+  const uhr = `${zwei(d.getHours())}:${zwei(d.getMinutes())}`;
+  liste.forEach((e) => { if (e && !e.uhr && !alt.has(e.id)) e.uhr = uhr; });
+}
+
 export function aendern(fn) {
   const stand = lesen();
+  const d = new Date();
+  const vorher = [...(stand.tage?.[`${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`] || [])];
   fn(stand);
+  uhrMerken(vorher, stand);
   schreiben(stand);
   if (!bitteBehalten && navigator.storage?.persist) {
     // Einmal darum bitten, dass der Browser die Einträge nicht von selbst

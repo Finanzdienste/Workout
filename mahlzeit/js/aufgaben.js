@@ -145,3 +145,162 @@ export function tellerUmschalten(teller, tag, z) {
 export function tellerWoche(teller, w, heute) {
   return tageDerWoche(w, heute).reduce((s, t) => s + (teller[t]?.length || 0), 0);
 }
+
+// --- v40: bei den Hausaufgaben begleiten --------------------------------------------
+/*
+ * Tobi, 14.12.2026: „Können wir ihn bei seinen ‚Hausaufgaben‘ vom Arzt so gut
+ * wie möglich unterstützen?“ – je Aufgabe etwas zum Mitmachen, eine Notiz je
+ * Aufgabe und „Für den nächsten Termin“: alles als Text zum Mitnehmen.
+ */
+
+const TAG_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ZEITEN = HAUPT.map(([z]) => z);
+const kurz = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+/** Aufgabe 1: nach jeder Hauptmahlzeit kurz einschätzen. */
+export const PORTION_WAHL = [['passt', '👍 passte'], ['zuviel', '😮‍💨 zu viel'], ['zuwenig', '🤏 zu wenig']];
+const PORTION_IDS = PORTION_WAHL.map(([id]) => id);
+
+/** { 'JJJJ-MM-TT': { morgens: 'passt', … } } – höchstens 60 Tage. */
+export function portionOrdnen(roh) {
+  const aus = {};
+  if (!roh || typeof roh !== 'object') return aus;
+  Object.entries(roh).filter(([tag, v]) => TAG_RE.test(tag) && v && typeof v === 'object')
+    .sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, 60)
+    .forEach(([tag, v]) => {
+      const gut = Object.fromEntries(Object.entries(v).filter(([z, w]) => ZEITEN.includes(z) && PORTION_IDS.includes(w)));
+      if (Object.keys(gut).length) aus[tag] = gut;
+    });
+  return aus;
+}
+
+/** Wählen; dieselbe Wahl noch einmal nimmt sie zurück. */
+export function portionSetzen(portion, tag, z, wahl) {
+  if (!ZEITEN.includes(z) || !PORTION_IDS.includes(wahl)) return;
+  const tagV = { ...(portion[tag] || {}) };
+  if (tagV[z] === wahl) delete tagV[z]; else tagV[z] = wahl;
+  if (Object.keys(tagV).length) portion[tag] = tagV; else delete portion[tag];
+}
+
+/** Wie oft „passte“, „zu viel“, „zu wenig“ in den letzten sieben Tagen. */
+export function portionWoche(portion, heute) {
+  const zahl = { passt: 0, zuviel: 0, zuwenig: 0 };
+  letzteTage(heute).forEach((t) => Object.values(portion[t] || {}).forEach((w) => { zahl[w] += 1; }));
+  return zahl;
+}
+
+/** Aufgabe 3: Eiweiß je Hauptmahlzeit im Schnitt der letzten sieben Tage (nur Tage, an denen sie eingetragen ist). */
+export function eiweissWoche(stand, heute) {
+  return HAUPT.map(([z, name]) => {
+    const tage = letzteTage(heute).map((t) => (stand.tage[t] || []).filter((e) => e.z === z)).filter((l) => l.length);
+    const summe = tage.reduce((s, l) => s + l.reduce((a, e) => a + eiVon(e), 0), 0);
+    const zaehl = new Map();
+    tage.flat().filter((e) => eiVon(e) >= 5).forEach((e) => zaehl.set(e.n, (zaehl.get(e.n) || 0) + 1));
+    const quellen = [...zaehl.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n);
+    return { z, name, tage: tage.length, schnitt: tage.length ? Math.round(summe / tage.length) : 0, quellen };
+  });
+}
+
+/** Aufgabe 4: eigene Baukästen je Hauptmahlzeit (je höchstens 8, je 80 Zeichen). */
+export function baukastenOrdnen(roh) {
+  const aus = {};
+  ZEITEN.forEach((z) => {
+    const liste = Array.isArray(roh?.[z]) ? roh[z] : [];
+    const gut = [...new Set(liste.map((x) => kurz(x, 80)).filter(Boolean))].slice(0, 8);
+    if (gut.length) aus[z] = gut;
+  });
+  return aus;
+}
+
+/*
+ * Aufgabe 6: Seit v40 merkt sich jeder neue Eintrag von heute die Uhrzeit
+ * (`uhr`, js/speicher.js). Zählt nur, wenn die Uhrzeit zur Mahlzeit passt –
+ * ein Frühstück, das abends nachgetragen wird, sagt nichts über die Zeit.
+ */
+const FENSTER = { morgens: [4 * 60, 12 * 60], mittags: [10 * 60, 16 * 60 + 30], abends: [16 * 60, 24 * 60] };
+export const minuten = (uhr) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(uhr || ''));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+export const uhrText = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
+
+/** Je Tag der letzten sieben: die Uhrzeit je Hauptmahlzeit (die früheste passende) und die Abstände in Minuten. */
+export function zeitenWoche(stand, heute) {
+  return letzteTage(heute).map((tag) => {
+    const liste = stand.tage[tag] || [];
+    const zeiten = Object.fromEntries(ZEITEN.map((z) => {
+      const [von, bis] = FENSTER[z];
+      const m = liste.filter((e) => e.z === z).map((e) => minuten(e.uhr)).filter((x) => x !== null && x >= von && x < bis);
+      return [z, m.length ? Math.min(...m) : null];
+    }));
+    const da = ZEITEN.map((z) => zeiten[z]).filter((x) => x !== null);
+    const abstaende = da.slice(1).map((x, i) => x - da[i]);
+    const zwischen = liste.filter((e) => e.z === 'nachmittags').map((e) => minuten(e.uhr)).filter((x) => x !== null);
+    return { tag, ...zeiten, abstaende, zwischen };
+  });
+}
+
+/** Der mittlere Abstand zwischen zwei Hauptmahlzeiten (Minuten) und wie viele davon 4–5 Stunden waren. */
+export function abstandSchnitt(woche) {
+  const alle = woche.flatMap((d) => d.abstaende);
+  if (!alle.length) return null;
+  return { schnitt: Math.round(alle.reduce((a, b) => a + b, 0) / alle.length), anzahl: alle.length, imRahmen: alle.filter((x) => x >= 4 * 60 && x <= 5 * 60 + 30).length };
+}
+
+/** Notizen je Aufgabe (höchstens 1500 Zeichen, nur bekannte Aufgaben). */
+export function notizenOrdnen(roh) {
+  const aus = {};
+  AUFGABEN.forEach((a) => {
+    const t = typeof roh?.[a.id] === 'string' ? roh[a.id].slice(0, 1500).trim() : '';
+    if (t) aus[a.id] = t;
+  });
+  return aus;
+}
+
+export function aufgabenOrdnen(roh) {
+  return {
+    teller: tellerOrdnen(roh?.teller),
+    portion: portionOrdnen(roh?.portion),
+    baukasten: baukastenOrdnen(roh?.baukasten),
+    notizen: notizenOrdnen(roh?.notizen),
+  };
+}
+
+const deDatum = (tag) => `${Number(tag.slice(8, 10))}.${Number(tag.slice(5, 7))}.`;
+
+/**
+ * „Für den nächsten Termin“: die Aufgaben bis zur jetzigen, je mit dem, was
+ * die App weiß, und Uwes Notiz – als Text zum Teilen, Kopieren oder Drucken.
+ */
+export function terminText(stand, heute) {
+  const bis = fertig(heute) ? AUFGABEN.length - 1 : woche(heute);
+  const a = stand.aufgaben || {};
+  const zeilen = [`Meine Hausaufgaben aus der Ernährungsberatung – Stand ${deDatum(heute)}`, ''];
+  AUFGABEN.slice(0, bis + 1).forEach((auf, i) => {
+    zeilen.push(`${i + 1}. ${auf.titel}`);
+    if (auf.id === 'portion') {
+      const p = portionWoche(a.portion || {}, heute);
+      if (p.passt + p.zuviel + p.zuwenig) zeilen.push(`   Letzte 7 Tage eingeschätzt: ${p.passt}× passte, ${p.zuviel}× zu viel, ${p.zuwenig}× zu wenig.`);
+      const g = groesstePortionen(stand, heute);
+      if (g.length) zeilen.push(`   Größte Portionen: ${g.map((e) => `${e.n} (${Math.round(e.kcal)} kcal)`).join(', ')}.`);
+    } else if (auf.id === 'teller') {
+      const n = letzteTage(heute).reduce((s, t) => s + (a.teller?.[t]?.length || 0), 0);
+      zeilen.push(`   Teller nach dem Prinzip in den letzten 7 Tagen: ${n}.`);
+    } else if (auf.id === 'eiweiss') {
+      eiweissWoche(stand, heute).filter((m) => m.tage).forEach((m) => zeilen.push(`   ${m.name}: im Schnitt ${m.schnitt} g Eiweiß${m.quellen.length ? ` (${m.quellen.join(', ')})` : ''}.`));
+    } else if (auf.id === 'baukasten') {
+      HAUPT.forEach(([z, name]) => { if (a.baukasten?.[z]?.length) zeilen.push(`   ${name}: ${a.baukasten[z].join(' / ')}`); });
+      if (!Object.keys(a.baukasten || {}).length) zeilen.push('   (noch keine eigenen Baukästen eingetragen)');
+    } else if (auf.id === 'bewegung') {
+      zeilen.push(`   Tage mit Sport in den letzten 7 Tagen: ${sportTage(stand, heute)}.`);
+    } else if (auf.id === 'regelmaessig') {
+      const w = zeitenWoche(stand, heute);
+      const s = abstandSchnitt(w);
+      if (s) zeilen.push(`   Abstand zwischen den Hauptmahlzeiten im Schnitt ${uhrText(s.schnitt)} Stunden (${s.imRahmen} von ${s.anzahl} im Rahmen von 4–5 Stunden).`);
+      w.filter((d) => ZEITEN.some((z) => d[z] !== null)).forEach((d) => zeilen.push(`   ${deDatum(d.tag)}: ${HAUPT.map(([z, name]) => `${name} ${d[z] !== null ? uhrText(d[z]) : '–'}`).join(', ')}`));
+    }
+    if (a.notizen?.[auf.id]) zeilen.push(`   Meine Notiz: ${a.notizen[auf.id]}`);
+    zeilen.push('');
+  });
+  return zeilen.join('\n').trim();
+}

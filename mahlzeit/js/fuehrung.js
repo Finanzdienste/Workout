@@ -57,11 +57,11 @@ export const SCHRITTE = [
   { id: 'shot', titel: '🥤 Eine Frage aus der Ernährungsberatung' },
   {
     id: 'aufgabe', titel: '📝 Jede Woche eine Aufgabe', seite: 'heute', ziel: '#aufgabe-karte',
-    text: 'Auf „Heute“ steht jetzt die Aufgabe der Woche aus deiner Ernährungsberatung – diese Woche die Portionsgrößen. Dazu zeigt die App, was in deinen Einträgen dazu steht. Jeden Montag kommt die nächste, sechs Wochen lang.',
+    text: 'Auf „Heute“ steht jetzt die Aufgabe der Woche aus deiner Ernährungsberatung – diese Woche die Portionsgrößen: nach dem Essen kurz antippen, ob weniger gereicht hätte. Zu jeder Aufgabe kannst du unter „Mehr dazu“ eine Notiz schreiben, und „📋 Für den nächsten Termin“ fasst alles zum Mitnehmen zusammen. Jeden Montag kommt die nächste, sechs Wochen lang.',
   },
   {
     id: 'vorrat', titel: '🏠 Was du zu Hause hast', seite: 'einkauf', sicht: 'vorrat', ziel: '#vr-form',
-    text: 'Unter „🛒 Einkauf“ → „🏠 Zu Hause“ trägst du ein, was im Kühlschrank und im Schrank ist – eintippen, antippen oder den Strichcode scannen, auf Wunsch mit „Haltbar bis“. Was bald abläuft, steht oben. Nach dem Einkauf: „🏠 Gekauftes in den Vorrat“.',
+    text: 'Unter „🛒 Einkauf“ → „🏠 Zu Hause“ trägst du ein, was im Kühlschrank und im Schrank ist – eintippen, antippen oder den Strichcode scannen, auf Wunsch mit „Haltbar bis“. Was bald abläuft, steht oben – so siehst du, was du noch aufbrauchen willst. Nach dem Einkauf: „🏠 Gekauftes in den Vorrat“.',
   },
   {
     id: 'ki', titel: '✨ Rezepte aus dem, was da ist', seite: 'einkauf', sicht: 'vorrat', ziel: '#vr-ki',

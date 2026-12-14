@@ -485,6 +485,11 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   an, Antwort zum Teilen), dann sechs Schritte durch das Neue mit „Zeig mir
   das“; danach Tobis Angebot (`js/fuehrung.js`). Tests schalten die Führung
   über `oeffne()` aus (`fuehrung: true` an). Test `tests/test-mz-fuehrung.mjs`.
+  Mahlzeit v40 (14.12.): Hausaufgaben begleiten – Portion je Mahlzeit
+  einschätzen, eigene Baukästen, Uhrzeit je Eintrag (`uhr`, gesetzt in
+  `aendern()`) mit Abständen, Notiz je Aufgabe, „📋 Für den nächsten
+  Termin“ als Text zum Teilen (`stand.aufgaben`, `js/aufgaben.js`). Uwe isst
+  laut Tobi erst auf, was zu Hause ist. Test `tests/test-mz-aufgaben.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,
