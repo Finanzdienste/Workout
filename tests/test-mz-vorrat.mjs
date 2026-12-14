@@ -196,7 +196,7 @@ await ctx.addInitScript(({ k, s: st, t }) => {
     localStorage.setItem('__testtag', t);
     localStorage.setItem(k, JSON.stringify(st));
   } catch { /* about:blank */ }
-}, { k: SCHLUESSEL, s: { v: 1, tage: {}, hinweise: { ...STAND.hinweise, wetteGefragt: HEUTE } }, t: HEUTE });
+}, { k: SCHLUESSEL, s: { v: 1, tage: {}, hinweise: { ...STAND.hinweise, wetteGefragt: HEUTE, fuehrungFertig: true } }, t: HEUTE });
 let offNetz = false;
 const offGefragt = [];
 await ctx.route(/supabase\.co/, (r) => r.abort());

@@ -501,3 +501,14 @@ a.knopf { text-decoration: none; display: inline-flex; align-items: center; }
 .mahlzeiten-woche td { color: var(--leise); }
 .mahlzeiten-woche td.an { color: var(--haupt); font-weight: 800; }
 .aufgabe-blaettern { justify-content: space-between; margin-top: 1rem; }
+
+/* Führung durch das Neue (v39) */
+.fu-punkte { display: flex; gap: .35rem; margin: 0 0 .6rem; }
+.fu-punkte span { width: .55rem; height: .55rem; border-radius: 50%; background: var(--linie); }
+.fu-punkte span.an { background: var(--haupt); }
+.fu-nav { justify-content: space-between; margin-top: 1rem; }
+.fu-shot .chips { margin: .5rem 0; }
+.fu-antwort { margin: .4rem 0; padding: .6rem .8rem; border-left: 3px solid var(--haupt); background: var(--grund); border-radius: .4rem; }
+.eingetragen-zeile { margin: .2rem 0 .6rem; }
+.fu-weiter { border: 2px solid var(--haupt); }
+.fu-hier { outline: 3px solid var(--haupt); outline-offset: 3px; transition: outline-color .4s; }

@@ -480,6 +480,11 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   vorgemerkt), und „📝 Aufgabe der Woche“ auf *Heute*: Uwes Hausaufgaben aus
   der Ernährungsberatung (Mail vom 14.12., je Woche eine, `js/aufgaben.js`).
   Tests `tests/test-mz-vorrat-ki.mjs`, `tests/test-mz-aufgaben.mjs`.
+  Mahlzeit v39 (14.12.): „🧭 Neu in deiner App“ beim Öffnen – zuerst die
+  Rückfrage der Beratung (Portion des Ingwershots, legt ihn unter „Eigene“
+  an, Antwort zum Teilen), dann sechs Schritte durch das Neue mit „Zeig mir
+  das“; danach Tobis Angebot (`js/fuehrung.js`). Tests schalten die Führung
+  über `oeffne()` aus (`fuehrung: true` an). Test `tests/test-mz-fuehrung.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

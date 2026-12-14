@@ -16,6 +16,38 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Führung durch das Neue, mit der Frage zum Ingwershot (v39, 14.12.2026)
+
+Tobi, 14.12.2026: „Gut mach ihm n Pop up was in das fragt und wo er das
+eintragen soll und was ihn durch die ganzen neuen Funktionen durchführt“.
+Die Ernährungsberatung hatte nachgefragt, wie groß eine Portion von Uwes
+Ingwershot (mit Kurkuma, 7,5 g Zucker je 100 ml) ist.
+
+Beim Öffnen kommt „🧭 Neu in deiner App“ (`js/fuehrung.js`, Ebene
+`fuehrung`), sieben Schritte:
+
+1. **Die Frage:** 30, 50, 60 oder 100 ml antippen oder selbst eintragen
+   (`mlLesen()`: „60“, „60 ml“, „5 cl“, „0,1 l“; 10–500 ml). Die App legt
+   „Ingwershot mit Kurkuma“ unter „⭐ Eigene“ an (`shotSache()`, Id
+   `eigen-ingwershot`, Zucker laut Flasche, Kalorien geschätzt), sagt, wo er
+   ihn künftig einträgt (Suche „Ingwer“ oder „Eigene“, oder gleich „＋ Heute
+   einen eintragen“), und schreibt die Antwort zum Teilen (`shotAntwort()`).
+   Die Menge steht in `stand.hinweise.ingwerMl`.
+2.–7. Aufgabe der Woche, Vorrat „Zu Hause“, KI-Rezepte aus dem Vorrat,
+   „5 am Tag“ mit den Vorschlägen, Fett und Ballaststoffe,
+   Ernährungsprotokoll – je mit „👉 Zeig mir das“: Das Fenster geht zu, die
+   Stelle wird markiert, auf „Heute“ steht „🧭 Führung … Schritt n von 7“ zum
+   Weitermachen (`hinweise.fuehrungSchritt`).
+
+✕ heißt „später“ (`fuehrungSpaeter`, am nächsten Tag wieder), „Fertig“ oder
+„Führung beenden“ setzt `fuehrungFertig`. Nach „Fertig“ kommt gleich Tobis
+Angebot (v35), solange Uwe noch nicht geantwortet hat – beim Öffnen hat die
+Führung Vorrang vor der Wette. Unter *Mehr → 🧭 Neu in der App* lässt sie
+sich jederzeit neu starten. Alles ohne Netz.
+
+Tests: `tests/test-mz-fuehrung.mjs`. Die übrigen Tests schalten die Führung
+über `oeffne()` aus (`fuehrung: true` schaltet sie ein, wie `wette: true`).
+
 ## KI-Rezepte aus dem Vorrat und „Aufgabe der Woche“ (v38, 14.12.2026)
 
 Tobi, 14.12.2026: „Ja bau die KI-Rezepte für beliebige Vorräte ein“ – und:
@@ -1809,6 +1841,7 @@ Startbildschirm müsste er neu anlegen.
 | `js/speicher.js` | localStorage, nur Schlüssel mit `mahlzeit.` |
 | `js/strichcode.js` | Prüfziffer, Open Food Facts, Kamera (`BarcodeDetector`) |
 | `js/vorrat.js` | Vorrat (v37): Zutat erkennen, Haltbarkeit, Rezepte aus dem, was da ist; KI-Rezepte (v38) |
+| `js/fuehrung.js` | Führung durch das Neue (v39): Frage zum Ingwershot, sieben Schritte |
 | `js/aufgaben.js` | Aufgabe der Woche (v38): sechs Aufgaben, Helfer aus den Einträgen, Teller abhaken |
 | `js/figuren.js` | Strichfiguren der Sportübungen, Start- und Endstellung |
 | `js/sport.js` | Sport: Übungen, Auswahl nach Geräten und Beschwerden, Hanteln, was heute dran ist |

@@ -26,8 +26,9 @@ import * as W from './wochenblick.js';
 import * as WE from './wette.js';
 import * as VR from './vorrat.js';
 import * as AU from './aufgaben.js';
+import * as FU from './fuehrung.js';
 
-export const FASSUNG = 'v38';
+export const FASSUNG = 'v39';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -118,6 +119,7 @@ function seiteHeute(stand) {
       </div>
       <button type="button" class="rund" data-tun="tag" data-schritt="1" aria-label="Tag danach" ${istHeute ? 'disabled' : ''}>›</button>
     </div>
+    ${istHeute ? fuehrungWeiterKarte(stand) : ''}
     <section class="karte summe" aria-live="polite">
       <p class="gross"><span id="summe-kcal">${R.zahl(summe.kcal)}</span> <span class="einheit">kcal</span></p>
       ${zielZeile(stand, summe.kcal)}
@@ -1131,6 +1133,11 @@ function seiteMehr(stand) {
       <button type="button" class="chip" data-tun="essen-teilen" data-an="" aria-pressed="${stand.essenTeilen !== true}">nein</button>
     </div>` : ''}
   </section>
+  <section class="karte" id="karte-fuehrung">
+    <h3>🧭 Neu in der App</h3>
+    <p>Eine kurze Führung durch das, was dazugekommen ist – mit der Frage zu deinem Ingwershot.</p>
+    <div class="reihe"><button type="button" class="knopf" data-tun="fu-neu" id="fu-neu">Führung starten</button></div>
+  </section>
   <section class="karte" id="karte-aufgaben">
     <h3>📝 Aufgaben aus der Ernährungsberatung</h3>
     <p>Sechs Aufgaben, eine je Woche – mit dem, was in deinen Einträgen dazu steht.</p>
@@ -1232,6 +1239,8 @@ function zeigeEbene() {
     el.innerHTML = protokollHtml(stand);
   } else if (ebene.art === 'wette') {
     el.innerHTML = wetteHtml();
+  } else if (ebene.art === 'fuehrung') {
+    el.innerHTML = fuehrungHtml(stand);
   } else if (ebene.art === 'wochenblick') {
     el.innerHTML = wochenblickHtml();
   } else if (ebene.art === 'luecke') {
@@ -2543,6 +2552,155 @@ function wetteFaellig(stand, h) {
   return !stand.wette && stand.hinweise.willkommen && stand.hinweise.wetteGefragt !== h;
 }
 
+/*
+ * Führung durch das Neue (v39) – Daten und Texte in js/fuehrung.js. Tobi:
+ * „mach ihm n Pop up was in das fragt und wo er das eintragen soll und was
+ * ihn durch die ganzen neuen Funktionen durchführt“. ✕ heißt „später“
+ * (morgen wieder), „Zeig mir das“ springt hin und lässt auf „Heute“ eine
+ * Karte zum Weitermachen, „Fertig“ führt zu Tobis Angebot, wenn es noch
+ * offen ist.
+ */
+function fuehrungWeiterKarte(stand) {
+  const f = stand.hinweise;
+  if (f.fuehrungFertig || !f.fuehrungSchritt || ebene) return '';
+  return `<section class="karte fu-weiter" id="fu-weiter">
+    <p><strong>🧭 Führung durch das Neue</strong> – Schritt ${FU.schritt(stand) + 1} von ${FU.SCHRITTE.length}</p>
+    <div class="reihe"><button type="button" class="knopf haupt" data-tun="fu-oeffnen">Weiter</button>
+    <button type="button" class="knopf leise" data-tun="fu-fertig">Beenden</button></div>
+  </section>`;
+}
+
+function shotHtml(stand) {
+  const ml = stand.hinweise.ingwerMl;
+  if (ml && !ebene.shotAendern) {
+    const sache = FU.shotSache(ml);
+    return `<div class="fu-shot" id="fu-shot" data-ml="${ml}">
+      <p class="eingetragen-zeile">✓ Gespeichert: <strong>${esc(sache.n)}</strong>, ${esc(sache.p)} – ${esc(String(sache.zu).replace('.', ','))} g Zucker, ${R.zahl(sache.kcal)} kcal.</p>
+      <p><strong>Wo du ihn einträgst:</strong> Immer wenn du einen trinkst, auf „Heute“ ＋ tippen und „Ingwer“ suchen – oder unter „⭐ Eigene“. Oder gleich hier:</p>
+      <div class="reihe"><button type="button" class="knopf" data-tun="fu-shot-heute" id="fu-shot-heute">＋ Heute einen eintragen</button></div>
+      <p><strong>Deine Antwort an die Ernährungsberatung:</strong></p>
+      <blockquote class="fu-antwort" id="fu-antwort">${esc(FU.shotAntwort(ml))}</blockquote>
+      <div class="reihe"><button type="button" class="knopf" data-tun="fu-shot-teilen" id="fu-shot-teilen">📤 Antwort teilen</button>
+      <button type="button" class="knopf leise" data-tun="fu-shot-aendern">Menge ändern</button></div>
+    </div>`;
+  }
+  return `<div class="fu-shot" id="fu-shot">
+    <p>Deine Ernährungsberatung hat nachgefragt: Dein <strong>Ingwershot mit Kurkuma</strong> hat 7,5 g Zucker je 100 ml – <strong>wie groß ist eine Portion?</strong></p>
+    <p class="leise">Schau aufs Fläschchen oder aufs Glas, aus dem du ihn trinkst.</p>
+    <div class="chips" role="group" aria-label="Menge">${FU.SHOT_MENGEN.map((m) => `<button type="button" class="chip" data-tun="fu-ml" data-ml="${m}" aria-pressed="${ml === m}">${m} ml</button>`).join('')}</div>
+    <form data-form="fu-ml" class="reihe">
+      <label class="feld"><span>Andere Menge (ml)</span><input id="fu-ml-feld" inputmode="decimal" autocomplete="off" placeholder="z. B. 40" value="${ml && !FU.SHOT_MENGEN.includes(ml) ? ml : ''}"></label>
+      <button type="submit" class="knopf">Speichern</button>
+    </form>
+    <p class="leise klein">Die App legt den Shot dann bei deinen Lebensmitteln an und schreibt dir die Antwort zum Weiterschicken.</p>
+  </div>`;
+}
+
+function fuehrungHtml(stand) {
+  const i = FU.schritt(stand);
+  const s = FU.SCHRITTE[i];
+  const letzter = i === FU.SCHRITTE.length - 1;
+  const inhalt = s.id === 'shot' ? shotHtml(stand) : `<p>${esc(s.text)}</p>`;
+  return `
+    <div class="ebene-kopf">
+      <button type="button" class="rund" data-tun="fu-spaeter" aria-label="Später">✕</button>
+      <h2>🧭 Neu in deiner App</h2>
+    </div>
+    <div class="ebene-inhalt" id="fuehrung" data-schritt="${s.id}">
+      <p class="leise klein" id="fu-zaehler">Schritt ${i + 1} von ${FU.SCHRITTE.length}</p>
+      <div class="fu-punkte" aria-hidden="true">${FU.SCHRITTE.map((_, n) => `<span class="${n === i ? 'an' : ''}"></span>`).join('')}</div>
+      <h3>${esc(s.titel)}</h3>
+      ${inhalt}
+      ${s.seite ? '<button type="button" class="knopf leise breit" data-tun="fu-zeig" id="fu-zeig">👉 Zeig mir das</button>' : ''}
+      <div class="reihe fu-nav">
+        <button type="button" class="knopf leise" data-tun="fu-gehe" data-n="${i - 1}" ${i === 0 ? 'disabled' : ''} aria-label="Zurück">‹ Zurück</button>
+        ${letzter ? '<button type="button" class="knopf haupt" data-tun="fu-fertig" id="fu-fertig">Fertig ✓</button>'
+          : `<button type="button" class="knopf haupt" data-tun="fu-gehe" data-n="${i + 1}" id="fu-weiter-knopf">${s.id === 'shot' && !stand.hinweise.ingwerMl ? 'Später beantworten ›' : 'Weiter ›'}</button>`}
+      </div>
+      ${letzter ? '' : '<button type="button" class="knopf leise breit klein" data-tun="fu-fertig">Führung beenden</button>'}
+    </div>`;
+}
+
+function fuehrungGehe(n) {
+  if (!(n >= 0 && n < FU.SCHRITTE.length)) return;
+  aendern((s) => { s.hinweise.fuehrungSchritt = n; });
+  ebene.shotAendern = false;
+  zeigeEbene();
+  $('#ebene').scrollTo(0, 0);
+}
+
+function fuehrungZeigen() {
+  const i = FU.schritt(lesen());
+  const s = FU.SCHRITTE[i];
+  // Beim nächsten Öffnen geht es mit dem nächsten Schritt weiter.
+  aendern((st) => { st.hinweise.fuehrungSchritt = Math.min(i + 1, FU.SCHRITTE.length - 1); if (i + 1 >= FU.SCHRITTE.length) st.hinweise.fuehrungFertig = true; });
+  schliesseEbene();
+  if (s.sicht) zustand.ekSicht = s.sicht;
+  wechsle(s.seite);
+  const ziel = s.ziel && $(s.ziel);
+  if (ziel) {
+    ziel.scrollIntoView({ block: 'center' });
+    ziel.classList.add('fu-hier');
+    setTimeout(() => ziel.classList.remove('fu-hier'), 4000);
+  }
+  if (!lesen().hinweise.fuehrungFertig) meldung('Weiter mit der Führung: auf „Heute“ ganz oben.');
+}
+
+function fuehrungFertig() {
+  aendern((s) => { s.hinweise.fuehrungFertig = true; delete s.hinweise.fuehrungSchritt; });
+  // Tobis Angebot gleich danach, wenn Uwe noch nicht geantwortet hat – im
+  // selben Fenster (Schließen ginge über history.back() und machte es gleich wieder zu).
+  if (!lesen().wette) {
+    if (ebene) { ebene = { art: 'wette' }; zeigeEbene(); $('#ebene').scrollTo(0, 0); } else oeffneEbene({ art: 'wette' });
+    zeige();
+    return;
+  }
+  schliesseEbene();
+  zeige();
+}
+
+function shotSpeichern(ml) {
+  if (!ml) return;
+  const sache = FU.shotSache(ml);
+  aendern((s) => {
+    s.hinweise.ingwerMl = ml;
+    s.eigene = [sache, ...s.eigene.filter((e) => e.id !== FU.SHOT_ID)];
+  });
+  ebene.shotAendern = false;
+  zeigeEbene();
+}
+
+function shotHeute() {
+  const ml = lesen().hinweise.ingwerMl;
+  if (!ml) return;
+  const sache = FU.shotSache(ml);
+  const tag = heute();
+  const id = neueId('e');
+  aendern((s) => { (s.tage[tag] ||= []).push({ id, f: sache.id, n: sache.n, p: sache.p, m: 1, kcal: sache.kcal, kh: sache.kh, ei: sache.ei, zu: sache.zu, fe: sache.fe, ba: sache.ba, z: wannJetzt(tag) }); });
+  meldung(`${sache.n} eingetragen (${String(sache.zu).replace('.', ',')} g Zucker).`, () => {
+    aendern((s) => { s.tage[tag] = (s.tage[tag] || []).filter((e) => e.id !== id); });
+    zeige();
+  });
+  zeige();
+}
+
+async function shotTeilen() {
+  const ml = lesen().hinweise.ingwerMl;
+  if (!ml) return;
+  const text = FU.shotAntwort(ml);
+  try {
+    if (navigator.share) { await navigator.share({ text }); return; }
+  } catch (e) {
+    if (e?.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    meldung('Antwort kopiert – jetzt in die Mail oder Nachricht einfügen.');
+  } catch {
+    meldung('Kopieren ging nicht – bitte den Text oben abschreiben.');
+  }
+}
+
 function wetteHtml() {
   const { einsatz, jeTag, tage, portionen, schritte } = WE.WETTE;
   return `
@@ -3489,6 +3647,23 @@ document.addEventListener('click', (ev) => {
       zeigeEbene();
       $('#ebene').scrollTo(0, 0);
       break;
+    case 'fu-neu':
+      aendern((s) => { s.hinweise.fuehrungSchritt = 0; delete s.hinweise.fuehrungFertig; });
+      oeffneEbene({ art: 'fuehrung' });
+      break;
+    case 'fu-oeffnen': oeffneEbene({ art: 'fuehrung' }); break;
+    case 'fu-gehe': fuehrungGehe(Number(el.dataset.n)); break;
+    case 'fu-zeig': fuehrungZeigen(); break;
+    case 'fu-fertig': fuehrungFertig(); break;
+    case 'fu-spaeter':
+      aendern((s) => { s.hinweise.fuehrungSpaeter = heute(); });
+      schliesseEbene();
+      zeige();
+      break;
+    case 'fu-ml': shotSpeichern(Number(el.dataset.ml)); break;
+    case 'fu-shot-aendern': ebene.shotAendern = true; zeigeEbene(); break;
+    case 'fu-shot-teilen': shotTeilen(); break;
+    case 'fu-shot-heute': shotHeute(); break;
     case 'wette-ja': wetteAntworten(true); break;
     case 'wette-nein': wetteAntworten(false); break;
     case 'wette-spaeter':
@@ -3962,6 +4137,12 @@ document.addEventListener('submit', (ev) => {
   const form = ev.target.closest('[data-form]');
   if (!form) return;
   ev.preventDefault();
+  if (form.dataset.form === 'fu-ml') {
+    const ml = FU.mlLesen($('#fu-ml-feld')?.value);
+    if (ml) shotSpeichern(ml);
+    else meldung('Bitte die Menge in ml eintragen, zum Beispiel 60.');
+    return;
+  }
   if (form.dataset.form === 'eigen') eigenEintragen();
   else if (form.dataset.form === 'ean') strichcodeGefunden($('#ean').value);
   else if (form.dataset.form === 'ki-code') freischalten(form);
@@ -4119,6 +4300,8 @@ zeige();
   // v32: einmal beim Öffnen, wenn das Eingetragene nicht zur Waage passt
   const l = lueckeFaellig(lesen(), heute());
   if (l && !ebene) oeffneEbene({ art: 'luecke', l });
+  // v39: die Führung durch das Neue (mit der Frage zum Ingwershot) – sie führt am Ende zur Wette
+  if (!l && !ebene && FU.faellig(lesen(), heute())) oeffneEbene({ art: 'fuehrung' });
   // v35: Tobis Wette, bis Uwe Ja oder Nein sagt
   if (!l && !ebene && wetteFaellig(lesen(), heute())) oeffneEbene({ art: 'wette' });
   // v33: einmal die Woche der Wochenblick – nicht am selben Tag wie das Fenster oben

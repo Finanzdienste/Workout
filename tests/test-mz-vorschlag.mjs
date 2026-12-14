@@ -83,7 +83,7 @@ await ctx.addInitScript(({ k, s }) => {
     if (!localStorage.getItem('__testzeit')) localStorage.setItem('__testzeit', '07:30');
     if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(s));
   } catch { /* about:blank */ }
-}, { k: SCHLUESSEL, s: { v: 1, tage: {}, hinweise: { ...willkommen, wetteGefragt: HEUTE } } });
+}, { k: SCHLUESSEL, s: { v: 1, tage: {}, hinweise: { ...willkommen, wetteGefragt: HEUTE, fuehrungFertig: true } } });
 await ctx.route(/supabase\.co|openfoodfacts\.org/, (r) => r.abort());
 page = await ctx.newPage();
 await page.goto(`http://127.0.0.1:${PORT}/mahlzeit/index.html`, { waitUntil: 'networkidle' });

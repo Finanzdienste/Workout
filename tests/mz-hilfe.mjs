@@ -60,11 +60,13 @@ function vorbereiten({ tag, zeit, stand, schluessel, weitere }) {
  */
 export async function oeffne({
   tag = '2026-11-17', zeit = '08:15', stand = null, weitere = null,
-  viewport = { width: 390, height: 844 }, url = MZ_URL, kontext = {}, skripte = [], ki = false, wieEcht = false, wette = false,
+  viewport = { width: 390, height: 844 }, url = MZ_URL, kontext = {}, skripte = [], ki = false, wieEcht = false, wette = false, fuehrung = false,
 } = {}) {
   // Tobis Wette (v35) fragt beim Öffnen, bis Uwe antwortet – in allen anderen
   // Tests ist für den Tag schon „später“ gesagt (test-mz-wette.mjs: wette: true).
   if (!wette && stand && !stand.wette) stand = { ...stand, hinweise: { wetteGefragt: tag, ...(stand.hinweise || {}) } };
+  // Die Führung durch das Neue (v39) ebenso – nur test-mz-fuehrung.mjs will sie (fuehrung: true).
+  if (!fuehrung && stand) stand = { ...stand, hinweise: { fuehrungFertig: true, ...(stand.hinweise || {}) } };
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport, locale: 'de-DE', acceptDownloads: true, serviceWorkers: 'block', ...kontext });
   await ctx.addInitScript(vorbereiten, { tag, zeit, stand, schluessel: SCHLUESSEL, weitere });
