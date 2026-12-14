@@ -197,6 +197,36 @@ export async function werteMelden(stand, { tag, holen = (...a) => fetch(...a) } 
   }
 }
 
+// --- Der Name fürs Protokoll (v43) -------------------------------------------------
+
+/*
+ * Tobi, 14.12.2026, nach dem Protokoll als PDF (v41): „Er heißt Uwe …“ (der Nachname nur in der Datenbank).
+ * Uwe soll nichts eintippen müssen – also fragt die App einmal beim Server,
+ * wie dieses Handy heißt (mahlzeit_name.voller_name, mahlzeit/supabase/name.sql).
+ * Der Name steht nur in der Datenbank, nie im Repo. Gefragt wird nur, solange
+ * im Feld nichts steht und noch keine Antwort kam (hinweise.nameGeholt); ohne
+ * Netz beim nächsten Anlauf. Mit abgeschaltetem Lebenszeichen gar nicht.
+ */
+export const NAME_ADRESSE = 'https://vjyohppohmvhhxgwouti.supabase.co/rest/v1/rpc/mahlzeit_name_holen';
+
+/** Fragt den Namen, wenn es dran ist. undefined = nicht gefragt oder keine Antwort; sonst der Name oder null. Wirft nie. */
+export async function nameHolen(stand, { holen = (...a) => fetch(...a) } = {}) {
+  try {
+    if (!echtesGeraet() || stand.meldung === false) return undefined;
+    if (stand.protokollName || stand.hinweise?.nameGeholt) return undefined;
+    const res = await holen(NAME_ADRESSE, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: OEFFENTLICH },
+      body: JSON.stringify({ p_geraet: geraet() }),
+    });
+    if (!res.ok) return undefined;
+    const name = await res.json();
+    return typeof name === 'string' && name.trim() ? name.trim().slice(0, 60) : null;
+  } catch {
+    return undefined;
+  }
+}
+
 // --- Die Wette (v35) -------------------------------------------------------------
 
 /*

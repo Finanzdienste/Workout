@@ -30,7 +30,7 @@ import * as FU from './fuehrung.js';
 import * as B from './bericht.js';
 import { berichtPdf } from './bericht-pdf.js';
 
-export const FASSUNG = 'v42';
+export const FASSUNG = 'v43';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -4406,7 +4406,21 @@ const lebenszeichen = async () => {
   LZ.werteMelden(lesen(), { tag: heute() });
   LZ.essenMelden(lesen(), { tag: heute() });
   LZ.wetteMelden(WE.fuerTobi(lesen(), heute()));
+  nameHolen();
 };
+
+// v43: Der Name fürs Protokoll kommt einmal vom Server – Uwe muss ihn nicht tippen.
+async function nameHolen() {
+  const name = await LZ.nameHolen(lesen());
+  if (name === undefined) return;
+  aendern((s) => {
+    if (name && !s.protokollName) s.protokollName = name;
+    s.hinweise.nameGeholt = heute();
+  });
+  // Ist das Protokoll gerade offen, nur das leere Feld füllen – nicht neu zeichnen, wenn jemand darin tippt.
+  const feld = document.getElementById('protokoll-name');
+  if (name && feld && !feld.value && document.activeElement !== feld) feld.value = lesen().protokollName || '';
+}
 setTimeout(lebenszeichen, 4000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') lebenszeichen(); });
 // Ohne Netz bleibt es ungeschickt und kommt nach, sobald wieder Netz da ist (v13, „Offline zuerst“).

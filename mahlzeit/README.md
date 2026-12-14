@@ -16,6 +16,33 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Der Name fürs Protokoll kommt vom Server (v43, 14.12.2026)
+
+Tobi, nachdem das Protokoll als PDF da war: „Er heißt Uwe …“ – mit vollem
+Namen. Bis v42 stand im PDF nur ein Name, wenn Uwe ihn selbst ins Feld
+tippte. Jetzt fragt die App einmal beim Server, wie dieses Handy heißt, und
+trägt den Namen ins Feld ein (`stand.protokollName`). Uwe muss nichts tun;
+ändern oder löschen kann er ihn im Feld wie vorher.
+
+- **Der volle Name steht nur in der Datenbank**, Spalte `voller_name` in
+  `mahlzeit_name` (wie die Zeile für Uwe selbst, v19) – nie in diesem
+  öffentlichen Repo, auch nicht in Tests oder Kommentaren. Gesetzt am 14.12.
+  im SQL Editor (`update mahlzeit_name set voller_name = … where name =
+  'Uwe'`). Für ein anderes Handy genauso.
+- Die App ruft `mahlzeit_name_holen(p_geraet)` (`mahlzeit/supabase/name.sql`,
+  `nameHolen()` in `js/lebenszeichen.js`) mit der Kennung des Handys; die
+  Funktion gibt nur den Namen dieses Geräts zurück, sonst `null`. Die Tabelle
+  selbst bleibt für die App gesperrt.
+- Gefragt wird nur, solange im Feld nichts steht und noch keine Antwort kam
+  (`hinweise.nameGeholt`) – ein selbst eingetragener Name wird nie
+  überschrieben, ein gelöschter nicht wieder geholt. Ohne Netz beim nächsten
+  Start oder `online`; mit abgeschaltetem Lebenszeichen und im Testbrowser
+  gar nicht.
+
+Test: `tests/test-mz-name.mjs` (mit erfundenem Namen; prüft auch, dass in
+`name.sql` kein echter Name steht).
+
+
 ## Ernährungsprotokoll als PDF (v41, 14.12.2026)
 
 Tobi: „wir können das was Uwe ihr gibt ja so geisteskrank geil aufbereiten

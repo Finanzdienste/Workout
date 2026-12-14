@@ -497,6 +497,11 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   `js/bericht.js`, `js/bericht-pdf.js`). Tobi: „so geisteskrank geil
   aufbereiten dass sie von selbst hellhörig wird“ (Uwes Beraterin). Keine
   Werbe-Mails an Fremde (§ 7 UWG). Test `tests/test-mz-bericht.mjs`.
+  Mahlzeit v43 (14.12.): Der Name im Protokoll kommt einmal vom Server
+  (`mahlzeit_name.voller_name` über `mahlzeit_name_holen`,
+  `mahlzeit/supabase/name.sql`) – für Uwe ist er gesetzt. **Uwes Nachname
+  nie ins Repo oder in Notizen**, nur in die Datenbank. Test
+  `tests/test-mz-name.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,
