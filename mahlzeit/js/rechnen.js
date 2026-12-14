@@ -8,6 +8,7 @@
 
 import { sportOrdnen } from './sport.js';
 import { einkaufOrdnen, leer as einkaufLeer } from './einkauf.js';
+import { vorratOrdnen } from './vorrat.js';
 
 // --- Tage ------------------------------------------------------------------
 
@@ -818,6 +819,7 @@ export function leererStand() {
     aerzte: [],
     medis: [],
     einkauf: einkaufLeer(),
+    vorrat: [],
     genommen: {},
     hinweise: {},
     sicherung: null,
@@ -858,6 +860,8 @@ export function ordnen(roh) {
   if (typeof roh.sicherung === 'string') s.sicherung = roh.sicherung;
   s.sport = sportOrdnen(roh.sport);
   s.einkauf = einkaufOrdnen(roh.einkauf);
+  // v37: was zu Hause ist (js/vorrat.js).
+  s.vorrat = vorratOrdnen(roh.vorrat);
   if (roh.meldung === false) s.meldung = false;
   // v14: ob Tobi auch das Essen sieht – fehlt es, ist noch nicht gefragt.
   if (typeof roh.essenTeilen === 'boolean') s.essenTeilen = roh.essenTeilen;

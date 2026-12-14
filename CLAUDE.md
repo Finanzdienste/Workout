@@ -469,6 +469,12 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Vorkochen-Ballaststoffe aus `BALLAST100` im Generator, Strichcode
   `fat_100g`/`fiber_100g`, `mahlzeit-ki` v12), ohne Tagesziel. Test
   `tests/test-mz-fett-ballast.mjs`.
+  Mahlzeit v37 (14.12.): Vorrat „🏠 Zu Hause“ im Reiter *Einkauf* –
+  eintippen, Zutaten antippen, Strichcode (Name von Open Food Facts, ohne
+  Netz kommt er nach), „Haltbar bis“, „🏠 Gekauftes in den Vorrat“; dazu
+  Rezepte aus Vorkochen nach dem, was da ist und bald abläuft, „Fehlendes
+  auf die Einkaufsliste“, auf *Heute* „⏰ Bald aufbrauchen“ (`js/vorrat.js`,
+  `stand.vorrat`). Test `tests/test-mz-vorrat.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

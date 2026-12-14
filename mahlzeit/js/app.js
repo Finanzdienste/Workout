@@ -24,8 +24,9 @@ import * as VK from './vorkochen.js';
 import * as EK from './einkauf.js';
 import * as W from './wochenblick.js';
 import * as WE from './wette.js';
+import * as VR from './vorrat.js';
 
-export const FASSUNG = 'v36';
+export const FASSUNG = 'v37';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -39,6 +40,7 @@ const zustand = {
   tag: null,          // angezeigter Tag unter „Heute"; null = heute
   monat: 0,           // Hafer-Kalender: Monate ab dem laufenden
   zuckerWann: null,
+  ekSicht: 'liste',   // Reiter Einkauf: 'liste' oder 'vorrat' (v37)
 };
 
 /** Die offene Ebene über der Seite (Essen eintragen, Eintrag ändern) oder null. */
@@ -306,6 +308,7 @@ function installierenHtml() {
 function kartenUnten(stand, tag, h) {
   let html = '';
   if (tag === h) html += sportKarte(stand, h);
+  html += vorratKarte(stand, tag, h);
   if (tag === h && !stand.hinweise.vorkochenAus) html += vorkochenKarte(stand, tag);
   if (tag === h && !R.istHafertag(stand, tag)) html += haferVorschau(stand, h);
   if (tag === h && sicherungFaellig(stand, h)) {
@@ -1225,6 +1228,9 @@ function zeigeEbene() {
     el.innerHTML = wochenblickHtml();
   } else if (ebene.art === 'luecke') {
     el.innerHTML = lueckeHtml();
+  } else if (ebene.art === 'vorrat') {
+    el.innerHTML = vorratEbeneHtml(stand);
+    if (!el.innerHTML) { schliesseEbene(); return; }
   } else if (ebene.art === 'einkauf') {
     el.innerHTML = einkaufZeileHtml(stand);
     if (!el.innerHTML) { schliesseEbene(); return; }
@@ -1786,8 +1792,8 @@ function scanHtml() {
   const ng = ebene.nichtGefunden;
   return `
     <div class="ebene-kopf">
-      <button type="button" class="rund" data-tun="zurueck-suche" aria-label="Zurück">‹</button>
-      <h2>Strichcode</h2>
+      <button type="button" class="rund" data-tun="${ebene.fuer === 'vorrat' ? 'ebene-zu' : 'zurueck-suche'}" aria-label="Zurück">‹</button>
+      <h2>${ebene.fuer === 'vorrat' ? 'Strichcode – Vorrat' : 'Strichcode'}</h2>
     </div>
     <div class="ebene-inhalt">
       ${ng ? `<div class="karte hinweis" id="nicht-gefunden">
@@ -1824,6 +1830,7 @@ async function strichcodeGefunden(roh) {
     scanStatus(`${code || 'Die Nummer'} stimmt so nicht – bitte noch einmal genau abtippen (meist 13 Ziffern).`);
     return;
   }
+  if (ebene?.fuer === 'vorrat') { vorratGescannt(code); return; }
   const da = R.eigeneMitEan(lesen(), code);
   if (da) { zeigeSache(da.id); return; }
   const meine = ebene;
@@ -1856,7 +1863,7 @@ async function strichcodeFoto(datei) {
     const { ergebnis: e } = await K.kiFragen({ art: 'auswerten', text: '', bilder: [{ typ: bild.typ, daten: bild.daten }], portionen: null, hinweis: 'strichcode' });
     if (ebene !== meine) return;
     if (e.ean) { strichcodeGefunden(e.ean); return; }
-    if (e.art === 'packung' && e.kcal_100g > 0) { kiErgebnisZeigen(e, null); return; }
+    if (e.art === 'packung' && e.kcal_100g > 0 && ebene.fuer !== 'vorrat') { kiErgebnisZeigen(e, null); return; }
     scanStatus(`Auf dem Foto war keine Nummer zu lesen.${e.hinweis ? ` (${e.hinweis})` : ''} Noch einmal näher und gerade – oder die Nummer eintippen.`);
   } catch (err) {
     if (ebene === meine) scanStatus(err.message);
@@ -2645,12 +2652,14 @@ function einkaufZeile(k, d, fertig = false) {
 }
 
 function seiteEinkauf(stand) {
+  if (zustand.ekSicht === 'vorrat') return seiteVorrat(stand);
   const e = stand.einkauf;
   const gruppen = EK.nachBereichen(e);
   const wagen = EK.imWagen(e);
   const rezepte = EK.rezepteDrauf(e);
   return `
   <h2 class="seitentitel">Einkaufsliste</h2>
+  ${ekUmschalter('liste', stand)}
   <form class="karte ek-dazu" data-form="einkauf" id="ek-form">
     <label for="ek-neu">Was brauchst du?</label>
     <div class="ek-feld">
@@ -2667,6 +2676,7 @@ function seiteEinkauf(stand) {
     </section>`).join('') : `<section class="karte hinweis" id="ek-leer"><p>${wagen.length ? '✓ Alles im Wagen.' : 'Die Liste ist leer.'}</p><p class="klein">Oben eintippen, was du brauchst – oder ein Rezept zum Vorkochen aussuchen: „🛒 Zutaten auf die Einkaufsliste“ setzt alles drauf, was du dafür kaufen musst.</p></section>`}
   ${wagen.length ? `<details class="karte" id="ek-wagen"><summary>✓ Im Wagen (${wagen.length})</summary>
     <ul class="ek-liste">${wagen.map(([k, d]) => einkaufZeile(k, d, true)).join('')}</ul>
+    <button type="button" class="knopf breit" data-tun="ek-in-vorrat" id="ek-in-vorrat">🏠 Gekauftes in den Vorrat</button>
     <button type="button" class="knopf leise breit" data-tun="ek-erledigt-weg" id="ek-erledigt-weg">Erledigtes von der Liste nehmen</button>
   </details>` : ''}
   ${gruppen.length ? `<div class="ek-unten">
@@ -2674,6 +2684,232 @@ function seiteEinkauf(stand) {
     <button type="button" class="knopf leise breit" data-tun="ek-leeren" id="ek-leeren">Liste leeren</button>
   </div>
   <p class="klein leise">Eine Zeile antippen: Menge ändern, in einen anderen Bereich schieben oder löschen. Die Liste bleibt auf diesem Handy und geht auch ohne Internet.</p>` : ''}`;
+}
+
+// --- Vorrat (v37): was zu Hause ist, und was sich daraus kochen lässt -------
+
+const ekUmschalter = (sicht, stand) => `<div class="chips ek-sicht" role="group" aria-label="Ansicht">
+    <button type="button" class="chip" data-tun="ek-sicht" data-sicht="liste" id="sicht-liste" aria-pressed="${sicht === 'liste'}">🛒 Einkaufsliste</button>
+    <button type="button" class="chip" data-tun="ek-sicht" data-sicht="vorrat" id="sicht-vorrat" aria-pressed="${sicht === 'vorrat'}">🏠 Zu Hause${stand.vorrat.length ? ` (${stand.vorrat.length})` : ''}</button>
+  </div>`;
+
+const vrNamenlos = (e) => e.nachsehen || /^Strichcode \d+$/.test(e.n);
+const vrEilt = (halt) => halt && ['weg', 'heute', 'bald'].includes(halt.stufe);
+
+function vorratZeile(e, h) {
+  const halt = VR.haltbar(e.ab, h);
+  const teile = [e.menge, halt?.text, e.nachsehen ? 'der Name kommt, sobald Netz da ist' : ''].filter(Boolean);
+  return `<li class="vr-zeile${halt ? ` vr-${halt.stufe}` : ''}" data-id="${esc(e.id)}">
+    <button type="button" class="ek-text" data-tun="vr-zeile" data-id="${esc(e.id)}">
+      <span class="ek-name">${vrEilt(halt) ? '⏰ ' : ''}${esc(e.n)}</span>${teile.length ? `<small>${esc(teile.join(' · '))}</small>` : ''}
+    </button>
+    <button type="button" class="knopf leise vr-aus" data-tun="vr-weg" data-id="${esc(e.id)}" aria-label="Verbraucht: ${esc(e.n)}">✓ Weg</button></li>`;
+}
+
+const zutatenZahl = (n) => `${n} ${n === 1 ? 'Zutat' : 'Zutaten'}`;
+
+function vorratRezepteHtml(stand, h) {
+  if (!stand.vorrat.length) return '';
+  const liste = VR.rezepte(stand.vorrat, h);
+  if (!liste.length) {
+    return `<section class="karte hinweis" id="vr-rezepte"><h3>🍳 Daraus kochen</h3>
+      <p class="klein">Noch passt keins der ${VK.VK_SACHEN.length} Rezepte zum Vorkochen. Trag ein, was an Fleisch, Gemüse, Reis oder Nudeln da ist – dann stehen hier Vorschläge.</p></section>`;
+  }
+  return `<section class="karte" id="vr-rezepte"><h3>🍳 Daraus kochen</h3>
+    <p class="klein leise">Rezepte zum Vorkochen, nach dem, was da ist – was bald abläuft, zuerst. Öl, Gewürze und Brühe zählen als da.</p>
+    <ul class="vr-rezepte">${liste.map((x) => {
+    const alle = x.da.length + x.fehlt.length;
+    return `<li class="vr-rezept" data-id="${esc(x.r.id)}">
+      <button type="button" class="sache vk-sache" data-tun="vk-idee" data-id="vk-${esc(x.r.id)}">${vkBild(x.r, 'klein')}<span class="sache-name">${esc(x.r.n)}<small>${x.fehlt.length ? `${x.da.length} von ${zutatenZahl(alle)} da` : 'Alles da'}${x.bald.length ? ` · verbraucht ${esc(x.bald.join(', '))}` : ''}</small></span></button>
+      ${x.fehlt.length ? `<p class="klein vr-fehlt">Fehlt: ${esc(x.fehlt.map((z) => VR.ZUTAT.get(z.k)?.n || z.n).join(', '))}</p>
+      <button type="button" class="knopf leise" data-tun="vr-fehlt" data-id="${esc(x.r.id)}">🛒 Fehlendes auf die Einkaufsliste</button>` : ''}</li>`;
+  }).join('')}</ul></section>`;
+}
+
+function seiteVorrat(stand) {
+  const h = heute();
+  const liste = VR.sortiert(stand.vorrat);
+  const hier = new Set(stand.vorrat.map((e) => e.k).filter(Boolean));
+  const chip = (z) => `<button type="button" class="chip" data-tun="vr-chip" data-k="${esc(z.k)}" aria-pressed="${hier.has(z.k)}">${esc(z.n)}</button>`;
+  return `
+  <h2 class="seitentitel">Zu Hause</h2>
+  ${ekUmschalter('vorrat', stand)}
+  <form class="karte ek-dazu" data-form="vorrat" id="vr-form">
+    <label for="vr-neu">Was hast du zu Hause?</label>
+    <div class="ek-feld">
+      <input id="vr-neu" autocomplete="off" maxlength="80" placeholder="z. B. Hähnchenbrust oder 2 Dosen Mais" enterkeyhint="done">
+      <button type="submit" class="knopf haupt">Dazu</button>
+    </div>
+    <label class="vr-ab" for="vr-ab">Haltbar bis <span class="leise klein">(wenn du magst)</span></label>
+    <input type="date" id="vr-ab" class="vr-datum">
+    <button type="button" class="knopf leise breit" data-tun="vr-scan" id="vr-scan">${SYMBOL.strich} Strichcode scannen</button>
+  </form>
+  <details class="karte" id="vr-schnell"${!stand.vorrat.length || zustand.vrSchnell ? ' open' : ''}><summary>Schnell antippen: Zutaten aus den Rezepten</summary>
+    <div class="chips">${VR.ZUTATEN.slice(0, 30).map(chip).join('')}</div>
+    <details class="vr-mehr"${zustand.vrSchnell === 'mehr' ? ' open' : ''}><summary>Noch ${VR.ZUTATEN.length - 30} mehr</summary><div class="chips">${VR.ZUTATEN.slice(30).map(chip).join('')}</div></details>
+  </details>
+  ${liste.length ? `<section class="karte" id="vr-liste"><h3>Im Haus (${liste.length})</h3>
+    <ul class="ek-liste vr-liste">${liste.map((e) => vorratZeile(e, h)).join('')}</ul>
+    <button type="button" class="knopf leise breit" data-tun="vr-teilen" id="vr-teilen">📤 Teilen</button>
+    <p class="klein leise">Antippen: Datum, Menge oder Name ändern. „✓ Weg“, wenn es aufgebraucht ist.</p></section>`
+    : `<section class="karte hinweis" id="vr-leer"><p>Noch nichts eingetragen.</p>
+    <p class="klein">Tipp ein, was im Kühlschrank und im Schrank ist, scann den Strichcode – oder tipp oben die Zutaten an. Darunter stehen dann Rezepte, die du daraus kochen kannst.</p></section>`}
+  ${vorratRezepteHtml(stand, h)}
+  <p class="klein leise">Der Vorrat bleibt auf diesem Handy und geht auch ohne Internet.</p>`;
+}
+
+function vorratEbeneHtml(stand) {
+  const e = stand.vorrat.find((x) => x.id === ebene.id);
+  if (!e) return '';
+  const halt = VR.haltbar(e.ab, heute());
+  const ohne = vrNamenlos(e);
+  return `
+    <div class="ebene-kopf">
+      <button type="button" class="rund" data-tun="ebene-zu" aria-label="Schließen">✕</button>
+      <h2>${esc(e.n)}</h2>
+    </div>
+    <form class="ebene-inhalt formular" data-form="vr-aendern">
+      ${ebene.hinweis ? `<p class="karte hinweis" id="vr-hinweis" role="status">${esc(ebene.hinweis)}</p>` : ''}
+      <label>Name<input id="vr-name" autocomplete="off" maxlength="80" value="${esc(ohne ? '' : e.n)}" placeholder="${esc(ohne ? 'z. B. Kidneybohnen' : e.n)}"></label>
+      <label>Haltbar bis<input type="date" id="vr-datum" value="${esc(e.ab || '')}"></label>
+      ${halt ? `<p class="klein" id="vr-halt">${esc(halt.text)}${halt.stufe === 'weg' ? '. „Mindestens haltbar bis“ heißt oft: noch gut – anschauen, riechen, probieren. Bei „zu verbrauchen bis“ (Hackfleisch, Geflügel) nicht mehr essen.' : ''}</p>` : ''}
+      <label>Menge<input id="vr-menge" autocomplete="off" maxlength="30" value="${esc(e.menge || '')}" placeholder="z. B. 500 g, 2 Dosen"></label>
+      <button type="submit" class="knopf haupt gross-knopf">Speichern</button>
+      <button type="button" class="knopf gefahr" data-tun="vr-loeschen" id="vr-loeschen">Verbraucht – aus dem Vorrat</button>
+    </form>`;
+}
+
+/** Auf der Startseite: was in den nächsten zwei Tagen abläuft, und ein Rezept dafür. */
+function vorratKarte(stand, tag, h) {
+  if (tag !== h || !stand.vorrat.length) return '';
+  const eilt = VR.bald(stand.vorrat, h);
+  if (!eilt.length) return '';
+  const idee = VR.rezepte(stand.vorrat, h, 1)[0];
+  return `<section class="karte" id="vorrat-karte"><h3>⏰ Bald aufbrauchen</h3>
+    <ul class="vr-bald-liste">${eilt.slice(0, 4).map((e) => `<li>${esc(e.n)} <span class="leise">– ${esc(VR.haltbar(e.ab, h).text)}</span></li>`).join('')}</ul>
+    ${idee?.bald.length ? `<button type="button" class="sache vk-sache" data-tun="vk-idee" data-id="vk-${esc(idee.r.id)}" id="vorrat-idee">${vkBild(idee.r, 'klein')}<span class="sache-name">Idee: ${esc(idee.r.n)}<small>${idee.fehlt.length ? `${idee.da.length} von ${zutatenZahl(idee.da.length + idee.fehlt.length)} da` : 'Alles da'}</small></span></button>` : ''}
+    <button type="button" class="knopf leise breit" data-tun="vr-zeigen" id="vr-zeigen">🏠 Zum Vorrat</button>
+  </section>`;
+}
+
+/** Ändern mit Rückgängig: Vorrat und Einkaufsliste werden gemerkt. */
+function vorratAendern(fn, text) {
+  const vorher = JSON.stringify({ v: lesen().vorrat, e: lesen().einkauf });
+  let erg;
+  aendern((s) => { erg = fn(s); });
+  if (ebene?.art === 'vorrat') schliesseEbene();
+  zeige();
+  const t = typeof text === 'function' ? text(erg) : text;
+  if (t) {
+    meldung(t, () => {
+      const alt = JSON.parse(vorher);
+      aendern((s) => { s.vorrat = VR.vorratOrdnen(alt.v); s.einkauf = EK.einkaufOrdnen(alt.e); });
+      zeige();
+    });
+  }
+  return erg;
+}
+
+function vorratDazu() {
+  const feld = $('#vr-neu');
+  const { n, menge } = VR.eingabeLesen(feld.value);
+  const ab = $('#vr-ab')?.value || '';
+  if (!n) { feld.focus(); return; }
+  let erg = null;
+  aendern((s) => { erg = VR.dazu(s.vorrat, { n, menge, ab }, neueId('vr')); });
+  zeige();
+  if (erg.was === 'neu') {
+    meldung(`${erg.e.n} ist im Vorrat.`, () => {
+      aendern((s) => { s.vorrat = s.vorrat.filter((x) => x.id !== erg.e.id); });
+      zeige();
+    });
+  } else if (erg.was === 'schon') meldung(`${erg.e.n} steht schon drin.`);
+  else if (erg.was === 'voll') meldung('Der Vorrat ist voll – erst Verbrauchtes herausnehmen.');
+  $('#vr-neu')?.focus({ preventScroll: true });
+}
+
+function vorratSpeichern() {
+  const id = ebene.id;
+  const name = $('#vr-name').value;
+  const ab = $('#vr-datum').value;
+  const menge = $('#vr-menge').value.replace(/\s+/g, ' ').trim().slice(0, 30);
+  if (ab && !/^\d{4}-\d{2}-\d{2}$/.test(ab)) { meldung('Bitte ein Datum wählen.'); return; }
+  aendern((s) => {
+    const e = s.vorrat.find((x) => x.id === id);
+    if (!e) return;
+    if (name.trim() && name.trim() !== e.n) VR.umbenennen(e, name);
+    if (ab) e.ab = ab; else delete e.ab;
+    if (menge) e.menge = menge; else delete e.menge;
+  });
+  schliesseEbene();
+  meldung('Gespeichert.');
+}
+
+/** Gescannt für den Vorrat: Name von den eigenen Sachen oder Open Food Facts; ohne Netz kommt er nach. */
+async function vorratGescannt(code) {
+  const meine = ebene;
+  let name = R.eigeneMitEan(lesen(), code)?.n || '';
+  let nachsehen = false;
+  if (!name) {
+    scanStatus(`Suche ${code} …`);
+    try {
+      name = (await S.nachschlagen(code))?.name || '';
+    } catch {
+      nachsehen = true;
+    }
+    if (ebene !== meine || ebene?.art !== 'scan') return;
+  }
+  kameraAus();
+  let erg = null;
+  aendern((s) => { erg = VR.dazu(s.vorrat, { n: name || `Strichcode ${code}`, ean: code, nachsehen }, neueId('vr')); });
+  if (erg.was === 'voll') { meldung('Der Vorrat ist voll – erst Verbrauchtes herausnehmen.'); schliesseEbene(); return; }
+  ebene = {
+    art: 'vorrat',
+    id: erg.e.id,
+    hinweis: nachsehen ? 'Gerade kein Netz: Der Name kommt von selbst, sobald du wieder online bist – oder tipp ihn hier ein.'
+      : !name ? 'Diese Nummer kennt Open Food Facts nicht. Wie heißt es?'
+        : `✓ ${erg.e.n} ist im Vorrat. Bis wann ist es haltbar?`,
+  };
+  zeigeEbene();
+  if (!name || nachsehen) $('#vr-name')?.focus({ preventScroll: true });
+}
+
+/* Ohne Netz gescannt: Namen nachholen – beim Start und wenn das Netz wiederkommt. */
+let vrSucht = false;
+async function vorratNachsehen() {
+  const offen = lesen().vorrat.filter((e) => e.nachsehen && e.ean);
+  if (vrSucht || !offen.length) return;
+  vrSucht = true;
+  let neu = 0;
+  try {
+    for (const e of offen) {
+      let p;
+      try { p = await S.nachschlagen(e.ean); } catch { break; }
+      aendern((s) => {
+        const x = s.vorrat.find((y) => y.id === e.id);
+        if (!x?.nachsehen) return;
+        if (p?.name) { VR.umbenennen(x, p.name); neu++; } else delete x.nachsehen;
+      });
+    }
+  } finally {
+    vrSucht = false;
+  }
+  if (!ebene) zeige();
+  if (neu) meldung(neu === 1 ? 'Ein Name im Vorrat ist nachgetragen.' : `${neu} Namen im Vorrat sind nachgetragen.`);
+}
+
+async function vorratTeilen() {
+  const text = VR.alsText(lesen().vorrat, heute());
+  if (!text) return;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Zu Hause', text }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    meldung('Kopiert.');
+  } catch {
+    meldung('Teilen geht hier nicht.');
+  }
 }
 
 function einkaufZeileHtml(stand) {
@@ -3076,6 +3312,7 @@ document.addEventListener('click', (ev) => {
     }
     case 'ek-seite':
       schliesseEbene();
+      zustand.ekSicht = 'liste';
       wechsle('einkauf');
       break;
     case 'ek-rezept-drauf': {
@@ -3117,6 +3354,45 @@ document.addEventListener('click', (ev) => {
       einkaufAendern((e) => { e.items = {}; }, 'Die Liste ist leer.');
       break;
     case 'ek-teilen': einkaufTeilen(); break;
+    case 'ek-in-vorrat':
+      vorratAendern((s) => VR.ausDemWagen(s.vorrat, s.einkauf, () => neueId('vr')), (n) => `${n} ${n === 1 ? 'Sache ist' : 'Sachen sind'} jetzt im Vorrat (🏠 Zu Hause).`);
+      break;
+    case 'ek-sicht':
+      zustand.ekSicht = el.dataset.sicht === 'vorrat' ? 'vorrat' : 'liste';
+      zustand.vrSchnell = false;
+      zeige();
+      break;
+    case 'vr-zeigen':
+      zustand.ekSicht = 'vorrat';
+      wechsle('einkauf');
+      break;
+    case 'vr-scan': oeffneEbene({ art: 'scan', fuer: 'vorrat', nichtGefunden: null }); break;
+    case 'vr-zeile': oeffneEbene({ art: 'vorrat', id: el.dataset.id }); break;
+    case 'vr-weg':
+    case 'vr-loeschen': {
+      const id = el.dataset.id || ebene?.id;
+      const e = lesen().vorrat.find((x) => x.id === id);
+      if (e) vorratAendern((s) => { s.vorrat = s.vorrat.filter((x) => x.id !== id); }, `${e.n} ist aus dem Vorrat.`);
+      break;
+    }
+    case 'vr-chip': {
+      const k = el.dataset.k;
+      const z = VR.ZUTAT.get(k);
+      if (!z) break;
+      // Die Liste zum Antippen bleibt offen, solange Uwe weiter antippt.
+      zustand.vrSchnell = el.closest('.vr-mehr') ? 'mehr' : true;
+      if (lesen().vorrat.some((x) => x.k === k)) vorratAendern((s) => { s.vorrat = s.vorrat.filter((x) => x.k !== k); }, `${z.n} ist aus dem Vorrat.`);
+      else vorratAendern((s) => { VR.dazu(s.vorrat, { n: z.n, k }, neueId('vr')); }, `${z.n} ist im Vorrat.`);
+      break;
+    }
+    case 'vr-fehlt': {
+      const r = VK.VORKOCHEN.find((x) => x.id === el.dataset.id);
+      if (!r) break;
+      const h = heute();
+      vorratAendern((s) => VR.fehlendesDrauf(s.einkauf, s.vorrat, r, h), (n) => (n ? `${zutatenZahl(n)} für „${r.n}“ ${n === 1 ? 'steht' : 'stehen'} auf der Einkaufsliste.` : 'Es ist schon alles da.'));
+      break;
+    }
+    case 'vr-teilen': vorratTeilen(); break;
     case 'vk-alle': {
       const tag = zustand.tag || heute();
       oeffneEbene({ art: 'suche', tag, z: wannJetzt(tag), q: '', bereich: 'vorkochen', zuletzt: null });
@@ -3454,6 +3730,8 @@ document.addEventListener('submit', (ev) => {
   else if (form.dataset.form === 'medi') mediSpeichern();
   else if (form.dataset.form === 'arzt') arztSpeichern();
   else if (form.dataset.form === 'einkauf') einkaufDazu();
+  else if (form.dataset.form === 'vorrat') vorratDazu();
+  else if (form.dataset.form === 'vr-aendern') vorratSpeichern();
   else if (form.dataset.form === 'ek-menge') {
     const m = $('#ek-menge').value.replace(/\s+/g, ' ').trim().slice(0, 30);
     const k = ebene.k;
@@ -3521,6 +3799,9 @@ setTimeout(lebenszeichen, 4000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') lebenszeichen(); });
 // Ohne Netz bleibt es ungeschickt und kommt nach, sobald wieder Netz da ist (v13, „Offline zuerst“).
 window.addEventListener('online', lebenszeichen);
+// v37: ohne Netz gescannte Vorräte bekommen ihren Namen, sobald Netz da ist.
+setTimeout(vorratNachsehen, 2000);
+window.addEventListener('online', vorratNachsehen);
 
 // Ist die KI eingerichtet (v11)? Beim Öffnen nachfragen; ändert sich etwas, neu zeichnen.
 setTimeout(() => K.statusHolen().then((anders) => { if (anders && !ebene) zeige(); }), 800);

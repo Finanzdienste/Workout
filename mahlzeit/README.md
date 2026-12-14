@@ -16,6 +16,70 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Zu Hause: Vorrat mit Haltbarkeit und Rezepten daraus (v37, 14.12.2026)
+
+Tobi, 14.12.2026: „Uwe will noch ne Funktion dass man eingeben kann was man
+zuhause hat und darauf dann Rezeptvorschläge gemacht werden. Am besten mit
+Barcode scan und ablaufdatum“.
+
+**Wo:** Reiter *Einkauf*, oben umschalten zwischen „🛒 Einkaufsliste“ und
+„🏠 Zu Hause (n)“ (`zustand.ekSicht`). Kein siebter Reiter – die Leiste ist
+voll, und Vorrat und Einkauf gehören zusammen.
+
+**Eintragen** (`stand.vorrat`, Logik ohne DOM in `js/vorrat.js`):
+- eintippen, auch mit Menge („2 Dosen Kidneybohnen“), dazu freiwillig
+  „Haltbar bis“ (Datumsfeld);
+- die Zutaten der 50 Vorkochen-Rezepte zum Antippen (`ZUTATEN`, nach
+  Häufigkeit, die ersten 30 sofort, der Rest aufklappbar; noch mal tippen
+  nimmt sie wieder heraus);
+- **Strichcode** (`ebene.fuer = 'vorrat'`, derselbe Scanner wie beim
+  Essen): Der Name kommt aus den eigenen Sachen oder von Open Food Facts,
+  danach fragt die App nach dem Datum. Unbekannte Nummer: Name eintippen.
+  Gescanntes kommt nicht unter „⭐ Eigene“ zum Essen;
+- **„🏠 Gekauftes in den Vorrat“** unter „Im Wagen“ auf der Einkaufsliste:
+  Abgehaktes wandert in den Vorrat und von der Liste.
+
+**Zutat erkennen** (`schluesselRaten()`): Der Name wird einer Zutat der
+Rezepte zugeordnet – „Hähnchenbrustfilet“, „Ja! Kidney Bohnen rot“,
+„Vollkornreis“; Gewürze, Brühe, Brot, Butter nicht (die stehen nur in der
+Liste). Austauschbares zählt gemeinsam (`GRUPPEN`: Hähnchenbrust/-keule,
+Hack mager/normal, die Nudelsorten, Zwiebeln, Tomaten, Dosentomaten/Passata,
+Kokosmilch).
+
+**Liste:** zuerst, was zuerst abläuft (`sortiert()`), mit „läuft morgen ab“,
+„noch 6 Tage“, „seit 2 Tagen abgelaufen“ (`haltbar()`), ⏰ und rot bis zwei
+Tage. Antippen: Name, Datum, Menge ändern, „Verbraucht“. „✓ Weg“ direkt in
+der Zeile, mit Rückgängig. Bei Abgelaufenem ein Satz zu „mindestens haltbar
+bis“ (oft noch gut) und „zu verbrauchen bis“ (Hack, Geflügel: nicht mehr) –
+das ist eine Auskunft zum Lebensmittel, keine Bewertung von Uwe.
+
+**Rezepte daraus** (`rezepte()`): die Vorkochen-Rezepte nach dem Anteil der
+Zutaten zum Einkaufen, die da sind (Öl, Gewürze, Brühe stehen bei Boxenstopp
+unter „Vorrat“ und zählen als da); was in 0–3 Tagen abläuft, zieht nach
+vorn („verbraucht Brokkoli“). Abgelaufenes zählt als da, aber nicht als
+„aufbrauchen“ – die App schlägt nicht vor, es zu essen. Erst ab zwei
+Zutaten, darunter mehr als Zwiebeln, Knoblauch, Zitrone, Ingwer. Je Rezept
+„Fehlt: …“ und „🛒 Fehlendes auf die Einkaufsliste“ – nur das Fehlende
+(`fehlendesDrauf()`), mit dem Rezept als Herkunft.
+
+**Auf *Heute*:** „⏰ Bald aufbrauchen“, wenn etwas in zwei Tagen abläuft
+(oder bis zu einer Woche drüber ist), mit einem Rezept, das es verbraucht,
+und „🏠 Zum Vorrat“.
+
+**Ohne Netz:** alles außer dem Namen zum Strichcode. Ohne Netz gescannt
+steht „Strichcode 4000…“ mit „der Name kommt, sobald Netz da ist“
+(`nachsehen`); `vorratNachsehen()` holt ihn beim Start und beim Ereignis
+`online`, je Nummer einmal. Der Vorrat bleibt auf dem Handy, geht nicht an
+Tobi und ist in der Sicherung (`vorratOrdnen()` in `ordnen()`).
+
+Nicht gebaut: Rezepte über die KI aus beliebigen Vorräten (Brot, Käse …) –
+die 50 Rezepte reichen für den Anfang, und ohne Netz ginge es nicht.
+
+Test: `tests/test-mz-vorrat.mjs` (Zuordnen, Haltbarkeit, Reihenfolge,
+Rezepte, Fehlendes, Wagen → Vorrat, Sicherung; in der App: Heute-Karte,
+eintippen, antippen, ändern, Weg mit Rückgängig, Rezept → Liste, Strichcode;
+ohne Netz: eintippen, scannen, Name kommt nach).
+
 ## Fett und Ballaststoffe (v36, 14.12.2026)
 
 Tobi, 14.12.2026: „Ballaststoffe und fette noch ergänzen“. Wie der Zucker
@@ -1704,6 +1768,7 @@ Startbildschirm müsste er neu anlegen.
 | `js/lebensmittel.js` | die Liste: Kennung, Name, Portion, kcal, Kohlenhydrate, Eiweiß, Bereich, Suchwörter, Tipp |
 | `js/speicher.js` | localStorage, nur Schlüssel mit `mahlzeit.` |
 | `js/strichcode.js` | Prüfziffer, Open Food Facts, Kamera (`BarcodeDetector`) |
+| `js/vorrat.js` | Vorrat (v37): Zutat erkennen, Haltbarkeit, Rezepte aus dem, was da ist |
 | `js/figuren.js` | Strichfiguren der Sportübungen, Start- und Endstellung |
 | `js/sport.js` | Sport: Übungen, Auswahl nach Geräten und Beschwerden, Hanteln, was heute dran ist |
 | `js/ki.js` | Freischalt-Code, Anfrage an `mahlzeit-ki`, Fotos verkleinern |

@@ -454,3 +454,20 @@ a.knopf { text-decoration: none; display: inline-flex; align-items: center; }
 .wb-zahlen { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .3rem; }
 .wb-gut { list-style: none; padding-left: 0; }
 .wb-tipps li { margin-bottom: .6rem; }
+
+/* Vorrat (v37): was zu Hause ist */
+.ek-sicht { margin: 0 0 .8rem; }
+.vr-ab { font-weight: 600 !important; font-size: .92rem; }
+.vr-datum { width: 100%; font-size: 1rem; padding: .6rem .8rem; border: 1.5px solid var(--linie); border-radius: 12px; background: var(--karte); color: var(--text); margin-bottom: .6rem; min-height: 44px; }
+.vr-zeile { display: flex; align-items: center; gap: .5rem; border-top: 1px solid var(--linie); }
+.vr-zeile:first-child { border-top: none; }
+.vr-zeile.vr-weg small, .vr-zeile.vr-heute small, .vr-zeile.vr-bald small { color: var(--gefahr); font-weight: 600; }
+.vr-zeile .vr-aus { flex: none; min-height: 40px; }
+#vr-schnell summary, .vr-mehr summary { font-weight: 700; cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+#vr-schnell .chips { margin-top: .4rem; }
+.vr-rezepte { list-style: none; margin: 0; padding: 0; }
+.vr-rezept { border-top: 1px solid var(--linie); padding: .4rem 0 .6rem; }
+.vr-rezept:first-child { border-top: none; }
+.vr-fehlt { margin: .2rem 0 .4rem; color: var(--leise); }
+.vr-bald-liste { margin: .2rem 0 .6rem; padding-left: 1.1rem; }
+#vorrat-karte .vk-sache { margin-bottom: .5rem; }
