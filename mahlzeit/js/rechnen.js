@@ -98,6 +98,9 @@ export const kcalVon = (e) => Math.round((e.kcal || 0) * (e.m || 1));
 export const khVon = (e) => Math.round((e.kh || 0) * (e.m || 1));
 export const eiVon = (e) => Math.round((e.ei || 0) * (e.m || 1));
 export const zuVon = (e) => Math.round((e.zu || 0) * (e.m || 1));
+// Fett und Ballaststoffe (v36) wie der Zucker – fehlt der Wert (alte Einträge), zählt 0.
+export const feVon = (e) => Math.round((e.fe || 0) * (e.m || 1));
+export const baVon = (e) => Math.round((e.ba || 0) * (e.m || 1));
 
 /*
  * Zucker-Tagesziel (v29): stand.zuckerZiel in g; fehlt es, gilt 50 g (WHO und
@@ -108,7 +111,7 @@ export const ZUCKER_ZIELE = [25, 50, 75];
 export const zuckerZiel = (stand) => (stand.zuckerZiel === 0 ? 0 : Number.isFinite(stand.zuckerZiel) ? stand.zuckerZiel : ZUCKER_ZIEL);
 
 export function summe(eintraege = []) {
-  return eintraege.reduce((s, e) => ({ kcal: s.kcal + kcalVon(e), kh: s.kh + khVon(e), ei: s.ei + eiVon(e), zu: s.zu + zuVon(e) }), { kcal: 0, kh: 0, ei: 0, zu: 0 });
+  return eintraege.reduce((s, e) => ({ kcal: s.kcal + kcalVon(e), kh: s.kh + khVon(e), ei: s.ei + eiVon(e), zu: s.zu + zuVon(e), fe: s.fe + feVon(e), ba: s.ba + baVon(e) }), { kcal: 0, kh: 0, ei: 0, zu: 0, fe: 0, ba: 0 });
 }
 
 // --- Suche -----------------------------------------------------------------
@@ -413,7 +416,7 @@ const eine = (x) => Math.round(x * 10) / 10;
  * lässt sich auch in Gramm eintragen.
  */
 export function sacheAusKi(e, portionen, id) {
-  const basis = { id, n: e.name, kcal100: e.kcal_100g, kh100: e.kh_100g, ei100: e.ei_100g || 0, zu100: e.zucker_100g || 0, quelle: 'ki', hinweis: e.hinweis || '', ...(e.quelle ? { url: e.quelle } : {}) };
+  const basis = { id, n: e.name, kcal100: e.kcal_100g, kh100: e.kh_100g, ei100: e.ei_100g || 0, zu100: e.zucker_100g || 0, fe100: e.fett_100g || 0, ba100: e.ballast_100g || 0, quelle: 'ki', hinweis: e.hinweis || '', ...(e.quelle ? { url: e.quelle } : {}) };
   if (e.art === 'packung') {
     const g = e.portion_gramm > 0 ? Math.round(e.portion_gramm) : 100;
     return {
@@ -424,6 +427,8 @@ export function sacheAusKi(e, portionen, id) {
       kh: Math.round((e.kh_100g * g) / 100),
       ei: Math.round(((e.ei_100g || 0) * g) / 100),
       zu: Math.round(((e.zucker_100g || 0) * g) / 100),
+      fe: Math.round(((e.fett_100g || 0) * g) / 100),
+      ba: Math.round(((e.ballast_100g || 0) * g) / 100),
       ean: e.ean || undefined,
     };
   }
@@ -433,6 +438,8 @@ export function sacheAusKi(e, portionen, id) {
   const kh = e.gesamt_kh > 0 ? Math.round(e.gesamt_kh / n) : Math.round((e.kh_100g * g) / 100);
   const ei = e.gesamt_ei > 0 ? Math.round(e.gesamt_ei / n) : Math.round(((e.ei_100g || 0) * g) / 100);
   const zu = e.gesamt_zucker > 0 ? Math.round(e.gesamt_zucker / n) : Math.round(((e.zucker_100g || 0) * g) / 100);
+  const fe = e.gesamt_fett > 0 ? Math.round(e.gesamt_fett / n) : Math.round(((e.fett_100g || 0) * g) / 100);
+  const ba = e.gesamt_ballast > 0 ? Math.round(e.gesamt_ballast / n) : Math.round(((e.ballast_100g || 0) * g) / 100);
   return {
     ...basis,
     p: g ? `1 Portion (${g} g)` : '1 Portion',
@@ -441,6 +448,8 @@ export function sacheAusKi(e, portionen, id) {
     kh,
     ei,
     zu,
+    fe,
+    ba,
     portionen: n,
     zutaten: (e.zutaten || []).slice(0, 30),
   };
@@ -448,7 +457,7 @@ export function sacheAusKi(e, portionen, id) {
 
 /** kcal und Kohlenhydrate für so viele Gramm einer Sache mit Werten je 100 g. */
 export function fuerGramm(sache, g) {
-  return { kcal: Math.round(((sache.kcal100 || 0) * g) / 100), kh: eine(((sache.kh100 || 0) * g) / 100), ei: eine(((sache.ei100 || 0) * g) / 100), zu: eine(((sache.zu100 || 0) * g) / 100) };
+  return { kcal: Math.round(((sache.kcal100 || 0) * g) / 100), kh: eine(((sache.kh100 || 0) * g) / 100), ei: eine(((sache.ei100 || 0) * g) / 100), zu: eine(((sache.zu100 || 0) * g) / 100), fe: eine(((sache.fe100 || 0) * g) / 100), ba: eine(((sache.ba100 || 0) * g) / 100) };
 }
 
 /** Eine Sache mit diesem Strichcode unter den eigenen – dann braucht es kein Netz. */
@@ -902,7 +911,7 @@ export function protokollTage(stand, von, bis) {
       n: z.n,
       eintraege: liste.filter((e) => (e.z || 'mittags') === z.id).map((e) => ({
         text: `${e.m !== 1 ? `${menge(e.m)} × ` : ''}${e.n}${e.p ? `, ${e.p}` : ''}`,
-        kcal: kcalVon(e), kh: khVon(e), ei: eiVon(e), zu: zuVon(e),
+        kcal: kcalVon(e), kh: khVon(e), ei: eiVon(e), zu: zuVon(e), fe: feVon(e), ba: baVon(e),
       })),
     })).filter((z) => z.eintraege.length);
     const werte = (stand.werte || []).filter((w) => w.tag === tag && ['gewicht', 'zucker', 'druck'].includes(w.art))
@@ -923,7 +932,7 @@ export function protokollText(stand, von, bis) {
   const teile = tage.map((t) => [
     `${datumLang(t.tag)}${t.hafer ? ' (Hafertag)' : ''}`,
     ...t.zeiten.flatMap((z) => [`${z.n}:`, ...z.eintraege.map((e) => `- ${e.text}: ${zahl(e.kcal)} kcal`)]),
-    `Summe: ${zahl(t.summe.kcal)} kcal · ${zahl(t.summe.kh)} g Kohlenhydrate · ${zahl(t.summe.ei)} g Eiweiß · ${zahl(t.summe.zu)} g Zucker`,
+    `Summe: ${zahl(t.summe.kcal)} kcal · ${zahl(t.summe.kh)} g Kohlenhydrate · ${zahl(t.summe.ei)} g Eiweiß · ${zahl(t.summe.zu)} g Zucker · ${zahl(t.summe.fe)} g Fett · ${zahl(t.summe.ba)} g Ballaststoffe`,
     ...(t.werte.length ? [`Werte: ${t.werte.join(' · ')}`] : []),
   ].join('\n'));
   return [kopf, ...teile, 'Die kcal sind Richtwerte aus der App „Mahlzeit“.'].join('\n\n');

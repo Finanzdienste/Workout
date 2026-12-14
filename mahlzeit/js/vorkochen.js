@@ -36,6 +36,8 @@ function alsSache(r) {
     kh: box(r.topf.kh, n),
     ei: box(r.topf.ei, n),
     zu: box(r.topf.zu, n),
+    fe: box(r.topf.f || 0, n),
+    ba: box(r.topf.ba || 0, n),
     k: 'vorkochen',
     s: `vorkochen meal prep boxenstopp box ${r.kurz} ${r.art} ${r.basis}`.toLowerCase(),
     t: '',

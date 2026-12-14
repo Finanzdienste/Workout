@@ -426,6 +426,11 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Tobi nur Antwort, Tage und Betrag (`mahlzeit_wette`,
   `mahlzeit/supabase/wette.sql`), in *Meine Apps* die Zeile „💶 Wette mit
   Uwe“. Test `tests/test-mz-wette.mjs`.
+  Mahlzeit v36 (14.12.): Fett und Ballaststoffe als Nährstoffe wie Zucker
+  (`fe`/`ba` je Eintrag, `FETT`/`BALLAST` in `js/lebensmittel.js`,
+  Vorkochen-Ballaststoffe aus `BALLAST100` im Generator, Strichcode
+  `fat_100g`/`fiber_100g`, `mahlzeit-ki` v12), ohne Tagesziel. Test
+  `tests/test-mz-fett-ballast.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

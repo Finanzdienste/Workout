@@ -16,6 +16,34 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Fett und Ballaststoffe (v36, 14.12.2026)
+
+Tobi, 14.12.2026: „Ballaststoffe und fette noch ergänzen“. Wie der Zucker
+(v29) – je Eintrag `fe` und `ba` in g, mitgezählt mit der Menge (`feVon`,
+`baVon`, `summe()` in `js/rechnen.js`); alte Einträge ohne die Werte zählen 0.
+
+- **Lebensmittel:** `FETT` und `BALLAST` in `js/lebensmittel.js`, je
+  Portion, Richtwerte aus Nährwerttabellen. Das Fett passt zu kcal,
+  Kohlenhydraten und Eiweiß (4·KH + 4·Eiweiß + 9·Fett höchstens ein Viertel
+  über den kcal); Alkohol zählt nicht als Fett, Bier und Wein haben 0 g.
+- **Vorkochen:** Das Fett je Box kommt aus Boxenstopp (`topf.f`), die
+  Ballaststoffe schätzt `tools/boxenstopp-rezepte.mjs` aus den Zutaten
+  (`BALLAST100`, wie `ZUCKER100`; fehlt eine Zutat, bricht es ab).
+- **Strichcode:** Open Food Facts `fat_100g` und `fiber_100g`.
+- **KI:** `fett_100g`, `gesamt_fett`, `ballast_100g`, `gesamt_ballast` in
+  Schema und Anweisung (`mahlzeit-ki` v12, am 14.12. ausgeliefert).
+- **Selbst eintragen:** zwei Felder „Fett“ und „Ballaststoffe (wenn
+  bekannt)“, auch bei den gemerkten Sachen (`fe100`/`ba100` bei „pro 100 g“).
+- **Anzeige:** auf *Heute* unter den Kalorien („davon etwa … · 70 g Fett ·
+  25 g Ballaststoffe“), beim Lebensmittel, bei den Vorkochen-Rezepten, im
+  Ernährungsprotokoll (Ansicht und Text). Kein Tagesziel und kein Balken –
+  Tobi hat keins verlangt; die Werte werden nicht bewertet.
+
+Nicht an Tobi: `mahlzeit_essen` hat weiter nur kcal, KH und Eiweiß.
+
+Test: `tests/test-mz-fett-ballast.mjs` (Werte, Vorkochen, Summe, Protokoll,
+Strichcode, KI, in der App ohne Netz: eintragen, Menge, selbst eintragen).
+
 ## Die Wette mit Tobi (v35, 13.12.2026)
 
 Tobi, 12.12.2026: „Kann man nicht iwie machen Uwe überweist mir 200€ und für

@@ -25,7 +25,7 @@ import * as EK from './einkauf.js';
 import * as W from './wochenblick.js';
 import * as WE from './wette.js';
 
-export const FASSUNG = 'v35';
+export const FASSUNG = 'v36';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -118,7 +118,7 @@ function seiteHeute(stand) {
     <section class="karte summe" aria-live="polite">
       <p class="gross"><span id="summe-kcal">${R.zahl(summe.kcal)}</span> <span class="einheit">kcal</span></p>
       ${zielZeile(stand, summe.kcal)}
-      ${summe.kh || summe.ei ? `<p class="leise klein" id="summe-naehr">davon etwa ${R.zahl(summe.kh)} g Kohlenhydrate · ${R.zahl(summe.ei)} g Eiweiß · ${R.zahl(summe.zu)} g Zucker</p>` : ''}
+      ${summe.kh || summe.ei || summe.fe ? `<p class="leise klein" id="summe-naehr">davon etwa ${R.zahl(summe.kh)} g Kohlenhydrate · ${R.zahl(summe.ei)} g Eiweiß · ${R.zahl(summe.zu)} g Zucker · ${R.zahl(summe.fe)} g Fett · ${R.zahl(summe.ba)} g Ballaststoffe</p>` : ''}
       ${zuckerZeile(stand, summe.zu)}
     </section>
     <button type="button" class="knopf haupt gross-knopf" data-tun="essen" id="essen-knopf">＋ Essen eintragen</button>`;
@@ -138,8 +138,8 @@ function seiteHeute(stand) {
   return html;
 }
 
-/** „etwa 27 g Kohlenhydrate · 5 g Eiweiß · 3 g Zucker" */
-const naehrText = (w) => `etwa ${R.zahl(w.kh || 0)} g Kohlenhydrate${w.ei ? ` · ${R.zahl(w.ei)} g Eiweiß` : ''}${w.zu ? ` · ${R.zahl(w.zu)} g Zucker` : ''}`;
+/** „etwa 27 g Kohlenhydrate · 5 g Eiweiß · 3 g Zucker · 2 g Fett · 2 g Ballaststoffe" */
+const naehrText = (w) => `etwa ${R.zahl(w.kh || 0)} g Kohlenhydrate${w.ei ? ` · ${R.zahl(w.ei)} g Eiweiß` : ''}${w.zu ? ` · ${R.zahl(w.zu)} g Zucker` : ''}${w.fe ? ` · ${R.zahl(w.fe)} g Fett` : ''}${w.ba ? ` · ${R.zahl(w.ba)} g Ballaststoffe` : ''}`;
 
 /** Zucker heute gegen das Tagesziel (v29) – wie bei den kcal: ein Balken und „noch …“, ohne Urteil. */
 function zuckerZeile(stand, zu) {
@@ -1253,7 +1253,7 @@ function zeigeEbene() {
 // --- Vorkochen (v30): die Rezepte aus Boxenstopp ---------------------------
 
 const vkBild = (r, klasse) => (r.bild ? `<img class="vk-bild ${klasse}" src="${esc(VK.BILD_BASIS + r.bild)}" alt="" loading="lazy" decoding="async">` : '');
-const vkWerte = (l) => `${R.zahl(l.kcal)} kcal · ${R.zahl(l.zu)} g Zucker · ${R.zahl(l.ei)} g Eiweiß`;
+const vkWerte = (l) => `${R.zahl(l.kcal)} kcal · ${R.zahl(l.zu)} g Zucker · ${R.zahl(l.ei)} g Eiweiß · ${R.zahl(l.fe || 0)} g Fett · ${R.zahl(l.ba || 0)} g Ballaststoffe`;
 
 function vkZeile(l, f) {
   const p = VK.passt(l, f);
@@ -1310,7 +1310,7 @@ function vorkochenRezept(stand, l, m) {
       ${r.schritte.map((a) => `<h4>${esc(a.t)}</h4><ol class="punkte">${a.s.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`).join('')}
       ${r.tipps.length ? `<h4>Tipps</h4><ul class="punkte">${r.tipps.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     </details>
-    <p class="klein leise">Zucker aus den Zutaten geschätzt. Eintragen: eine Box – oder unten mehr oder weniger.</p>`;
+    <p class="klein leise">Zucker und Ballaststoffe aus den Zutaten geschätzt. Eintragen: eine Box – oder unten mehr oder weniger.</p>`;
 }
 
 function sacheZeile(l) {
@@ -1360,11 +1360,11 @@ function zeitChips(z) {
 function sacheHtml(stand) {
   const l = sucheSache(stand, ebene.id);
   if (!l) return '';
-  const e = { kcal: l.kcal, kh: l.kh, ei: l.ei, zu: l.zu, m: ebene.m };
+  const e = { kcal: l.kcal, kh: l.kh, ei: l.ei, zu: l.zu, fe: l.fe, ba: l.ba, m: ebene.m };
   const hat100 = Number.isFinite(l.kcal100) && l.kcal100 !== null;
   const g = R.leseZahl(ebene.gramm || '');
   const inGramm = hat100 && Number.isFinite(g) && g > 0 && g <= 5000;
-  const werte = inGramm ? R.fuerGramm(l, g) : { kcal: R.kcalVon(e), kh: R.khVon(e), ei: R.eiVon(e), zu: R.zuVon(e) };
+  const werte = inGramm ? R.fuerGramm(l, g) : { kcal: R.kcalVon(e), kh: R.khVon(e), ei: R.eiVon(e), zu: R.zuVon(e), fe: R.feVon(e), ba: R.baVon(e) };
   const herkunft = { off: 'aus Open Food Facts', ki: 'von der KI ausgerechnet' }[l.quelle] || '';
   return `
     <div class="ebene-kopf">
@@ -1374,7 +1374,7 @@ function sacheHtml(stand) {
     <div class="ebene-inhalt">
       <p class="leise">${esc(l.p || '')}${ebene.m !== 1 && !inGramm ? ` · ${R.menge(ebene.m)} ×` : ''}</p>
       <p class="gross"><span id="sache-kcal">${R.zahl(werte.kcal)}</span> <span class="einheit">kcal</span></p>
-      ${l.kh || l.ei || l.zu ? `<p class="leise klein" id="sache-kh">${naehrText(werte)}</p>` : ''}
+      ${l.kh || l.ei || l.zu || l.fe || l.ba ? `<p class="leise klein" id="sache-kh">${naehrText(werte)}</p>` : ''}
       ${hat100 ? `<p class="klein leise" id="sache-100">${R.zahl(l.kcal100)} kcal je 100 g${herkunft ? ` · ${herkunft}` : ''}</p>` : ''}
       ${l.t ? `<p class="tipp" id="tipp">💡 ${esc(l.t)}</p>` : ''}
       ${l.vk ? vorkochenRezept(stand, l, inGramm ? 1 : ebene.m) : ''}
@@ -1406,6 +1406,8 @@ function eigenHtml() {
       <label>Kohlenhydrate (wenn bekannt)<span class="mit-einheit"><input id="eigen-kh" inputmode="decimal" autocomplete="off"><span class="einheit">g</span></span></label>
       <label>Eiweiß (wenn bekannt)<span class="mit-einheit"><input id="eigen-ei" inputmode="decimal" autocomplete="off"><span class="einheit">g</span></span></label>
       <label>davon Zucker (wenn bekannt)<span class="mit-einheit"><input id="eigen-zu" inputmode="decimal" autocomplete="off"><span class="einheit">g</span></span></label>
+      <label>Fett (wenn bekannt)<span class="mit-einheit"><input id="eigen-fe" inputmode="decimal" autocomplete="off"><span class="einheit">g</span></span></label>
+      <label>Ballaststoffe (wenn bekannt)<span class="mit-einheit"><input id="eigen-ba" inputmode="decimal" autocomplete="off"><span class="einheit">g</span></span></label>
       <label class="haken-zeile"><input type="checkbox" id="eigen-merken" checked> Für später merken</label>
       <h3>Wann?</h3>
       ${zeitChips(ebene.z)}
@@ -2005,7 +2007,7 @@ function ergebnisHtml() {
     <div class="ebene-inhalt">
       <label class="textfeld">Name<input id="erg-name" maxlength="60" autocomplete="off" value="${esc(ebene.name)}"></label>
       <p class="gross"><span id="erg-100">${R.zahl(e.kcal_100g)}</span> <span class="einheit">kcal je 100 g</span></p>
-      <p class="leise klein">${String(e.kh_100g).replace('.', ',')} g Kohlenhydrate${e.ei_100g ? ` · ${String(e.ei_100g).replace('.', ',')} g Eiweiß` : ''}${e.zucker_100g ? ` · ${String(e.zucker_100g).replace('.', ',')} g Zucker` : ''} je 100 g</p>
+      <p class="leise klein">${String(e.kh_100g).replace('.', ',')} g Kohlenhydrate${e.ei_100g ? ` · ${String(e.ei_100g).replace('.', ',')} g Eiweiß` : ''}${e.zucker_100g ? ` · ${String(e.zucker_100g).replace('.', ',')} g Zucker` : ''}${e.fett_100g ? ` · ${String(e.fett_100g).replace('.', ',')} g Fett` : ''}${e.ballast_100g ? ` · ${String(e.ballast_100g).replace('.', ',')} g Ballaststoffe` : ''} je 100 g</p>
       ${e.quelle ? `<p class="klein" id="erg-quelle">Laut <a href="${esc(e.quelle)}" target="_blank" rel="noopener noreferrer">${esc(quelleName(e.quelle))}</a></p>` : ''}
       ${packung
     ? `<p id="erg-portion">${esc(vorschau.p)}: <strong>${R.zahl(vorschau.kcal)} kcal</strong></p>`
@@ -2092,14 +2094,14 @@ function eintragen() {
   if (Number.isFinite(l.kcal100) && l.kcal100 !== null && Number.isFinite(g) && g > 0 && g <= 5000) {
     const w = R.fuerGramm(l, g);
     aendern((s) => {
-      (s.tage[tag] ||= []).push({ id, f: l.id, n: l.n, p: `${R.zahl(g)} g`, m: 1, kcal: w.kcal, kh: Math.round(w.kh), ei: Math.round(w.ei), zu: Math.round(w.zu || 0), z: ebene.z });
+      (s.tage[tag] ||= []).push({ id, f: l.id, n: l.n, p: `${R.zahl(g)} g`, m: 1, kcal: w.kcal, kh: Math.round(w.kh), ei: Math.round(w.ei), zu: Math.round(w.zu || 0), fe: Math.round(w.fe || 0), ba: Math.round(w.ba || 0), z: ebene.z });
     });
     ebene = { art: 'suche', tag, z: ebene.z, q: '', bereich: null, zuletzt: `${R.zahl(g)} g ${l.n} (${R.zahl(w.kcal)} kcal) eingetragen – noch etwas?` };
     zeige();
     return;
   }
   aendern((s) => {
-    (s.tage[tag] ||= []).push({ id, f: l.id, n: l.n, p: l.p || '', m: ebene.m, kcal: l.kcal, kh: l.kh || 0, ei: l.ei || 0, zu: l.zu || 0, z: ebene.z });
+    (s.tage[tag] ||= []).push({ id, f: l.id, n: l.n, p: l.p || '', m: ebene.m, kcal: l.kcal, kh: l.kh || 0, ei: l.ei || 0, zu: l.zu || 0, fe: l.fe || 0, ba: l.ba || 0, z: ebene.z });
   });
   const text = `${ebene.m !== 1 ? `${R.menge(ebene.m)} × ` : ''}${l.n} (${R.zahl(R.kcalVon({ kcal: l.kcal, m: ebene.m }))} kcal) eingetragen – noch etwas?`;
   ebene = { art: 'suche', tag, z: ebene.z, q: '', bereich: null, zuletzt: text };
@@ -2120,6 +2122,18 @@ function eigenEintragen() {
   const zu = zuText ? R.leseZahl(zuText) : 0;
   if (!Number.isFinite(zu) || zu < 0 || zu > 500) {
     $('#eigen-fehler').textContent = 'Zucker bitte als Zahl – oder leer lassen.';
+    return;
+  }
+  const feText = $('#eigen-fe')?.value.trim() || '';
+  const fe = feText ? R.leseZahl(feText) : 0;
+  if (!Number.isFinite(fe) || fe < 0 || fe > 500) {
+    $('#eigen-fehler').textContent = 'Fett bitte als Zahl – oder leer lassen.';
+    return;
+  }
+  const baText = $('#eigen-ba')?.value.trim() || '';
+  const ba = baText ? R.leseZahl(baText) : 0;
+  if (!Number.isFinite(ba) || ba < 0 || ba > 200) {
+    $('#eigen-fehler').textContent = 'Ballaststoffe bitte als Zahl – oder leer lassen.';
     return;
   }
   const kh = khText ? R.leseZahl(khText) : 0;
@@ -2143,11 +2157,11 @@ function eigenEintragen() {
   aendern((s) => {
     if (merken) {
       s.eigene.unshift({
-        id: sacheId, n: name, p: mit100 ? `${R.zahl(gramm)} g` : '', kcal: Math.round(kcal), kh: Math.round(kh), ei: Math.round(ei), zu: Math.round(zu),
-        ...(mit100 ? { kcal100: Math.round(pro100), kh100: Math.round((kh / gramm) * 1000) / 10, ei100: Math.round((ei / gramm) * 1000) / 10, zu100: Math.round((zu / gramm) * 1000) / 10, g: Math.round(gramm) } : {}),
+        id: sacheId, n: name, p: mit100 ? `${R.zahl(gramm)} g` : '', kcal: Math.round(kcal), kh: Math.round(kh), ei: Math.round(ei), zu: Math.round(zu), fe: Math.round(fe), ba: Math.round(ba),
+        ...(mit100 ? { kcal100: Math.round(pro100), kh100: Math.round((kh / gramm) * 1000) / 10, ei100: Math.round((ei / gramm) * 1000) / 10, zu100: Math.round((zu / gramm) * 1000) / 10, fe100: Math.round((fe / gramm) * 1000) / 10, ba100: Math.round((ba / gramm) * 1000) / 10, g: Math.round(gramm) } : {}),
       });
     }
-    (s.tage[tag] ||= []).push({ id: neueId('e'), f: sacheId, n: name, p: '', m: 1, kcal: Math.round(kcal), kh: Math.round(kh), ei: Math.round(ei), zu: Math.round(zu), z });
+    (s.tage[tag] ||= []).push({ id: neueId('e'), f: sacheId, n: name, p: '', m: 1, kcal: Math.round(kcal), kh: Math.round(kh), ei: Math.round(ei), zu: Math.round(zu), fe: Math.round(fe), ba: Math.round(ba), z });
   });
   ebene = { art: 'suche', tag, z, q: '', bereich: null, zuletzt: `${name} (${R.zahl(kcal)} kcal) eingetragen – noch etwas?` };
   zeige();
@@ -2179,7 +2193,7 @@ function haferMahlzeit(i) {
       s.tage[tag] = liste.filter((e) => e !== da);
       if (!s.tage[tag].length) delete s.tage[tag];
     } else {
-      (s.tage[tag] ||= []).push({ id: neueId('h'), f: l.id, n: l.n, p: l.p, m: 1, kcal: l.kcal, kh: l.kh, ei: l.ei || 0, zu: l.zu || 0, z: m.z, h: i });
+      (s.tage[tag] ||= []).push({ id: neueId('h'), f: l.id, n: l.n, p: l.p, m: 1, kcal: l.kcal, kh: l.kh, ei: l.ei || 0, zu: l.zu || 0, fe: l.fe || 0, ba: l.ba || 0, z: m.z, h: i });
     }
   });
   zeige();
@@ -2349,7 +2363,7 @@ function protokollHtml(stand) {
         ${tage.length ? tage.map((t) => `<section class="protokoll-tag">
           <h3>${esc(R.datumLang(t.tag))}${t.hafer ? ' · 🌾 Hafertag' : ''}</h3>
           ${t.zeiten.map((z) => `<h4>${esc(z.n)}</h4><ul>${z.eintraege.map((e) => `<li><span>${esc(e.text)}</span><span class="wert">${R.zahl(e.kcal)} kcal</span></li>`).join('')}</ul>`).join('')}
-          <p class="protokoll-summe"><strong>${R.zahl(t.summe.kcal)} kcal</strong> · ${R.zahl(t.summe.kh)} g Kohlenhydrate · ${R.zahl(t.summe.ei)} g Eiweiß · ${R.zahl(t.summe.zu)} g Zucker</p>
+          <p class="protokoll-summe"><strong>${R.zahl(t.summe.kcal)} kcal</strong> · ${R.zahl(t.summe.kh)} g Kohlenhydrate · ${R.zahl(t.summe.ei)} g Eiweiß · ${R.zahl(t.summe.zu)} g Zucker · ${R.zahl(t.summe.fe)} g Fett · ${R.zahl(t.summe.ba)} g Ballaststoffe</p>
           ${t.werte.length ? `<p class="klein">${esc(t.werte.join(' · '))}</p>` : ''}
         </section>`).join('') : '<p id="protokoll-leer">In dieser Zeit ist nichts eingetragen.</p>'}
         <p class="klein leise">Die kcal sind Richtwerte aus der App „Mahlzeit“.</p>
@@ -2448,7 +2462,7 @@ function schnellEintragen(fid, z = null) {
   const tag = heute();
   const vorher = W.tagPortionen(lesen().tage[tag]);
   const id = neueId('e');
-  aendern((s) => { (s.tage[tag] ||= []).push({ id, f: l.id, n: l.n, p: l.p || '', m: 1, kcal: l.kcal, kh: l.kh || 0, ei: l.ei || 0, zu: l.zu || 0, z: z || wannJetzt(tag) }); });
+  aendern((s) => { (s.tage[tag] ||= []).push({ id, f: l.id, n: l.n, p: l.p || '', m: 1, kcal: l.kcal, kh: l.kh || 0, ei: l.ei || 0, zu: l.zu || 0, fe: l.fe || 0, ba: l.ba || 0, z: z || wannJetzt(tag) }); });
   zeige();
   const nachher = W.tagPortionen(lesen().tage[tag]);
   const st = W.sterne(lesen(), tag);
@@ -3408,7 +3422,7 @@ document.addEventListener('input', (ev) => {
     const l = sucheSache(lesen(), ebene.id);
     const g = R.leseZahl(ebene.gramm);
     const gut = Number.isFinite(g) && g > 0 && g <= 5000;
-    const w = gut ? R.fuerGramm(l, g) : { kcal: R.kcalVon({ kcal: l.kcal, m: ebene.m }), kh: R.khVon({ kh: l.kh, m: ebene.m }), ei: R.eiVon({ ei: l.ei, m: ebene.m }), zu: R.zuVon({ zu: l.zu, m: ebene.m }) };
+    const w = gut ? R.fuerGramm(l, g) : { kcal: R.kcalVon({ kcal: l.kcal, m: ebene.m }), kh: R.khVon({ kh: l.kh, m: ebene.m }), ei: R.eiVon({ ei: l.ei, m: ebene.m }), zu: R.zuVon({ zu: l.zu, m: ebene.m }), fe: R.feVon({ fe: l.fe, m: ebene.m }), ba: R.baVon({ ba: l.ba, m: ebene.m }) };
     $('#sache-kcal').textContent = R.zahl(w.kcal);
     const kh = $('#sache-kh');
     if (kh) kh.textContent = naehrText(w);

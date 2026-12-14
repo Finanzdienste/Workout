@@ -327,4 +327,68 @@ const ZUCKER = {
 };
 LEBENSMITTEL.forEach((l) => { l.zu = ZUCKER[l.id]; });
 
+/*
+ * Fett und Ballaststoffe je Portion in g (v36). Tobi, 14.12.2026:
+ * „Ballaststoffe und fette noch ergänzen“. Richtwerte aus Nährwerttabellen,
+ * gerundet; das Fett passt zu kcal, Kohlenhydraten und Eiweiß (Alkohol
+ * zählt nicht als Fett).
+ */
+const FETT = {
+  broetchen: 1, vollkornbroetchen: 2, koernerbroetchen: 6, laugenbrezel: 2, laugenbroetchen: 2, croissant: 13, schokocroissant: 19,
+  toast: 1, vollkorntoast: 1, mischbrot: 1, vollkornbrot: 1, knaeckebrot: 0, butter: 8, margarine: 8, marmelade: 0, honig: 0,
+  nussnougat: 6, kaese: 7, kaese_light: 4, frischkaese: 6, camembert: 7, salami: 7, schinken: 1, putenbrust: 1, leberwurst: 6,
+  fleischwurst: 8, mett: 8, ei: 6, ruehrei: 17, spiegelei: 9, bacon: 9, muesli: 4, knuspermuesli: 9, cornflakes: 0, haferflocken: 4,
+  porridge_milch: 8, milch: 3, vollmilch: 7, joghurt: 5, fruchtjoghurt: 5, quark: 0, skyr: 0, huettenkaese: 4,
+  kaesebroetchen: 14, wurstbroetchen: 18, mettbroetchen: 16, leberkaesbroetchen: 28, fischbroetchen: 16, frikadellenbroetchen: 20,
+  kaesekuchen: 16, obstkuchen: 11, streuselkuchen: 16, torte: 25, berliner: 12, donut: 14, muffin: 20, teilchen: 18, franzbroetchen: 16,
+  nussecke: 29, kekse: 2, schokokekse: 5, lebkuchen: 2, spekulatius: 5, stollen: 8,
+  schnitzel_pommes: 50, schnitzel: 21, currywurst_pommes: 50, currywurst: 32, pommes: 23, mayo: 16, ketchup: 0,
+  bratwurst_broetchen: 27, bratwurst: 25, bockwurst: 20, frikadelle: 18, leberkaese: 39, doener: 35, duerum: 42, doener_teller: 36,
+  falafel: 27, pizza_margherita: 30, pizza_salami: 43, tk_pizza: 40, pizzastueck: 20, spaghetti_bolo: 26, nudeln_tomate: 10,
+  nudeln_sahne: 43, lasagne: 30, kaesespaetzle: 41, nudeln: 2, reis: 1, kartoffeln: 0, pueree: 8, bratkartoffeln: 15,
+  kartoffelsalat_mayo: 26, kartoffelsalat_essig: 8, knoedel: 1, braten: 26, roulade: 20, gulasch: 21, haehnchenbrust: 5,
+  haehnchen_halb: 40, nuggets: 16, burger: 25, cheeseburger: 13, fastfood_pommes: 16, fischstaebchen: 13, lachs: 21, backfisch: 17,
+  sushi: 5, asia_nudeln: 26, asia_reis: 22, curry: 26, chili: 20, eintopf: 22, gemuesesuppe: 5, gruenkohl: 68, salat_klein: 10,
+  salat_gross: 26, wrap: 18, auflauf: 30, fertiggericht: 21,
+  schokolade: 8, schokolade_tafel: 31, schokoriegel: 12, gummibaerchen: 0, chips: 8, chips_tuete: 58, flips: 8, salzstangen: 0,
+  nuesse: 14, erdnuesse: 12, muesliriegel: 3, proteinriegel: 6, eis_kugel: 5, eis_stiel: 16, pudding: 3, popcorn: 9,
+  gebrannte_mandeln: 27, zucker: 0, apfel: 0, banane: 0, birne: 0, orange: 0, mandarine: 0, trauben: 0, erdbeeren: 1, beeren: 0,
+  kiwi: 0, melone: 0, gurke: 0, tomate: 0, paprika: 0, moehre: 0, rohkost: 0, gemuese: 1, avocado: 16, smoothie: 1,
+  wasser: 0, kaffee: 0, kaffee_milch: 1, kaffee_mz: 1, cappuccino: 4, latte: 8, kakao: 6, tee: 0, cola_dose: 0, cola_flasche: 0,
+  cola_zero: 0, limo: 0, eistee: 0, apfelschorle: 0, saft: 0, energy: 0, energy_gross: 0, eiweissshake: 1,
+  bier: 0, bier_klein: 0, weizen: 0, alkoholfrei: 0, radler: 0, wein: 0, sekt: 0, spritz: 0, schnaps: 0, longdrink: 0, gluehwein: 0,
+  tobi_bowl: 16, overnight_oats: 14, overnight_oats_skyr: 13, overnight_oats_whey: 13, mp_haehnchen_blech: 16, mp_rinder_chili: 25,
+  mp_thunfisch_nudeln: 17, mp_puten_reis: 10, magerquark_beeren: 1,
+  hafer_wasser: 5, hafer_bruehe: 5,
+};
+const BALLAST = {
+  broetchen: 2, vollkornbroetchen: 4, koernerbroetchen: 5, laugenbrezel: 2, laugenbroetchen: 2, croissant: 1, schokocroissant: 2,
+  toast: 1, vollkorntoast: 2, mischbrot: 3, vollkornbrot: 4, knaeckebrot: 1, butter: 0, margarine: 0, marmelade: 0, honig: 0,
+  nussnougat: 1, kaese: 0, kaese_light: 0, frischkaese: 0, camembert: 0, salami: 0, schinken: 0, putenbrust: 0, leberwurst: 0,
+  fleischwurst: 0, mett: 0, ei: 0, ruehrei: 0, spiegelei: 0, bacon: 0, muesli: 4, knuspermuesli: 3, cornflakes: 1, haferflocken: 5,
+  porridge_milch: 5, milch: 0, vollmilch: 0, joghurt: 0, fruchtjoghurt: 0, quark: 0, skyr: 0, huettenkaese: 0,
+  kaesebroetchen: 2, wurstbroetchen: 2, mettbroetchen: 2, leberkaesbroetchen: 2, fischbroetchen: 2, frikadellenbroetchen: 2,
+  kaesekuchen: 0, obstkuchen: 2, streuselkuchen: 1, torte: 1, berliner: 1, donut: 1, muffin: 1, teilchen: 1, franzbroetchen: 1,
+  nussecke: 3, kekse: 0, schokokekse: 1, lebkuchen: 1, spekulatius: 1, stollen: 1,
+  schnitzel_pommes: 5, schnitzel: 1, currywurst_pommes: 5, currywurst: 1, pommes: 4, mayo: 0, ketchup: 0,
+  bratwurst_broetchen: 2, bratwurst: 0, bockwurst: 0, frikadelle: 1, leberkaese: 0, doener: 5, duerum: 5, doener_teller: 4,
+  falafel: 10, pizza_margherita: 6, pizza_salami: 6, tk_pizza: 6, pizzastueck: 3, spaghetti_bolo: 7, nudeln_tomate: 8,
+  nudeln_sahne: 4, lasagne: 4, kaesespaetzle: 3, nudeln: 4, reis: 1, kartoffeln: 4, pueree: 3, bratkartoffeln: 4,
+  kartoffelsalat_mayo: 3, kartoffelsalat_essig: 3, knoedel: 3, braten: 1, roulade: 1, gulasch: 2, haehnchenbrust: 0,
+  haehnchen_halb: 0, nuggets: 1, burger: 3, cheeseburger: 2, fastfood_pommes: 4, fischstaebchen: 1, lachs: 0, backfisch: 1,
+  sushi: 2, asia_nudeln: 5, asia_reis: 4, curry: 4, chili: 10, eintopf: 6, gemuesesuppe: 5, gruenkohl: 9, salat_klein: 2,
+  salat_gross: 5, wrap: 4, auflauf: 4, fertiggericht: 5,
+  schokolade: 2, schokolade_tafel: 7, schokoriegel: 1, gummibaerchen: 0, chips: 1, chips_tuete: 7, flips: 1, salzstangen: 1,
+  nuesse: 2, erdnuesse: 2, muesliriegel: 1, proteinriegel: 3, eis_kugel: 0, eis_stiel: 1, pudding: 0, popcorn: 4,
+  gebrannte_mandeln: 9, zucker: 0, apfel: 3, banane: 2, birne: 5, orange: 3, mandarine: 1, trauben: 1, erdbeeren: 4, beeren: 4,
+  kiwi: 2, melone: 1, gurke: 1, tomate: 1, paprika: 5, moehre: 3, rohkost: 4, gemuese: 6, avocado: 5, smoothie: 2,
+  wasser: 0, kaffee: 0, kaffee_milch: 0, kaffee_mz: 0, cappuccino: 0, latte: 0, kakao: 1, tee: 0, cola_dose: 0, cola_flasche: 0,
+  cola_zero: 0, limo: 0, eistee: 0, apfelschorle: 0, saft: 0, energy: 0, energy_gross: 0, eiweissshake: 0,
+  bier: 0, bier_klein: 0, weizen: 0, alkoholfrei: 0, radler: 0, wein: 0, sekt: 0, spritz: 0, schnaps: 0, longdrink: 0, gluehwein: 0,
+  tobi_bowl: 8, overnight_oats: 18, overnight_oats_skyr: 15, overnight_oats_whey: 15, mp_haehnchen_blech: 8, mp_rinder_chili: 14,
+  mp_thunfisch_nudeln: 7, mp_puten_reis: 6, magerquark_beeren: 4,
+  hafer_wasser: 8, hafer_bruehe: 9,
+};
+LEBENSMITTEL.forEach((l) => { l.fe = FETT[l.id]; l.ba = BALLAST[l.id]; });
+
 export const NACH_ID = new Map(LEBENSMITTEL.map((l) => [l.id, l]));

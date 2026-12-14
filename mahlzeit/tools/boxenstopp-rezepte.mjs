@@ -16,6 +16,8 @@
  * Gramm × Zucker je 100 g (ZUCKER100, Richtwerte aus Nährwerttabellen).
  * Kommt in Boxenstopp eine Zutat mit Kohlenhydraten dazu, die hier fehlt,
  * bricht das Skript ab – lieber eine Zahl nachtragen als falsch schätzen.
+ * Ballaststoffe (v36) ebenso: Gramm × BALLAST100. Das Fett kommt aus
+ * Boxenstopp (topf.f).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -55,22 +57,46 @@ export const ZUCKER100 = {
   gewuerze: 3,
 };
 
-const r1 = (x) => Math.round(x * 10) / 10;
-const fehlt = new Set();
+// Ballaststoffe in g je 100 g (v36; Trockenware roh, Dosen abgetropft).
+export const BALLAST100 = {
+  ajvar: 2, 'ananas-dose': 1, aubergine: 2.8, balsamico: 0, bandnudeln: 3, 'bbq-sauce': 1,
+  brokkoli: 3, 'bruehe-gemuese': 0, 'bruehe-huhn': 0, 'bruehe-rind': 0, bulgur: 12, butter: 0,
+  butterschmalz: 0, cashews: 3.3, champignons: 2, cheddar: 0, couscous: 5, currypaste: 3,
+  edamame: 5, eier: 0, erbsen: 5, erdnuesse: 8.5, erdnussbutter: 6, essig: 0, feta: 0,
+  frischkaese: 0, fruehlingszwiebeln: 2.6, 'getr-tomaten': 12, gewuerzgurken: 1, gnocchi: 1.5,
+  gurke: 0.5, haehnchenbrust: 0, haehnchenkeule: 0, hoernchen: 3, honig: 0, huettenkaese: 0,
+  ingwer: 2, joghurt: 0, kakao: 30, kartoffeln: 2, ketchup: 0.5, kichererbsen: 5, kidney: 6,
+  kirschtomaten: 1.2, knoblauch: 2, kochsahne: 0, kokosmilch: 0, 'kokosmilch-light': 0,
+  kritharaki: 3, lasagne: 3, lauch: 2.3, limette: 2.8, 'linsen-dose': 4, 'linsen-rot': 11,
+  magerquark: 0, mais: 3, mandeln: 12, mehl: 4, mie: 3, milch: 0, moehren: 3,
+  'mozzarella-light': 0, oel: 0, oliven: 3, olivenoel: 0, paprika: 2, parmesan: 0, passata: 1.2,
+  penne: 3, pesto: 1.5, putenbrust: 0, reis: 1.4, rindergulasch: 0, rinderhack: 0,
+  'rinderhack-mager': 0, rinderhuefte: 0, rosinen: 4, 'rote-zwiebeln': 1.8, schlagsahne: 0,
+  schmand: 0, 'schwarze-bohnen': 7, semmelbroesel: 4, senf: 3, sesam: 12, sesamoel: 0,
+  skyr: 0, sojasauce: 0.5, spaghetti: 3, spinat: 2.5, spitzkohl: 2.5, sriracha: 1, staerke: 0.5,
+  staudensellerie: 1.6, suesskartoffel: 3, sweetchili: 0.5, 'tk-bohnen': 2, tomaten: 1.2,
+  'tomaten-dose': 1, tomatenmark: 4, tortillas: 3, weisskohl: 2.5, zitrone: 2.8, zucchini: 1.1,
+  zucker: 0, zuckerschoten: 2.5, zwiebeln: 1.8,
+  gewuerze: 20,
+};
 
-function zuckerTopf(r) {
+const r1 = (x) => Math.round(x * 10) / 10;
+const fehlt = { Zucker: new Set(), Ballaststoffe: new Set() };
+
+/** Zucker oder Ballaststoffe im Topf: Gramm × Wert je 100 g, nur Zutaten mit Kohlenhydraten. */
+function schaetzen(r, je100, art) {
   let g = 0;
   for (const it of r.items) {
     if (it.opt) continue;
     const kh = (it.pro100 || daten.naehrwerte[it.k]?.pro100 || {}).kh;
     if (!(kh > 0)) continue;
-    if (!(it.k in ZUCKER100)) { fehlt.add(it.k); continue; }
-    g += (it.g || 0) * ZUCKER100[it.k] / 100;
+    if (!(it.k in je100)) { fehlt[art].add(it.k); continue; }
+    g += (it.g || 0) * je100[it.k] / 100;
   }
   for (const p of r.pauschal || []) {
     if (!(p.pro100?.kh > 0)) continue;
-    if (!(p.nk in ZUCKER100)) { fehlt.add(p.nk); continue; }
-    g += p.g * ZUCKER100[p.nk] / 100;
+    if (!(p.nk in je100)) { fehlt[art].add(p.nk); continue; }
+    g += p.g * je100[p.nk] / 100;
   }
   return r1(g);
 }
@@ -110,7 +136,7 @@ const rezepte = daten.rezepte.map((r) => {
     min: r.zeit?.gesamt || r.time || 0,
     kuehl: r.fridge || '',
     tk: r.freeze || '',
-    topf: { kcal: Math.round(kcal), ei: r1(ei), kh: r1(kh), f: r1(f), zu: zuckerTopf(r) },
+    topf: { kcal: Math.round(kcal), ei: r1(ei), kh: r1(kh), f: r1(f), zu: schaetzen(r, ZUCKER100, 'Zucker'), ba: schaetzen(r, BALLAST100, 'Ballaststoffe') },
     boxen: 8,
     zutaten: r.items.map(zeile),
     // v31: für die Einkaufsliste – nur, was Boxenstopp auch auf die Liste setzt
@@ -127,10 +153,12 @@ const rezepte = daten.rezepte.map((r) => {
   };
 });
 
-if (fehlt.size) {
-  console.error(`Zucker je 100 g fehlt für: ${[...fehlt].join(', ')} – in ZUCKER100 nachtragen.`);
-  process.exit(1);
+for (const [art, keys] of Object.entries(fehlt)) {
+  if (!keys.size) continue;
+  console.error(`${art} je 100 g fehlt für: ${[...keys].join(', ')} – in ${art === 'Zucker' ? 'ZUCKER100' : 'BALLAST100'} nachtragen.`);
+  process.exitCode = 1;
 }
+if (process.exitCode) process.exit(1);
 const ohneAbt = rezepte.flatMap((r) => r.einkauf.filter((z) => z.c === 'sonstiges').map((z) => z.k));
 if (ohneAbt.length) console.error(`Hinweis – ohne Abteilung im Katalog (stehen unter „Sonstiges“): ${[...new Set(ohneAbt)].join(', ')}`);
 const offen = rezepte.filter((r) => /\{[a-z0-9_.-]+\}|Rechner/i.test(JSON.stringify(r.schritte)));
@@ -142,7 +170,7 @@ if (offen.length) {
 const kopf = `/*
  * Erzeugt von mahlzeit/tools/boxenstopp-rezepte.mjs aus Boxenstopp
  * (daten/rezepte.json, Fassung ${daten.version ?? '?'}) – nicht von Hand ändern.
- * Werte für den ganzen Topf (${rezepte[0]?.boxen ?? 8} Boxen bei Boxenstopp); Zucker geschätzt.
+ * Werte für den ganzen Topf (${rezepte[0]?.boxen ?? 8} Boxen bei Boxenstopp); Zucker und Ballaststoffe geschätzt.
  */
 `;
 writeFileSync(ziel, `${kopf}export const VORKOCHEN = ${JSON.stringify(rezepte)};\n`);
