@@ -4570,6 +4570,101 @@ dieser Sendung so lange mit – `UrlFetchApp` kennt keine eigene Frist; „weite
 holt ihn dann nach. Und in `einrichten` steht die Zeile zu To Do im Protokoll
 weiter unter dem Kalender, obwohl To Do zuerst läuft.
 
+#### Aufgaben über den Kalender „An To Do" (v284)
+
+> *„Mach mir das mal als to Do für morgen wenn ich bei der Arbeit bin"* –
+> *„Ne nicht in meinen Kalender sondern in meine to Do app"* – *„Was? Wieso
+> kannst du nichts anlegen? Dann lass dafür sorgen dass du das kannst"* –
+> *„Ja Aufgaben von dir sollen angenommen werden können"* (Tobi, Di
+> 15.12.2026)
+
+Tobi wollte vom Assistenten eine Erinnerung in seinem To Do, nicht im
+Kalender. Der Assistent kommt in jeder Sitzung an Tobis Google-Kalender
+(Connector), aber nicht an Microsoft To Do – das kann nur das Skript, und das
+trug bis v283 nur Workouts ein.
+
+**Was vorher war.** Am 15.12. ging es einmal von Hand: Der Assistent holte
+bei Microsoft einen Gerätecode für Tobis App „Workout", Tobi meldete sich an,
+und die Aufgabe wurde über Graph angelegt. Der Zugang lag dabei in der
+Sitzung und verfällt mit ihr – jedes Mal ein neuer Code.
+
+**Was jetzt gilt.** Das Skript hat einen Posteingang: einen zweiten eigenen
+Kalender **„An To Do"**. Ein Termin dort wird zur Aufgabe in To Do und dann
+gelöscht.
+
+| Am Termin | In To Do |
+|---|---|
+| Titel | die Aufgabe (ohne Titel: „Aufgabe") |
+| Tag (Berliner Zeit) | fällig |
+| Uhrzeit | Erinnerung zu dieser Zeit – ganztägig: ohne |
+| Beschreibung | die Notiz (HTML wird Text) |
+
+- **Wohin:** in die Standardliste von To Do („Aufgaben",
+  `wellknownListName: defaultList`, `eingangListe_()`), nicht in „Workout" –
+  die gehört dem Abgleich. Die Aufgabe fasst das Skript danach nie wieder an.
+- **Wann:** Ein Kalender-Auslöser auf genau diesem Kalender
+  (`forUserCalendar(id).onEventUpdated()` → `todoEingang()`) springt an,
+  sobald sich dort etwas ändert. Dasselbe tut jeder stündliche Lauf
+  (`todoEingangSicher_()` in `stuendlich()`, nach To Do, vor dem Kalender):
+  Kommt der Auslöser einmal nicht, dauert es höchstens eine Stunde. Lässt
+  Google den Auslöser gar nicht zu, sagt `einrichten` es („mit dem
+  stündlichen Lauf"). **Auf Tobis Konto noch nicht gesehen** – in der
+  Attrappe feuert der Auslöser, weil die Prüfung ihn feuert.
+- **Nur mit To Do verbunden.** Kalender und Auslöser legt `einrichten` an
+  (und `todoWarten`, wenn die Anmeldung durch ist); `todoTrennen` räumt den
+  Auslöser weg, der Kalender bleibt. In der Ansicht von Google Kalender ist
+  er abgewählt (`setSelected(false)`) – die Termine leben nur Minuten. Nicht
+  ausgeblendet: Ein ausgeblendeter Kalender fehlt in der Kalenderliste, über
+  die der Assistent ihn findet.
+- **Nichts doppelt:** Erst die Aufgabe, dann die Markierung `workoutAnToDo`
+  am Termin (die id der Aufgabe), dann löschen. Scheitert das Löschen, löscht
+  der nächste Lauf nur noch – ohne Aufruf bei Microsoft.
+- **Nichts verloren:** Antwortet Microsoft nicht (429, 5xx, kein Netz),
+  bleibt der Termin liegen („Wartet seit …"), und der nächste Lauf versucht
+  es wieder. Nimmt To Do einen einzelnen Termin nicht an (HTTP 400), bleibt
+  nur der liegen; die anderen kommen trotzdem an, und der stündliche Lauf
+  meldet den Fehler einmal (Mail von Google). Gilt die Anmeldung nicht mehr,
+  steht es im Stand von To Do (App, Beschreibung von „Workout") – der
+  Auslöser wirft nie.
+- **Grenzen:** 30 Tage zurück bis 400 voraus, höchstens 20 Termine je Lauf
+  (der Rest im nächsten), Serientermine bleiben liegen – sonst entstünde aus
+  einer täglichen Serie jeden Tag eine Aufgabe.
+- **Wer schreiben kann:** wer in diesen Kalender schreiben darf – Tobi und
+  der Assistent über den Connector. Das Kennwort der Web-App braucht es dafür
+  nicht, und `doPost` nimmt weiter nur Vorschauen an.
+- **Nachsehen:** Die Beschreibung von „An To Do" sagt, was zuletzt geschah:
+  „Zuletzt übernommen: 15.12.2026 18:40 – „…"", „Wartet seit …" oder
+  „✗ …". Ein Kalender dieses Namens ohne die Zeile „Skript-Kennung" ist
+  nicht der Posteingang (Tobi könnte selbst einen so nennen) – der bleibt
+  unberührt. Übernimmt ein neues Skript-Projekt den Posteingang, nimmt das
+  alte nichts mehr heraus.
+
+**So legt der Assistent eine Aufgabe an:** Google-Kalender-Connector,
+`list_calendars` → der Kalender „An To Do" → `create_event` mit dessen
+`calendarId`: Titel, Beginn (Uhrzeit = Erinnerung; `allDay` für ohne),
+Beschreibung als Text. Danach an der Beschreibung des Kalenders prüfen, dass
+„Zuletzt übernommen" den Titel nennt.
+
+`FASSUNG` bleibt 2 – an dem, was App und Skript einander schicken, ändert
+sich nichts. Bewusst nicht gebaut: ein Weg über die Web-App (dafür müsste das
+Kennwort in die Sitzung) und Aufgaben ändern oder abhaken aus der Ferne.
+
+**Was Tobi tut, einmal:** wie bei v278 (App auf „workout-v284", *Code
+kopieren*, in Apps Script ersetzen und speichern) – diesmal **mit**
+`einrichten` (oben wählen, *Ausführen*; es legt den Kalender und den
+Auslöser an), danach *Neue Version* bereitstellen.
+
+**Geprüft** in `tests/test-kalender-gas.mjs`, Abschnitt 14 (40 Prüfungen):
+ohne To Do kein Posteingang; ein Termin wird zur Aufgabe mit Notiz,
+Fälligkeit und Erinnerung (9:00 Berlin = 08:00 UTC; 0:30 Uhr zählt zum
+Berliner Tag), ganztägig ohne Erinnerung, HTML als Text; der zweite Lauf
+(das Löschen feuert den Auslöser wieder) ruft Microsoft nicht; Tobis eigener
+Kalender „An To Do" und alle anderen bleiben unberührt; ohne
+Kalender-Auslöser nimmt es die Stunde; `einrichten` findet ihn wieder; ein
+zweites Projekt übernimmt ihn; 503 und gescheitertes Löschen ohne Doppel;
+ein abgelehnter Termin hält die anderen nicht auf und wird einmal gemeldet;
+Serie, 25 auf einmal, Anmeldung weg, getrennt. Gegen v283 rot.
+
 ## Übungsvorrat
 
 ### Die Langhantel war ein Jahr lang unsichtbar

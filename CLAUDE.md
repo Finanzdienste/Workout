@@ -175,6 +175,17 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   direkt ändert, gleicht das Skript stündlich wieder an.
 - **Microsoft To Do**: dasselbe Skript; Tobis App-ID steht in `TODO_APP`
   (seit v251), verbunden über `todoVerbinden`.
+- **Eine Aufgabe in Tobis To Do anlegen** (seit v284, wenn er darum bittet –
+  „nicht in meinen Kalender sondern in meine to Do app"): Über den
+  Google-Kalender-Connector `list_calendars`, den Kalender „An To Do" suchen,
+  dort `create_event` mit dessen `calendarId` – Titel = Aufgabe, Beginn =
+  fällig und Erinnerung (`allDay`: ohne Erinnerung), Beschreibung = Notiz als
+  Text. Das Skript macht daraus eine Aufgabe in der Liste „Aufgaben" und
+  löscht den Termin (sofort über einen Kalender-Auslöser, spätestens zur
+  halben Stunde). Danach in der Beschreibung des Kalenders nachsehen:
+  „Zuletzt übernommen: … – „Titel"". Gibt es den Kalender nicht, läuft noch
+  der Code von vor v284, oder To Do ist getrennt. Nie in den Kalender
+  „Workout" schreiben – den verwaltet das Skript.
 - **Sicherung**: verschlüsselt und automatisch (README „Sicherung“); in Tests
   nachgebildet durch `tests/sicherung-labor.mjs`.
 - **Nachsehen, was das Skript getan hat**: Über den Google-Kalender-Connector
@@ -187,7 +198,29 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (15.12.2026)
-- Workout v283: **Dead Bug** wieder hinter jedem Training bei „Haltung beim
+- Workout v284: **Posteingang „An To Do"** im Skript
+  (`kalender/workout-kalender.gs`, `todoEingang()`): ein zweiter eigener
+  Kalender; ein Termin dort wird zur Aufgabe in To Do (Standardliste
+  „Aufgaben") und dann gelöscht – über einen Kalender-Auslöser und in jedem
+  stündlichen Lauf. So legt der Assistent Aufgaben an (oben „Eine Aufgabe in
+  Tobis To Do anlegen"). Tobi: „Wieso kannst du nichts anlegen? Dann lass
+  dafür sorgen dass du das kannst". Nur an der App: die Vorlage für „Code
+  kopieren"; `FASSUNG` bleibt 2. README „Aufgaben über den Kalender „An To
+  Do"", Test `tests/test-kalender-gas.mjs` Abschnitt 14. **Noch nicht
+  gesehen:** Tobi muss den Code einspielen und `einrichten` ausführen; ob
+  der Kalender-Auslöser bei Google auf einem zweiten Kalender feuert, zeigt
+  erst die erste echte Aufgabe (sonst kommt sie zur halben Stunde).
+- **Offen, Arbeits-To-Do:** Tobi will das Büro-Workout in seinem Outlook
+  To Do bei der Arbeit (Arbeitskonto). Die Microsoft-App „Workout" nimmt nur
+  private Konten (`/consumers`, AADSTS9002346 am 15.12. nachgesehen). Plan:
+  Er stellt die Kontoarten in der App-Registrierung um, schreibt „Bin im
+  Büro", der Assistent holt einen Gerätecode gegen `/organizations`
+  (`curl` auf `login.microsoftonline.com` geht aus der Sitzung), Tobi meldet
+  sich am Arbeits-PC an – kommt „Genehmigung erforderlich", blockt die
+  Firma. Erst wenn es durchgeht, das Skript umbauen. Die Aufgabe dazu steht
+  seit dem 15.12. in seinem To Do (fällig 16.12., von Hand über Graph
+  angelegt, vor v284).
+- Davor v283: **Dead Bug** wieder hinter jedem Training bei „Haltung beim
   Stehen", 2 × 8 je Seite (`careDose`, zurück seit v270; mit einer
   Rückenbeschwerde gilt die volle Dosis 3 × 8), Block „Zum Schluss · Haltung
   beim Stehen". Tobi: „hab dass gefühl eigentlich null körperspannung zu

@@ -53,7 +53,8 @@
  *   und dort nur Termine, die es selbst angelegt hat (eine unsichtbare
  *   Markierung am Termin). Von Hand eingetragene oder eingelesene Termine
  *   bleiben, wie sie sind. Das ist eine Regel dieses Codes, keine Sperre von
- *   Google.
+ *   Google. (Mit To Do verbunden dazu den eigenen Kalender „An To Do" – dort
+ *   wird jeder Termin zur Aufgabe und dann gelöscht; dafür ist er da.)
  * - Seine eigenen Termine überschreibt es beim nächsten Abgleich: Uhrzeit
  *   (Standard 17:30) und Erinnerung stellst du in der App ein.
  * - Ein Jahr Termine anzulegen dauert länger, als ein Lauf darf (sechs
@@ -79,6 +80,21 @@
  *   Liste für heute wie der Termin im Kalender: Verpasst du es, rückt sie mit,
  *   trainierst du in der App, hakt sie sich ab. Das Skript fasst in To Do nur
  *   Aufgaben an, die es selbst angelegt hat. Trennen: oben „todoTrennen".
+ *
+ * AUFGABEN ÜBER DEN KALENDER „AN TO DO" (seit v284, nur mit To Do verbunden):
+ *
+ *     „Was? Wieso kannst du nichts anlegen? Dann lass dafür sorgen dass du
+ *      das kannst" – „Ja Aufgaben von dir sollen angenommen werden können"
+ *
+ *   „einrichten" legt einen zweiten eigenen Kalender an, „An To Do". Ein
+ *   Termin dort wird zur Aufgabe in deiner To-Do-Liste „Aufgaben": der Titel
+ *   ist die Aufgabe, der Tag die Fälligkeit, die Uhrzeit die Erinnerung
+ *   (ganztägig: ohne), die Beschreibung die Notiz. Danach löscht das Skript
+ *   den Termin. So kann dir Claude eine Aufgabe anlegen – es kommt an deinen
+ *   Google-Kalender, aber nicht an dein To Do –, und du selbst auch. Das
+ *   Skript springt an, sobald sich dort etwas ändert, spätestens mit dem
+ *   stündlichen Lauf. Was zuletzt geschah, steht in der Beschreibung des
+ *   Kalenders. Die Aufgabe fasst das Skript danach nicht mehr an.
  *
  * GEHEIM ist nur die Zeile mit TOKEN. Wer sie und die URL kennt, kann Termine
  * in „Workout" schreiben, sonst nichts. Den Code deshalb nicht weitergeben.
@@ -208,6 +224,24 @@ const TODO_POST_MS = 6 * 1000;
 // Tag in To Do. Drei Stunden wie KAL_TODO_STILL in js/kalender-sync.js.
 const TODO_STILL_MS = 3 * 60 * 60 * 1000;
 
+// Der Posteingang für To Do (seit v284, unten „Posteingang"): ein eigener
+// Kalender; ein Termin dort wird zur Aufgabe in To Do und dann gelöscht.
+const EINGANG_NAME = 'An To Do';
+// Nie umbenennen: Der Kalender-Auslöser ruft die Funktion bei diesem Namen.
+const TODO_EINGANG = 'todoEingang';
+const P_EINGANG = 'workout.eingang';
+// Am Termin, sobald seine Aufgabe in To Do steht: ihre id. Scheitert danach
+// das Löschen, entsteht beim nächsten Lauf keine zweite Aufgabe.
+const T_EINGANG = 'workoutAnToDo';
+// So weit zurück und voraus liest ein Lauf den Posteingang, und so viele
+// Termine nimmt er höchstens mit (der Rest folgt mit dem nächsten).
+const EINGANG_ZURUECK = 30;
+const EINGANG_VORAUS = 400;
+const EINGANG_MAX = 20;
+const EINGANG_MS = 30 * 1000;
+const EINGANG_TITEL_MAX = 255;
+const EINGANG_TEXT_MAX = 8000;
+
 // Zeit und Kontingent schonen. Ein Lauf darf bei Google sechs Minuten; nach
 // viereinhalb hört dieser auf, und der Rest kommt im nächsten. Die Antwort an
 // die App wartet nicht so lange: Die App wartet höchstens 45 Sekunden, also
@@ -273,6 +307,7 @@ function einrichten() {
     // Beschreibung des Kalenders gleich, wie es um To Do steht. Im Protokoll
     // steht es weiter unter dem Kalender.
     const todoZeilen = todoEinrichten_(P, Date.now() + 60 * 1000);
+    eingangEinrichten_(P, (z) => todoZeilen.push(z));
     if (meta && !meta.aus) melde(zusammenfassung_(abgleichenSicher_(P, ZEIT_BUDGET_MS)));
     else if (meta) melde('– In der App abgeschaltet: Das Skript gleicht nichts an, bis wieder eine Vorschau kommt.');
     else melde('– Noch keine Vorschau von der App. Bis sie kommt, bleibt der Kalender leer.');
@@ -292,8 +327,9 @@ function einrichten() {
 
 /**
  * Läuft jede Stunde von selbst (Auslöser). Gleicht – wenn verbunden –
- * Microsoft To Do mit der Liste für heute an, danach den Kalender (in dieser
- * Reihenfolge seit v278, todoZuerst_()). Bemerkt das Skript einen Fehler,
+ * Microsoft To Do mit der Liste für heute an, nimmt mit, was im Posteingang
+ * „An To Do" liegt (seit v284), danach den Kalender (in dieser Reihenfolge
+ * seit v278, todoZuerst_()). Bemerkt das Skript einen Fehler,
  * wirft es – dann schickt Google eine Mail („Summary of failures"), statt
  * dass es still stehen bleibt. Ein Fehler bei To Do nur einmal, nicht jede
  * Stunde wieder (todoAbgleichenSicher_()).
@@ -306,16 +342,19 @@ function stuendlich() {
   }
   let r;
   let t = null;
+  let g = null;
   try {
     const P = PropertiesService.getScriptProperties();
     t = todoZuerst_(P, Date.now() + 60 * 1000, true);
+    g = todoEingangSicher_(P, Date.now() + EINGANG_MS, true);
     r = abgleichenSicher_(P, ZEIT_BUDGET_MS);
   } finally {
     lock.releaseLock();
   }
   console.log(zusammenfassung_(r));
   if (t && t.gelaufen) console.log(todoSatz_(t));
-  const fehler = [r.fehler, t && t.melden ? t.fehler : null].filter(Boolean);
+  if (g.gelaufen && (g.angelegt || g.wartet || g.fehler)) console.log(eingangSatz_(g));
+  const fehler = [r.fehler, t && t.melden ? t.fehler : null, g.melden ? g.fehler : null].filter(Boolean);
   if (fehler.length) throw new Error(fehler.join(' · '));
   return r;
 }
@@ -1750,7 +1789,10 @@ function todoWarten() {
     // eine andere. Offene gemerkte Aufgaben gleicht es gleich noch einmal an
     // (ohne Tag sind sie „veraltet"): im selben Konto ein Schreibzugriff, aus
     // einem anderen sind sie dort nicht da, und es legt sie neu an.
-    todoStandSetzen_(P, { seit: Date.now(), liste: null, fehler: null, gemeldet: null });
+    todoStandSetzen_(P, { seit: Date.now(), liste: null, eingangListe: null, fehler: null, gemeldet: null, eingangGemeldet: null });
+    // Der Posteingang „An To Do" gehört zu To Do: jetzt anlegen, nicht erst
+    // mit dem nächsten „einrichten".
+    eingangEinrichten_(P, (z) => console.log(z));
     const auf = jsonSanft_(P.getProperty(P_TODO_AUFGABEN));
     if (auf && typeof auf === 'object') {
       Object.keys(auf).forEach((k) => {
@@ -1796,7 +1838,12 @@ function todoTrennen() {
       melde('– Microsoft To Do war nicht verbunden.');
     }
     [P_TODO_ERNEUERN, P_TODO_ZUGANG, P_TODO_AUFGABEN, P_TODO].forEach((k) => P.deleteProperty(k));
+    eingangAusloeserAus_();
     melde('✓ Getrennt: Das Skript fasst To Do nicht mehr an. Wieder verbinden: oben „todoVerbinden".');
+    if (P.getProperty(P_EINGANG)) {
+      melde('– Der Kalender „' + EINGANG_NAME + '" bleibt stehen; solange To Do getrennt ist, wird aus einem Termin dort keine Aufgabe. '
+        + 'Du kannst ihn in Google Kalender löschen.');
+    }
     melde('Den Zugriff bei Microsoft ganz entziehen: account.live.com/consent/Manage → „Workout" → Entfernen.');
   } finally {
     lock.releaseLock();
@@ -2387,6 +2434,295 @@ function todoAnmeldungWeg_() {
 function todoFehlerSatz_(err) {
   const s = String((err && err.message) || err);
   return bereinigt_(/To Do/.test(s) ? s : 'To Do: ' + s);
+}
+
+/* ------------------------------------------------------------------ *
+ * Posteingang: ein Termin im Kalender „An To Do" wird zur Aufgabe
+ * ------------------------------------------------------------------ */
+
+/**
+ * Läuft von selbst, sobald sich im Kalender „An To Do" etwas ändert (ein
+ * Kalender-Auslöser, eingerichtet von „einrichten"), und macht aus jedem
+ * Termin dort eine Aufgabe in To Do. Der stündliche Lauf tut dasselbe – käme
+ * der Auslöser einmal nicht, dauert es höchstens eine Stunde. Wirft nie: Was
+ * nicht ging, steht in der Beschreibung des Kalenders, und der stündliche
+ * Lauf meldet es (einmal) per Mail.
+ */
+function todoEingang() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    console.log('Gerade läuft ein Abgleich – den Posteingang nimmt der nächste stündliche Lauf mit.');
+    return null;
+  }
+  let g;
+  try {
+    g = todoEingangSicher_(PropertiesService.getScriptProperties(), Date.now() + EINGANG_MS, false);
+  } finally {
+    lock.releaseLock();
+  }
+  if (g.gelaufen) console.log(eingangSatz_(g));
+  return g;
+}
+
+/**
+ * Für einrichten() und nach dem Verbinden: den Kalender „An To Do" sichern
+ * und genau einen Kalender-Auslöser dafür. Nur mit To Do verbunden – ohne
+ * To Do gibt es keinen Posteingang. Wirft nie; `melde` bekommt, was geschah.
+ */
+function eingangEinrichten_(P, melde) {
+  if (!todoAppGesetzt_() || !todoVerbunden_(P)) return;
+  try {
+    const projekt = projektKennung_(P);
+    const id = P.getProperty(P_EINGANG);
+    let kal = id ? CalendarApp.getCalendarById(id) : null;
+    let wie = 'wiedergefunden';
+    if (!kal) {
+      // Einer aus einer früheren Einrichtung (er trägt die Skript-Kennung),
+      // sonst ein neuer – nie ein Kalender, den jemand selbst so genannt hat.
+      const da = CalendarApp.getOwnedCalendarsByName(EINGANG_NAME).filter((k) => k.getName() === EINGANG_NAME && besitzer_(k) !== null);
+      kal = da.length ? da[0] : null;
+      wie = 'aus einer früheren Einrichtung übernommen';
+      if (!kal) {
+        kal = CalendarApp.createCalendar(EINGANG_NAME, { timeZone: ZONE });
+        wie = 'angelegt';
+        // In der Ansicht abgewählt: Die Termine dort leben nur Minuten.
+        try {
+          kal.setSelected(false);
+        } catch (err) {
+          // Dann steht er eben mit Haken in der Liste.
+        }
+      }
+      P.setProperty(P_EINGANG, kal.getId());
+    }
+    eingangBeschreiben_(P, kal, projekt, true);
+    eingangAusloeserAus_();
+    let auto = true;
+    try {
+      ScriptApp.newTrigger(TODO_EINGANG).forUserCalendar(kal.getId()).onEventUpdated().create();
+    } catch (err) {
+      auto = false;
+      console.log('Den Kalender-Auslöser für „' + EINGANG_NAME + '" konnte das Skript nicht anlegen: ' + bereinigt_(err));
+    }
+    melde('✓ Kalender „' + EINGANG_NAME + '" ' + wie + ': Ein Termin dort wird zur Aufgabe in To Do (Liste „Aufgaben") und dann gelöscht – '
+      + (auto ? 'sobald er dort steht (Auslöser „' + TODO_EINGANG + '"), spätestens mit dem stündlichen Lauf.'
+        : 'mit dem stündlichen Lauf (einen Auslöser, der sofort anspringt, ließ Google nicht zu).'));
+  } catch (err) {
+    melde('✗ Den Kalender „' + EINGANG_NAME + '" konnte das Skript nicht einrichten: ' + bereinigt_(err));
+  }
+}
+
+function eingangAusloeserAus_() {
+  ScriptApp.getProjectTriggers().forEach((t) => {
+    if (t.getHandlerFunction() !== TODO_EINGANG) return;
+    try {
+      ScriptApp.deleteTrigger(t);
+    } catch (err) {
+      console.log('Den Auslöser „' + TODO_EINGANG + '" konnte das Skript nicht wegräumen: ' + bereinigt_(err));
+    }
+  });
+}
+
+/** Ein Ergebnis des Posteingangs. */
+function eingangErgebnis_() {
+  // wartet: Termine, die noch dort liegen (und warum: grund); serie: Serientermine, die das Skript liegen lässt.
+  return { gelaufen: false, angelegt: 0, titel: [], wartet: 0, grund: null, serie: 0, fehler: null, melden: false };
+}
+
+/**
+ * Wie todoEingang_(), wirft aber nie – auch nicht in den Kalender. Schreibt
+ * in die Beschreibung von „An To Do", was geschah. `melden`: true im
+ * stündlichen Lauf – dann sagt `melden`, ob dieser Fehler neu ist (nur dann
+ * wirft der Lauf, und Google schickt einmal eine Mail).
+ */
+function todoEingangSicher_(P, bis, melden) {
+  const g = eingangErgebnis_();
+  let kal = null;
+  try {
+    if (!todoAppGesetzt_() || !todoVerbunden_(P)) return g;
+    const id = P.getProperty(P_EINGANG);
+    kal = id ? CalendarApp.getCalendarById(id) : null;
+    if (!kal) return g;
+    // Pflegt ihn inzwischen ein anderes Projekt, nimmt dieses nichts heraus –
+    // sonst entstünde aus einem Termin zweimal eine Aufgabe.
+    const b = besitzer_(kal);
+    if (b && b !== projektKennung_(P)) return g;
+    g.gelaufen = true;
+    todoEingang_(P, kal, bis, g);
+  } catch (err) {
+    if (err && err.todo === 'spaeter') g.grund = err.grund || bereinigt_(err);
+    else if (zuOft_(err)) g.grund = 'Google bremst gerade';
+    else g.fehler = todoFehlerSatz_(err);
+    // Die Anmeldung gilt nicht mehr: todoZugang_() hat sie vergessen, und der
+    // Abgleich mit To Do läuft dann gar nicht erst – also hier festhalten,
+    // damit es die App und die Beschreibung von „Workout" sagen.
+    if (err && err.todo === 'anmeldung') {
+      try {
+        todoStandSetzen_(P, { fehler: g.fehler });
+      } catch (err2) {
+        // Nur eine Auskunft.
+      }
+    }
+  }
+  if (!g.gelaufen) return g;
+  try {
+    const st = todoStand_(P);
+    const neu = {};
+    let zeile = null;
+    if (g.fehler) zeile = '✗ ' + zeitDe_(Date.now()) + ': ' + g.fehler;
+    else if (g.grund) {
+      zeile = 'Wartet seit ' + (/^Wartet seit (\d\d\.\d\d\.\d{4} \d\d:\d\d)/.exec(st.eingangZeile || '') || [null, zeitDe_(Date.now())])[1]
+        + ': ' + g.wartet + (g.wartet === 1 ? ' Termin' : ' Termine') + ' (' + g.grund + ') – der nächste Lauf versucht es wieder.';
+    } else if (g.angelegt) {
+      zeile = 'Zuletzt übernommen: ' + zeitDe_(Date.now()) + ' – „' + g.titel[0] + '"'
+        + (g.angelegt > 1 ? ' und ' + (g.angelegt - 1) + ' weitere' : '') + '.'
+        + (g.wartet ? ' Noch ' + g.wartet + ' offen – der nächste Lauf macht weiter.' : '');
+    } else if (/^(✗|Wartet)/.test(st.eingangZeile || '')) {
+      zeile = 'Nichts offen (' + zeitDe_(Date.now()) + ').';
+    }
+    if (g.serie) zeile = (zeile || st.eingangZeile || 'Noch nichts übernommen.').replace(/ Serientermine übernimmt das Skript nicht\.$/, '')
+      + ' Serientermine übernimmt das Skript nicht.';
+    if (zeile !== null && zeile !== st.eingangZeile) neu.eingangZeile = zeile;
+    if (melden) {
+      g.melden = !!g.fehler && g.fehler !== st.eingangGemeldet;
+      if ((g.fehler || null) !== (st.eingangGemeldet || null)) neu.eingangGemeldet = g.fehler || null;
+    }
+    if (Object.keys(neu).length) todoStandSetzen_(P, neu);
+    if (Object.prototype.hasOwnProperty.call(neu, 'eingangZeile')) eingangBeschreiben_(P, kal, projektKennung_(P), false);
+  } catch (err) {
+    // Nur eine Auskunft – übernommen ist, was übernommen ist.
+  }
+  return g;
+}
+
+/**
+ * Jeden Termin im Posteingang zur Aufgabe machen und löschen – die ältesten
+ * zuerst. Erst die Aufgabe, dann die Markierung am Termin (T_EINGANG), dann
+ * löschen: Bricht es dazwischen ab, entsteht beim nächsten Lauf keine zweite
+ * Aufgabe. Nichts geht verloren – was nicht ging, bleibt als Termin liegen.
+ * Wirft, wenn es für diesen Lauf nicht weitergeht (todoEingangSicher_()).
+ */
+function todoEingang_(P, kal, bis, g) {
+  const jetzt = Date.now();
+  const termine = kal.getEvents(new Date(jetzt - EINGANG_ZURUECK * 86400000), new Date(jetzt + EINGANG_VORAUS * 86400000));
+  const offen = [];
+  termine.forEach((ev) => {
+    if (ev.isRecurringEvent()) g.serie += 1;
+    else offen.push(ev);
+  });
+  g.wartet = offen.length;
+  for (let i = 0; i < offen.length && i < EINGANG_MAX; i++) {
+    if (Date.now() > bis) {
+      g.grund = 'keine Zeit mehr in diesem Lauf';
+      break;
+    }
+    const ev = offen[i];
+    try {
+      if (!ev.getTag(T_EINGANG)) {
+        const neu = eingangAufgabe_(ev);
+        const id = eingangAnlegen_(P, neu);
+        g.angelegt += 1;
+        g.titel.push(neu.title);
+        ev.setTag(T_EINGANG, id);
+      }
+      ev.deleteEvent();
+      g.wartet -= 1;
+    } catch (err) {
+      // Microsoft antwortet nicht, die Anmeldung gilt nicht mehr, Google
+      // bremst: Das trifft jeden Termin – aufhören. Alles andere trifft nur
+      // diesen einen (To Do nimmt ihn so nicht an): Er bleibt liegen, der
+      // erste solche Fehler wird gemeldet, und die übrigen kommen trotzdem an.
+      if ((err && (err.todo === 'spaeter' || err.todo === 'anmeldung')) || zuOft_(err) || tagesKontingent_(err)) throw err;
+      if (!g.fehler) g.fehler = todoFehlerSatz_(err);
+    }
+  }
+}
+
+/**
+ * Die Aufgabe zu einem Termin: Titel = Aufgabe, Beschreibung = Notiz, Tag =
+ * fällig. Mit Uhrzeit: Erinnerung zu dieser Zeit. Ganztägig: keine Erinnerung
+ * – Google gibt den Tag dann als Mitternacht in der Zeitzone des Projekts.
+ */
+function eingangAufgabe_(ev) {
+  const neu = { title: String(ev.getTitle() || '').replace(/\s+/g, ' ').trim().slice(0, EINGANG_TITEL_MAX) || 'Aufgabe' };
+  const text = eingangText_(ev.getDescription());
+  if (text) neu.body = { content: text, contentType: 'text' };
+  if (ev.isAllDayEvent()) {
+    neu.dueDateTime = todoTag_(Utilities.formatDate(ev.getAllDayStartDate(), Session.getScriptTimeZone(), 'yyyy-MM-dd'));
+  } else {
+    const a = ev.getStartTime();
+    neu.dueDateTime = todoTag_(tagIn_(a));
+    neu.isReminderOn = true;
+    neu.reminderDateTime = { dateTime: Utilities.formatDate(a, 'UTC', 'yyyy-MM-dd') + 'T' + Utilities.formatDate(a, 'UTC', 'HH:mm:ss'), timeZone: 'UTC' };
+  }
+  return neu;
+}
+
+/** Die Beschreibung eines Termins als Text – Google liefert sie als HTML, wenn sie im Kalender bearbeitet wurde. */
+function eingangText_(roh) {
+  let s = String(roh || '');
+  if (/<[a-z!/][^>]*>/i.test(s)) {
+    s = s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6])>/gi, '\n').replace(/<li[^>]*>/gi, '– ').replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  }
+  return s.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, EINGANG_TEXT_MAX);
+}
+
+/** Eine Aufgabe in der Standardliste anlegen. Ist die gemerkte Liste weg, einmal neu suchen. */
+function eingangAnlegen_(P, neu) {
+  const pfad = (liste) => 'lists/' + encodeURIComponent(liste) + '/tasks';
+  let r = todoGraph_(P, 'post', pfad(eingangListe_(P)), neu);
+  if (r.code === 404) {
+    todoStandSetzen_(P, { eingangListe: null });
+    r = todoGraph_(P, 'post', pfad(eingangListe_(P)), neu);
+  }
+  if (!((r.code === 201 || r.code === 200) && r.json && typeof r.json.id === 'string')) throw todoFehler_('Aufgabe anlegen', r);
+  return r.json.id;
+}
+
+/**
+ * Die Liste, in die der Posteingang schreibt: die Standardliste von To Do
+ * („Aufgaben") – dort sucht man eine Aufgabe, die nicht zum Training gehört.
+ * Gibt es sie nicht (das kommt nicht vor), die Liste „Workout".
+ */
+function eingangListe_(P) {
+  const st = todoStand_(P);
+  if (typeof st.eingangListe === 'string' && st.eingangListe) return st.eingangListe;
+  let id = null;
+  let pfad = 'lists';
+  for (let seite = 0; pfad && !id && seite < 10; seite++) {
+    const r = todoGraph_(P, 'get', pfad, null);
+    if (r.code !== 200 || !r.json || !Array.isArray(r.json.value)) throw todoFehler_('Listen lesen', r);
+    const da = r.json.value.filter((l) => l && l.wellknownListName === 'defaultList' && typeof l.id === 'string');
+    if (da.length) id = da[0].id;
+    pfad = typeof r.json['@odata.nextLink'] === 'string' ? r.json['@odata.nextLink'] : null;
+  }
+  if (!id) id = todoListe_(P);
+  todoStandSetzen_(P, { eingangListe: id });
+  return id;
+}
+
+/**
+ * Die Beschreibung von „An To Do": wofür er da ist, was zuletzt geschah, und
+ * die Skript-Kennung (daran erkennt ihn eine spätere Einrichtung wieder).
+ * `uebernehmen`: aus einrichten – dann gehört er ab jetzt diesem Projekt.
+ */
+function eingangBeschreiben_(P, kal, projekt, uebernehmen) {
+  const st = todoStand_(P);
+  const text = ['Posteingang für Microsoft To Do (Skript „Workout-Kalender"). Ein Termin hier wird zur Aufgabe in To Do, Liste „Aufgaben": '
+    + 'Titel = Aufgabe, Tag = fällig, Uhrzeit = Erinnerung (ganztägig: ohne), Beschreibung = Notiz. Danach löscht das Skript den Termin.',
+  typeof st.eingangZeile === 'string' && st.eingangZeile ? st.eingangZeile : 'Noch nichts übernommen.',
+  'Skript-Kennung: ' + projekt].join('\n');
+  const b = besitzer_(kal);
+  if (!uebernehmen && b && b !== projekt) return;
+  if ((kal.getDescription() || '') !== text) kal.setDescription(text);
+}
+
+function eingangSatz_(g) {
+  const teile = [g.angelegt ? g.angelegt + (g.angelegt === 1 ? ' Aufgabe' : ' Aufgaben') + ' angelegt (' + g.titel.map((t) => '„' + t + '"').join(', ') + ')' : 'nichts zu tun'];
+  if (g.wartet) teile.push(g.wartet + (g.wartet === 1 ? ' Termin wartet' : ' Termine warten') + (g.grund ? ' (' + g.grund + ')' : ''));
+  if (g.serie) teile.push(g.serie + (g.serie === 1 ? ' Serientermin bleibt' : ' Serientermine bleiben') + ' liegen');
+  if (g.fehler) teile.push('✗ ' + g.fehler);
+  return 'Posteingang „' + EINGANG_NAME + '": ' + teile.join(' · ');
 }
 
 /* ------------------------------------------------------------------ *

@@ -173,7 +173,7 @@ export default [
     },
     rules: {
       'no-unused-vars': ['error', {
-        args: 'none', caughtErrors: 'none', varsIgnorePattern: '^(einrichten|stuendlich|abgleichen|weiter|doGet|doPost|todoVerbinden|todoWarten|todoTrennen)$',
+        args: 'none', caughtErrors: 'none', varsIgnorePattern: '^(einrichten|stuendlich|abgleichen|weiter|doGet|doPost|todoVerbinden|todoWarten|todoTrennen|todoEingang)$',
       }],
       'no-fallthrough': 'error',
       'consistent-return': 'error',

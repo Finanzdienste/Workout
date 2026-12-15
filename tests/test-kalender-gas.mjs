@@ -112,6 +112,20 @@
  *      nicht im Minutentakt. Die Beschreibung des Kalenders sagt, wie es um
  *      To Do steht. Pflegt ein anderes Projekt den Kalender, bleibt To Do in
  *      Ruhe, obwohl es jetzt zuerst drankäme.
+ *  14. Der Posteingang „An To Do" (v284):
+ *
+ *        „Was? Wieso kannst du nichts anlegen? Dann lass dafür sorgen dass du
+ *         das kannst" – „Ja Aufgaben von dir sollen angenommen werden können"
+ *
+ *      Claude kommt an Tobis Google-Kalender, aber nicht an sein To Do. Mit
+ *      To Do verbunden legt das Skript einen zweiten eigenen Kalender an; ein
+ *      Termin dort wird zur Aufgabe in der Standardliste „Aufgaben" (Titel,
+ *      Notiz, fällig am Berliner Tag, Erinnerung zur Uhrzeit, ganztägig ohne)
+ *      und dann gelöscht – sofort über einen Kalender-Auslöser, sonst mit der
+ *      Stunde. Nichts doppelt (Microsoft antwortet nicht, das Löschen
+ *      scheitert), nichts verloren (ein Termin, den To Do nicht nimmt, bleibt
+ *      liegen und hält die anderen nicht auf – einmal gemeldet), kein fremder
+ *      Kalender angefasst, Serientermine bleiben liegen, höchstens 20 je Lauf.
  */
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -407,7 +421,7 @@ class Welt {
 
 class Kal {
   constructor(welt, name, { zone = 'America/Los_Angeles', eigen = true } = {}) {
-    Object.assign(this, { welt, name, zone, eigen, id: `kal${++welt.nr}@group.calendar.google.com`, beschreibung: '', termine: [], weg: false });
+    Object.assign(this, { welt, name, zone, eigen, id: `kal${++welt.nr}@group.calendar.google.com`, beschreibung: '', termine: [], weg: false, gewaehlt: true });
     welt.kalender.push(this);
   }
 
@@ -424,6 +438,9 @@ class Kal {
   getDescription() { this.lebt(); this.welt.lies(); return this.beschreibung; }
 
   setDescription(t) { this.lebt(); this.welt.schreib(); this.beschreibung = String(t); return this; }
+
+  // In der Ansicht von Google Kalender an- oder abgewählt (Abschnitt 14).
+  setSelected(b) { this.lebt(); this.welt.schreib(); this.gewaehlt = !!b; return this; }
 
   deleteCalendar() { this.lebt(); if (!this.eigen) throw new Error('nicht eigener Kalender'); this.welt.schreib(); this.weg = true; }
 
@@ -460,6 +477,8 @@ class Termin {
     Object.assign(this, {
       kal, welt: kal.welt, id: `ev${++kal.welt.nr}@google.com`, titel: String(titel), beginn, ende, beschreibung: String(beschreibung),
       tags: {}, popup: [...kal.welt.neueErinnerung], email: [], weg: false, schreibzugriffe: 0,
+      // Abschnitt 14: ganztägig am Tag `ganztag` (ISO), Teil einer Serie.
+      ganztag: null, serie: false,
     });
   }
 
@@ -515,7 +534,16 @@ class Termin {
 
   deleteEvent() { this.w(); this.weg = true; }
 
-  isAllDayEvent() { this.r(); return false; }
+  isAllDayEvent() { this.r(); return !!this.ganztag; }
+
+  // Wie bei Google: Mitternacht in der Zeitzone des Skript-Projekts, nicht des Kalenders.
+  getAllDayStartDate() {
+    this.r();
+    if (!this.ganztag) throw new Error('Kein ganztägiger Termin.');
+    return parseDate(`${this.ganztag} 00:00`, 'America/Los_Angeles', 'yyyy-MM-dd HH:mm');
+  }
+
+  isRecurringEvent() { this.r(); return !!this.serie; }
 }
 
 /** Ein Termin, den nicht das Skript angelegt hat (von Hand, eingelesen, ein anderes Werkzeug). */
@@ -589,6 +617,23 @@ function projekt(welt, code = CODE) {
       p.ausloeser.splice(i, 1);
     },
     newTrigger: (fn) => ({
+      // Ein Kalender-Auslöser (Abschnitt 14): feuert, wenn sich in dem
+      // Kalender ein Termin ändert. `p.ohneKalenderAusloeser`: Google lässt
+      // ihn nicht zu.
+      forUserCalendar: (id) => {
+        const b = { fn, art: null, wert: String(id) };
+        b.onEventUpdated = () => { b.art = 'kalender'; return b; };
+        b.create = () => {
+          if (!b.art) throw new Error('Auslöser ohne Ereignis');
+          if (p.ohneKalenderAusloeser) throw new Error('Calendar triggers are not available for this calendar.');
+          if (!welt.kalender.some((k) => !k.weg && k.id === b.wert)) throw new Error('unbekannter Kalender');
+          if (p.ausloeser.length >= 20) throw new Error('zu viele Auslöser');
+          const t = ausloeser(b.fn, b.art, b.wert);
+          p.ausloeser.push(t);
+          return t;
+        };
+        return b;
+      },
       timeBased: () => {
         const b = { fn, art: null, wert: null };
         b.everyHours = (n) => {
@@ -796,7 +841,7 @@ check(!/^[A-Za-z0-9_-]{16,128}$/.test(PLATZHALTER), 'der Platzhalter selbst ist 
   const funktionen = [...VORLAGE.matchAll(/^function (\w+)\(/gm)].map((m) => m[1]);
   const oeffentlich = funktionen.filter((f) => !f.endsWith('_'));
   check(funktionen[0] === 'einrichten', 'Vorlage: „einrichten" ist die erste Funktion – im Editor ist sie damit schon ausgewählt');
-  check(gleich(oeffentlich.sort(), ['abgleichen', 'doGet', 'doPost', 'einrichten', 'stuendlich', 'todoTrennen', 'todoVerbinden', 'todoWarten', 'weiter']),
+  check(gleich(oeffentlich.sort(), ['abgleichen', 'doGet', 'doPost', 'einrichten', 'stuendlich', 'todoEingang', 'todoTrennen', 'todoVerbinden', 'todoWarten', 'weiter']),
     `Vorlage: oben auswählbar nur ${oeffentlich.join(', ')} – alles andere endet auf _`);
 }
 {
@@ -2146,6 +2191,8 @@ class Microsoft {
       // Störungen, die bleiben (v258): Graph antwortet auf `methode` (oder auf
       // alles) mit { code, json }; die Anmeldung antwortet beim Erneuern so.
       stoerung: null, tokenAus: null,
+      // Abschnitt 14: Eine Aufgabe, die To Do so nicht annimmt (400) – (body) => true.
+      nimmtNicht: null,
     });
   }
 
@@ -2265,9 +2312,12 @@ class Microsoft {
     if (!liste) return nicht();
     if (!t[2]) {
       if (methode !== 'post') return Microsoft.antwort(405, { error: { code: 'MethodNotAllowed' } });
+      if (typeof body.title !== 'string' || !body.title || (this.nimmtNicht && this.nimmtNicht(body))) {
+        return Microsoft.antwort(400, { error: { code: 'BadRequest', message: 'Invalid request. Trace ID: ' + randomUUID() } });
+      }
       const a = {
         id: `AAMkADAw${++this.nr}${'q'.repeat(120)}=`, title: body.title, body: body.body, dueDateTime: body.dueDateTime, status: body.status || 'notStarted',
-        erinnerung: !!body.isReminderOn, weg: false, liste, aenderungen: 0,
+        erinnerung: !!body.isReminderOn, reminderDateTime: body.reminderDateTime || null, weg: false, liste, aenderungen: 0,
       };
       liste.aufgaben.push(a);
       return Microsoft.antwort(201, { id: a.id, title: a.title, status: a.status });
@@ -2768,6 +2818,287 @@ class Microsoft {
     check(/anderes Skript-Projekt/.test(a.hinweis || '') && ms.aufrufe.length === vor && ms.aufgabe(id).status === 'notStarted'
       && !p.ausloeser.some((x) => x.art === 'stunden'),
     'den Kalender pflegt ein anderes Projekt: dieses fasst auch To Do nicht an – kein Aufruf bei Microsoft');
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 14. Der Posteingang „An To Do"
+ * ------------------------------------------------------------------ */
+
+{
+  const NAME = 'An To Do';
+  const eingang = (w) => w.heisst(NAME).filter((k) => /Skript-Kennung: /.test(k.beschreibung));
+  const zeileE = (k) => k.beschreibung.split('\n')[1] || '';
+  const kalAusloeser = (p) => p.ausloeser.filter((x) => x.art === 'kalender');
+  /** Der Kalender-Auslöser feuert – über den Namen, den er trägt. */
+  const kalFeuern = (p, jetzt) => {
+    if (jetzt) p.welt.jetzt = um(jetzt);
+    const t = kalAusloeser(p);
+    if (t.length !== 1) throw new Error(`${t.length} Kalender-Auslöser`);
+    return p.g[t[0].fn]();
+  };
+  /** Ein Termin, wie ihn Claude (oder Tobi) in den Posteingang legt. */
+  const lege = (k, titel, iso, { min = 15, text = '', ganztag = null, serie = false } = {}) => {
+    const t = new Termin(k, titel, um(iso), um(iso) + min * 60000, text);
+    Object.assign(t, { popup: [], ganztag, serie });
+    k.termine.push(t);
+    return t;
+  };
+  const stuendlichMit = (p, jetzt) => {
+    let wurf = null;
+    try { feuern(p, jetzt); } catch (x) { wurf = x; }
+    return wurf;
+  };
+  /** Verbunden wie bei Tobi: der Plan steht, To Do hat die Standardliste „Aufgaben" und die Liste „Workout". */
+  const los = ({ vorher = null } = {}) => {
+    const w = new Welt('2026-10-26T10:00:00+01:00');
+    const p = mitWelt(w, mitApp(CODE, TEST_APP));
+    const ein = p.g.einrichten();
+    w.jetzt = um('2026-10-26T12:00:05+01:00');
+    post(p, N2.TodoVor);
+    auffuellen(p, N2.TodoVor, '2026-10-26');
+    if (vorher) vorher(w, p);
+    const ms = new Microsoft(w, TEST_APP);
+    w.ms = ms;
+    const aufgaben = ms.neueListe('Aufgaben', 'defaultList');
+    ms.neueListe('Einkauf');
+    w.jetzt = um('2026-10-26T13:10:00+01:00');
+    p.g.todoVerbinden();
+    ms.erlauben();
+    w.jetzt = um('2026-10-26T13:11:00+01:00');
+    p.g.todoWarten();
+    const da = () => aufgaben.aufgaben.filter((a) => !a.weg);
+    return { w, p, ms, ein, da, k: eingang(w)[0], workout: ms.offen().filter((a) => a.liste.name === 'Workout').length };
+  };
+
+  {
+    // a) Ohne To Do kein Posteingang; mit dem Verbinden steht er.
+    let eigener = null;
+    let ohne = null;
+    const { w, p, ms, ein, da, k, workout: wk } = los({
+      vorher: (welt, pr) => {
+        // Tobi hat selbst einen Kalender dieses Namens – der bleibt seiner.
+        eigener = new Kal(welt, NAME, { zone: BERLIN });
+        lege(eigener, 'Zahnarzt anrufen', '2026-10-27T10:00:00+01:00');
+        ohne = { kalender: eingang(welt).length, ausloeser: kalAusloeser(pr).length };
+      },
+    });
+    check(ohne.kalender === 0 && ohne.ausloeser === 0 && !ein.includes(NAME),
+      'ohne To Do: „einrichten" legt keinen Kalender „An To Do" an, keinen Kalender-Auslöser, und erwähnt ihn nicht');
+    check(eingang(w).length === 1 && k && k !== eigener && k.zone === BERLIN && k.gewaehlt === false && k.termine.length === 0,
+      'mit To Do verbunden: genau ein eigener Kalender „An To Do" (Berliner Zeit, in der Ansicht abgewählt) – nicht der, den Tobi selbst so genannt hat');
+    check(kalAusloeser(p).length === 1 && kalAusloeser(p)[0].fn === 'todoEingang' && kalAusloeser(p)[0].wert === k.id
+      && p.ausloeser.filter((x) => x.art === 'stunden').length === 1,
+    'genau ein Kalender-Auslöser „todoEingang" auf diesem Kalender – neben dem einen stündlichen');
+    check(/^Posteingang für Microsoft To Do/.test(k.beschreibung) && zeileE(k) === 'Noch nichts übernommen.' && /\nSkript-Kennung: wk-[0-9a-f]{12}$/.test(k.beschreibung),
+      `seine Beschreibung sagt, wofür er da ist – „${k.beschreibung.split('\n')[0].slice(0, 70)}…"`);
+    check(p.protokoll.some((z) => z.startsWith('✓ Kalender „An To Do" angelegt') && /sobald er dort steht/.test(z)),
+      'im Protokoll des Verbindens steht, dass es ihn gibt und wann er anspringt');
+
+    // ★ Claude legt einen Termin hinein: morgen 9:00, mit Notiz.
+    // Alles außerhalb des Posteingangs: jeder Termin, den nicht das Skript angelegt hat, und jede Beschreibung.
+    const draussen = () => JSON.stringify(w.kalender.filter((x) => x !== k).map((x) => [x.name, x.weg, x === workout(w) ? '' : x.beschreibung,
+      x.termine.filter((t) => !t.tags.workoutSkript).map((t) => [t.id, t.titel, t.beginn, t.ende, t.beschreibung, t.weg, t.tags])]));
+    const fremdVor = draussen();
+    w.jetzt = um('2026-10-26T18:40:00+01:00');
+    const t1 = lege(k, 'Workout: Arbeits-To-Do testen', '2026-10-27T09:00:00+01:00', { text: '1) Azure öffnen\n2) Claude schreiben' });
+    const vor = ms.aufrufe.length;
+    const g = kalFeuern(p);
+    const a = da()[0];
+    check(g && g.angelegt === 1 && da().length === 1 && a.title === 'Workout: Arbeits-To-Do testen' && a.status === 'notStarted'
+      && gleich(a.body, { content: '1) Azure öffnen\n2) Claude schreiben', contentType: 'text' }),
+    `★ ein Termin im Posteingang: Der Kalender-Auslöser macht daraus eine Aufgabe in „Aufgaben" – „${a && a.title}", mit der Notiz`);
+    check(a && gleich(a.dueDateTime, { dateTime: '2026-10-27T00:00:00', timeZone: 'UTC' }) && a.erinnerung === true
+      && gleich(a.reminderDateTime, { dateTime: '2026-10-27T08:00:00', timeZone: 'UTC' }),
+    'fällig Di 27.10., Erinnerung um 9:00 Berliner Zeit (08:00 UTC)');
+    check(t1.weg && k.termine.filter((t) => !t.weg).length === 0 && zeileE(k) === 'Zuletzt übernommen: 26.10.2026 18:40 – „Workout: Arbeits-To-Do testen".',
+      `der Termin ist danach weg, und die Beschreibung sagt, was geschah – „${zeileE(k)}"`);
+    const neuA = ms.aufrufe.slice(vor).filter((x) => x.url.startsWith(GRAPH));
+    check(neuA.filter((x) => x.methode === 'post').length === 1 && neuA.filter((x) => x.methode === 'get').length === 1
+      && ms.offen().filter((x) => x.liste.name === 'Workout').length === wk && !ms.listen.find((l) => l.name === 'Einkauf').aufgaben.length,
+    'bei Microsoft: einmal die Listen gelesen, eine Aufgabe angelegt – die Liste „Workout" und andere Listen bleiben, wie sie sind');
+    check(p.protokoll[p.protokoll.length - 1] === 'Posteingang „An To Do": 1 Aufgabe angelegt („Workout: Arbeits-To-Do testen")',
+      `im Protokoll – „${p.protokoll[p.protokoll.length - 1]}"`);
+    // Das Löschen ändert den Kalender wieder: Der Auslöser feuert noch einmal.
+    const vor2 = ms.aufrufe.length;
+    const g2 = kalFeuern(p, '2026-10-26T18:40:20+01:00');
+    check(g2.angelegt === 0 && ms.aufrufe.length === vor2 && da().length === 1, 'der Auslöser feuert durch das Löschen noch einmal: nichts zu tun, kein Aufruf bei Microsoft');
+    check(eigener.termine.filter((t) => !t.weg).length === 1 && eigener.beschreibung === '' && draussen() === fremdVor,
+    'Tobis eigener Kalender „An To Do" und alle anderen Kalender sind unberührt – sein Termin dort wird keine Aufgabe');
+
+    // Ganztägig: ohne Erinnerung. Kurz nach Mitternacht: der Berliner Tag. HTML wird Text. Ohne Titel: „Aufgabe".
+    lege(k, 'Steuer abgeben', '2026-10-30T00:00:00+01:00', { min: 1440, ganztag: '2026-10-30', text: '<p>Belege:</p><ul><li>Arzt &amp; Apotheke</li><li>Spenden</li></ul>' });
+    lege(k, '  Nachtschicht  melden ', '2026-10-29T00:30:00+01:00');
+    lege(k, '', '2026-10-31T12:00:00+01:00');
+    const g3 = kalFeuern(p, '2026-10-26T19:00:00+01:00');
+    const nach = (titel) => da().find((x) => x.title === titel);
+    const st = nach('Steuer abgeben');
+    const ns = nach('Nachtschicht melden');
+    check(g3.angelegt === 3 && st && gleich(st.dueDateTime, { dateTime: '2026-10-30T00:00:00', timeZone: 'UTC' }) && st.erinnerung === false && st.reminderDateTime === null
+      && st.body.content === 'Belege:\n– Arzt & Apotheke\n– Spenden',
+    `ganztägig: fällig an dem Tag, ohne Erinnerung; die Notiz aus HTML wird Text („${st && st.body.content.replace(/\n/g, ' ⏎ ')}")`);
+    check(ns && gleich(ns.dueDateTime, { dateTime: '2026-10-29T00:00:00', timeZone: 'UTC' }) && gleich(ns.reminderDateTime, { dateTime: '2026-10-28T23:30:00', timeZone: 'UTC' }),
+      '0:30 Uhr in Berlin: fällig am Berliner Tag (Do 29.10.), nicht am Tag davor in UTC – der Titel ohne doppelte Leerzeichen');
+    check(!!nach('Aufgabe') && !nach('Aufgabe').body && zeileE(k) === 'Zuletzt übernommen: 26.10.2026 19:00 – „Nachtschicht melden" und 2 weitere.',
+      `ein Termin ohne Titel und ohne Notiz wird „Aufgabe" – „${zeileE(k)}"`);
+    const alles = [k.beschreibung, ...p.protokoll].join('\n');
+    check(!ms.ausgegeben.some((z) => alles.includes(z)), 'kein Zugang in der Beschreibung des Posteingangs oder im Protokoll');
+  }
+
+  {
+    // b) Ohne Kalender-Auslöser (Google lässt ihn nicht zu): Der stündliche Lauf nimmt es mit.
+    const w = new Welt('2026-10-26T10:00:00+01:00');
+    const p = mitWelt(w, mitApp(CODE, TEST_APP));
+    p.ohneKalenderAusloeser = true;
+    p.g.einrichten();
+    const ms = new Microsoft(w, TEST_APP);
+    w.ms = ms;
+    const aufgaben = ms.neueListe('Aufgaben', 'defaultList');
+    p.g.todoVerbinden();
+    ms.erlauben();
+    w.jetzt = um('2026-10-26T10:01:00+01:00');
+    p.g.todoWarten();
+    const k = eingang(w)[0];
+    check(!!k && kalAusloeser(p).length === 0 && p.protokoll.some((z) => /mit dem stündlichen Lauf \(einen Auslöser, der sofort anspringt, ließ Google nicht zu\)/.test(z)),
+      'Google lässt den Kalender-Auslöser nicht zu: Der Kalender steht trotzdem, und das Protokoll sagt „mit dem stündlichen Lauf"');
+    lege(k, 'Bänder einpacken', '2026-10-27T07:00:00+01:00');
+    const wurf = stuendlichMit(p, '2026-10-26T10:30:00+01:00');
+    check(!wurf && aufgaben.aufgaben.length === 1 && aufgaben.aufgaben[0].title === 'Bänder einpacken' && k.termine.every((t) => t.weg)
+      && p.protokoll.includes('Posteingang „An To Do": 1 Aufgabe angelegt („Bänder einpacken")'),
+    '★ der stündliche Lauf macht die Aufgabe daraus – auch ohne Vorschau der App und ohne Kalender-Auslöser');
+    const vor = ms.aufrufe.length;
+    const n = p.protokoll.length;
+    stuendlichMit(p, '2026-10-26T11:30:00+01:00');
+    check(ms.aufrufe.length === vor && !p.protokoll.slice(n).some((z) => /Posteingang/.test(z)), 'eine Stunde ohne Termin im Posteingang: kein Aufruf bei Microsoft, keine Zeile im Protokoll');
+
+    // „einrichten" mit To Do: findet ihn wieder, kein zweiter – und ohne Sperre jetzt mit Auslöser.
+    p.ohneKalenderAusloeser = false;
+    w.jetzt = um('2026-10-26T12:00:00+01:00');
+    const ein = p.g.einrichten();
+    check(eingang(w).length === 1 && eingang(w)[0] === k && kalAusloeser(p).length === 1 && p.ausloeser.length === 2
+      && /✓ Kalender „An To Do" wiedergefunden/.test(ein) && zeileE(k) === 'Zuletzt übernommen: 26.10.2026 10:30 – „Bänder einpacken".',
+    '„einrichten" findet den Posteingang wieder – kein zweiter, genau ein Kalender-Auslöser neben dem stündlichen, die letzte Zeile bleibt');
+    p.g.einrichten();
+    check(eingang(w).length === 1 && kalAusloeser(p).length === 1 && p.ausloeser.length === 2, '„einrichten" noch einmal: nichts doppelt');
+
+    // Ein neues Projekt (anderer Code-Stand im selben Konto) übernimmt ihn beim Verbinden.
+    const p2 = mitWelt(w, mitApp(CODE, TEST_APP));
+    p2.g.einrichten();
+    p2.g.todoVerbinden();
+    ms.erlauben();
+    w.jetzt = um('2026-10-26T12:05:00+01:00');
+    p2.g.todoWarten();
+    lege(k, 'Nur einmal', '2026-10-28T08:00:00+01:00');
+    const gAlt = kalFeuern(p, '2026-10-26T12:06:00+01:00');
+    check(eingang(w).length === 1 && gAlt.gelaufen === false && aufgaben.aufgaben.length === 1,
+      'ein zweites Skript-Projekt übernimmt denselben Kalender (kein zweiter) – das alte nimmt nichts mehr heraus');
+    kalFeuern(p2, '2026-10-26T12:06:05+01:00');
+    check(aufgaben.aufgaben.filter((a) => a.title === 'Nur einmal').length === 1, '… und das neue macht genau eine Aufgabe daraus');
+  }
+
+  {
+    // c) Microsoft antwortet nicht: Der Termin bleibt liegen, später genau eine Aufgabe.
+    const { p, ms, da, k } = los();
+    ms.stoerung = { methode: 'post', code: 503, json: { error: { code: 'ServiceUnavailable', message: 'The service is temporarily unavailable. Please retry.' } } };
+    const t = lege(k, 'Rezept abholen', '2026-10-27T16:00:00+01:00');
+    const g = kalFeuern(p, '2026-10-26T18:40:00+01:00');
+    check(g.angelegt === 0 && g.wartet === 1 && !g.fehler && !t.weg && da().length === 0
+      && zeileE(k) === 'Wartet seit 26.10.2026 18:40: 1 Termin (Aufgabe anlegen: HTTP 503, ServiceUnavailable – The service is temporarily unavailable.) – der nächste Lauf versucht es wieder.',
+    `Microsoft antwortet mit 503: keine Aufgabe, der Termin bleibt liegen – „${zeileE(k)}"`);
+    const w1 = stuendlichMit(p, '2026-10-26T19:05:00+01:00');
+    check(!w1 && !t.weg && da().length === 0 && /^Wartet seit 26\.10\.2026 18:40: /.test(zeileE(k)), 'die nächste Stunde, Microsoft antwortet immer noch nicht: weiter „wartet seit 18:40", kein Fehler, keine Mail');
+    ms.stoerung = null;
+    const w2 = stuendlichMit(p, '2026-10-26T20:05:00+01:00');
+    check(!w2 && t.weg && da().length === 1 && da()[0].title === 'Rezept abholen' && zeileE(k) === 'Zuletzt übernommen: 26.10.2026 20:05 – „Rezept abholen".',
+      '★ antwortet Microsoft wieder: genau eine Aufgabe, der Termin ist weg – nichts verloren, nichts doppelt');
+
+    // Die Aufgabe steht, aber das Löschen des Termins scheitert: keine zweite Aufgabe.
+    const t2 = lege(k, 'Paket zur Post', '2026-10-28T12:00:00+01:00');
+    const echt = t2.deleteEvent.bind(t2);
+    let gescheitert = 0;
+    t2.deleteEvent = () => { gescheitert += 1; throw new Error('Service error: Calendar'); };
+    const g2 = kalFeuern(p, '2026-10-26T20:10:00+01:00');
+    check(gescheitert === 1 && da().filter((a) => a.title === 'Paket zur Post').length === 1 && !t2.weg && t2.tags.workoutAnToDo === da().find((a) => a.title === 'Paket zur Post').id
+      && !!g2.fehler,
+    'die Aufgabe steht, das Löschen des Termins scheitert: Der Termin trägt die Markierung mit der id der Aufgabe');
+    t2.deleteEvent = echt;
+    const vor = ms.aufrufe.length;
+    const g3 = kalFeuern(p, '2026-10-26T20:11:00+01:00');
+    check(t2.weg && g3.angelegt === 0 && ms.aufrufe.length === vor && da().filter((a) => a.title === 'Paket zur Post').length === 1 && /^Nichts offen/.test(zeileE(k)),
+      `★ der nächste Lauf löscht nur noch den Termin – keine zweite Aufgabe, kein Aufruf bei Microsoft („${zeileE(k)}")`);
+  }
+
+  {
+    // d) Ein Termin, den To Do so nicht annimmt, hält die anderen nicht auf.
+    const { w, p, ms, da, k } = los();
+    ms.nimmtNicht = (b) => /kaputt/.test(b.title);
+    const schlecht = lege(k, 'kaputt', '2026-10-27T08:00:00+01:00');
+    const gut = lege(k, 'Getränke kaufen', '2026-10-27T18:00:00+01:00');
+    let wurf = null;
+    let g = null;
+    try { g = kalFeuern(p, '2026-10-26T18:40:00+01:00'); } catch (x) { wurf = x; }
+    check(!wurf && g && g.angelegt === 1 && gut.weg && !schlecht.weg && da().length === 1 && da()[0].title === 'Getränke kaufen',
+      'To Do nimmt einen Termin nicht an (HTTP 400): Der andere wird trotzdem zur Aufgabe, der abgelehnte bleibt liegen – der Auslöser wirft nicht');
+    check(zeileE(k) === '✗ 26.10.2026 18:40: To Do: Aufgabe anlegen ging nicht (HTTP 400, BadRequest).',
+      `die Beschreibung sagt, was nicht ging – „${zeileE(k)}"`);
+    const w1 = stuendlichMit(p, '2026-10-26T19:05:00+01:00');
+    const w2 = stuendlichMit(p, '2026-10-26T20:05:00+01:00');
+    check(!!w1 && w1.message === 'To Do: Aufgabe anlegen ging nicht (HTTP 400, BadRequest).' && !w2 && !schlecht.weg && da().length === 1,
+      `der stündliche Lauf meldet es einmal (Mail von Google), die Stunde danach nicht noch einmal – „${w1 && w1.message}"`);
+    check(!abweichung(workout(w), N2.TodoVor, '2026-10-26', { nah: true }), 'der Kalender „Workout" steht dabei wie immer');
+    // Tobi löscht den abgelehnten Termin: wieder still.
+    schlecht.weg = true;
+    const w3 = stuendlichMit(p, '2026-10-26T21:05:00+01:00');
+    check(!w3 && /^Nichts offen \(26\.10\.2026 21:05\)\.$/.test(zeileE(k)), `der abgelehnte Termin ist gelöscht: „${zeileE(k)}"`);
+
+    // Ein Serientermin bleibt liegen – sonst entstünde jeden Tag eine Aufgabe.
+    const serie = lege(k, 'Jeden Tag', '2026-10-27T07:00:00+01:00', { serie: true });
+    const vor = ms.aufrufe.length;
+    const gS = kalFeuern(p, '2026-10-26T21:10:00+01:00');
+    check(gS.angelegt === 0 && gS.serie === 1 && !serie.weg && ms.aufrufe.length === vor && / Serientermine übernimmt das Skript nicht\.$/.test(zeileE(k)),
+      `ein Serientermin bleibt liegen, kein Aufruf bei Microsoft – „${zeileE(k)}"`);
+    serie.weg = true;
+
+    // 25 auf einmal: 20 in diesem Lauf, der Rest im nächsten.
+    for (let i = 1; i <= 25; i++) lege(k, `Punkt ${String(i).padStart(2, '0')}`, `2026-11-${String(i).padStart(2, '0')}T09:00:00+01:00`);
+    const vorher = da().length;
+    const g25 = kalFeuern(p, '2026-10-26T21:20:00+01:00');
+    check(g25.angelegt === 20 && g25.wartet === 5 && da().length === vorher + 20 && da().some((a) => a.title === 'Punkt 01') && !da().some((a) => a.title === 'Punkt 21')
+      && / Noch 5 offen – der nächste Lauf macht weiter\.$/.test(zeileE(k)),
+    '25 Termine auf einmal: 20 in diesem Lauf, die frühesten zuerst – „noch 5 offen"');
+    kalFeuern(p, '2026-10-26T21:20:30+01:00');
+    check(da().length === vorher + 25 && k.termine.every((t) => t.weg) && new Set(da().map((a) => a.title)).size === da().length,
+      'der nächste Lauf nimmt den Rest – 25 Aufgaben, keine doppelt');
+  }
+
+  {
+    // e) Die Anmeldung gilt nicht mehr; getrennt.
+    const { w, p, ms, da, k } = los();
+    ms.erneuern.clear();
+    const t = lege(k, 'Später', '2026-10-28T09:00:00+01:00');
+    // Der Zugang ist nach einer Stunde abgelaufen, der Erneuerungs-Token gilt nicht mehr.
+    const g = kalFeuern(p, '2026-10-26T15:00:00+01:00');
+    const stand = probe(p).todo;
+    check(!!g.fehler && /todoVerbinden/.test(g.fehler) && !t.weg && da().length === 0 && stand && stand.verbunden === false && /todoVerbinden/.test(stand.hinweis || ''),
+      'die Anmeldung bei Microsoft gilt nicht mehr: Der Termin bleibt liegen, und die App erfährt es („todoVerbinden")');
+    const vor = ms.aufrufe.length;
+    kalFeuern(p, '2026-10-26T15:01:00+01:00');
+    check(ms.aufrufe.length === vor && !t.weg, 'danach fragt kein Lauf Microsoft mehr umsonst – der Termin wartet auf das neue Verbinden');
+    p.g.todoVerbinden();
+    ms.erlauben();
+    w.jetzt = um('2026-10-26T15:05:00+01:00');
+    p.g.todoWarten();
+    kalFeuern(p, '2026-10-26T15:05:30+01:00');
+    check(t.weg && da().length === 1 && da()[0].title === 'Später' && eingang(w).length === 1 && kalAusloeser(p).length === 1,
+      'neu verbunden: Der wartende Termin wird zur Aufgabe – derselbe Kalender, genau ein Auslöser');
+
+    const t2 = lege(k, 'Nach dem Trennen', '2026-10-29T09:00:00+01:00');
+    w.jetzt = um('2026-10-26T16:00:00+01:00');
+    const tr = p.g.todoTrennen();
+    const vorT = ms.aufrufe.length;
+    const wurf = stuendlichMit(p, '2026-10-26T16:30:00+01:00');
+    check(kalAusloeser(p).length === 0 && /Der Kalender „An To Do" bleibt stehen/.test(tr) && !wurf && !t2.weg && ms.aufrufe.length === vorT && !k.weg,
+      'getrennt: der Kalender-Auslöser ist weg, der Kalender bleibt, aus einem Termin wird keine Aufgabe – kein Aufruf bei Microsoft');
   }
 }
 
