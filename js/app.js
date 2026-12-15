@@ -39,7 +39,7 @@ import {
 } from './dates.js';
 import { mountFigure, clearFigures } from './figure.js';
 import { mountBody, MUSCLE_LABEL } from './body.js';
-import { INJURIES, KIND_LABEL, CARE, CARE_LABEL, injuryById, blocked, weeklyImpact, combosFor, careFor, needsClearance, formHinweise } from './injuries.js';
+import { INJURIES, KIND_LABEL, CARE_LABEL, injuryById, blocked, weeklyImpact, combosFor, careFor, needsClearance, formHinweise } from './injuries.js';
 import { sparkPanel } from './chart.js';
 import { buildICS } from './ics.js';
 import { kalenderEinheiten } from './kalender.js';
@@ -6758,12 +6758,15 @@ function careBlock(n) {
   const liste = careToday();
   if (!liste.length) return '';
   const fertig = liste.filter((c) => store.careDone(n, c.key)).length;
+  // Ein einziger Grund steht im Titel („Zum Schluss · Haltung beim Stehen",
+  // v283) – „Beschwerden" passt schlecht zu etwas, das keine Verletzung ist.
+  const wofuer = [...new Set(liste.flatMap((c) => c.wegen))];
   return `
     <section class="card care-block">
-      <div class="section-title" style="margin:0 0 4px">Zum Schluss · Beschwerden</div>
-      <div class="small muted">${plural(liste.length, 'Übung', 'Übungen')} zum Dehnen,
-        Mobilisieren und gezielten Kräftigen – wegen dem, was du unter <em>Verletzt</em>
-        angehakt hast. Sie zählen nicht als Sätze und halten das Abschließen nicht auf.
+      <div class="section-title" style="margin:0 0 4px">Zum Schluss · ${esc(wofuer.length === 1 ? wofuer[0] : 'Beschwerden')}</div>
+      <div class="small muted">${plural(liste.length, 'Übung', 'Übungen')} wegen dem, was
+        du unter <em>Verletzt</em> angehakt hast. Sie zählen nicht als Sätze und halten
+        das Abschließen nicht auf.
         ${fertig ? `<b>${fertig} von ${liste.length} erledigt.</b>` : ''}</div>
       ${liste.map((c) => {
         const an = store.careDone(n, c.key);
@@ -7082,13 +7085,14 @@ function renderInjuries() {
                 : [...i.avoid, ...(i.avoidDb || []), ...(i.avoidBw || [])].length
                   ? '<div class="small muted" style="margin-top:4px">Kein Ersatz – die Übungen fallen weg.</div>'
                   : `<div class="small muted" style="margin-top:4px">Sperrt keine Übung – der Plan bleibt, wie er ist.${
-                    hinweise.length ? ' Dafür steht in den Übungen unten, worauf du achtest – ohne eine Minute extra.' : ''}</div>`}
+                    hinweise.length ? ` Dafür steht in den Übungen unten, worauf du achtest${
+                      (i.care || []).length ? '' : ' – ohne eine Minute extra'}.` : ''}</div>`}
             </div>
           </div>
           ${(i.care || []).length ? `<div class="inj-care">
             <div class="small"><b>Was gut tut</b>${needsClearance(i.id)
               ? ' <span class="muted">– erst nach ärztlicher Freigabe</span>' : ''}</div>
-            ${i.care.map((k) => (CARE[k] ? careCard({ key: k, ...CARE[k] }) : '')).join('')}
+            ${careFor([i.id]).map((c) => careCard(c)).join('')}
           </div>` : ''}
           ${hinweise.length ? `<div class="inj-care">
             <div class="small"><b>Im Training eingebaut</b></div>

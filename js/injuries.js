@@ -316,10 +316,12 @@ export const INJURIES = [
     area: 'Oberkörper', spot: 'neck', kind: 'haltung',
     text: 'Langes Stehen wird schnell unangenehm, der Oberkörper will nach vorn '
       + 'zusammensacken – und wer dagegen den Kopf in den Nacken nimmt, bekommt '
-      + 'Nackenschmerzen. Keine Verletzung, und keine Übung muss dafür raus: Oberer Rücken, '
-      + 'Rückenstrecker und Bauch sind im Plan schon versorgt. Angehakt steht bei den Zügen, '
+      + 'Nackenschmerzen. Keine Verletzung, und keine Übung muss dafür raus: Oberer Rücken '
+      + 'und Rückenstrecker sind im Plan schon versorgt. Angehakt steht bei den Zügen, '
       + 'beim Kreuzheben und bei den Liegestützen, wie Kopf und Becken dabei stehen – Kinn '
-      + 'leicht zurück, Rippen unten. So trainiert jeder Satz die Haltung mit.',
+      + 'leicht zurück, Rippen unten. So trainiert jeder Satz die Haltung mit. Dazu kommt '
+      + 'hinter jedem Training Dead Bug: Der Bauch rollt im Plan nur ein (Crunches, '
+      + 'Knieheben), das Stillhalten des Rumpfs übt keine Übung.',
     avoid: [],
     swap: {},
     // In die Übungen eingebaut statt dahinter (v270). Tobi zum Block „Zum
@@ -334,7 +336,17 @@ export const INJURIES = [
     // Spannung als 2 × 10, und zwar in der Stellung, um die es geht. Dazu das
     // Hohlkreuz dort, wo der Übungstext es noch nicht sagt (Hip Thrust und
     // Schulterdrücken sagen es schon).
-    care: [],
+    //
+    // Dead Bug wieder dahinter (v283), leicht dosiert. Tobi, 15.12.: „wenn ich
+    // beim gehen schmerzen habe hab ich das gefühl es hilft meinen Bauch
+    // ziemlich doll anzuspannen. Hab nämlich dass gefühl eigentlich null
+    // körperspannung zu haben" – und auf den Vorschlag: „Okay dann bau Dead
+    // Bug ein". v267 hatte ihn gestrichen, weil der Plan den Bauch mit 9
+    // Sätzen trifft; die rollen aber nur ein. Den Rumpf stillhalten, während
+    // Arme und Beine gehen, lässt sich in keinen Satz einbauen. Kein Satz bis
+    // ans Versagen, deshalb jedes Training (Tobi fragte nach den 48 h).
+    care: ['deadBug'],
+    careDose: { deadBug: '2 × 8 je Seite' },
     formCue: {
       'einarmiges-kh-rudern': 'Nacken lang, Kinn leicht zurück, Blick schräg zum Boden statt nach vorn – den ganzen Satz so halten.',
       'inverted-row': 'Kinn leicht zurück, Kopf in Linie mit dem Körper – die Brust kommt zur Stange, nicht das Kinn.',
@@ -837,8 +849,10 @@ export const CARE = {
   },
   deadBug: {
     name: 'Dead Bug', kind: 'kraeftigen', dose: '3 × 8 je Seite',
-    cue: 'Rückenlage, Arme und Beine hoch. Gegenüberliegenden Arm und Bein langsam '
-      + 'absenken, der untere Rücken bleibt am Boden. Rumpfstabilität ohne Beugung.',
+    cue: 'Rückenlage, Arme zur Decke, Knie über der Hüfte gebeugt. Gegenüberliegenden Arm '
+      + 'und Bein langsam absenken und dabei ausatmen, der untere Rücken bleibt am Boden. '
+      + 'Rumpfstabilität ohne Beugung. Hebt der Rücken ab oder hältst du die Luft an, ist '
+      + 'der Satz vorbei – nicht bis zur Erschöpfung.',
   },
   vogelhund: {
     name: 'Bird Dog', kind: 'kraeftigen', dose: '3 × 8 je Seite',
@@ -1212,13 +1226,19 @@ export function careFor(active) {
     if (!inj) return;
     (inj.care || []).forEach((key) => {
       if (!CARE[key]) return;
-      const seen = out.get(key) || { key, ...CARE[key], wegen: [], clearance: false };
+      const seen = out.get(key) || { key, ...CARE[key], wegen: [], clearance: false, klein: true };
+      // `careDose` (v283, Haltung: Dead Bug 2 × 8): eine kleinere Dosis nur für
+      // diesen Eintrag. Will ein anderer angehakter Eintrag die Übung in voller
+      // Dosis (Rücken, Bauch), gilt die volle – egal in welcher Reihenfolge.
+      const klein = inj.careDose && inj.careDose[key];
+      if (!klein) { seen.dose = CARE[key].dose; seen.klein = false; }
+      else if (seen.klein) seen.dose = klein;
       seen.wegen.push(inj.name);
       seen.clearance = seen.clearance || needsClearance(id);
       out.set(key, seen);
     });
   });
-  return [...out.values()];
+  return [...out.values()].map(({ klein, ...c }) => c);
 }
 
 /**

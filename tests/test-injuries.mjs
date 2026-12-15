@@ -456,18 +456,45 @@ check(/Sperrt keine Übung/.test(karteNeu) && !/die Übungen fallen weg/.test(ka
 // v270: *„wir wollens voll integrieren"*, *„ohne Verluste an irgendeiner Stelle
 // in unsere bestehenden Übungen"*. Kein Block „Zum Schluss“ mehr, keine
 // Zusatzübung – dafür eine Zeile in den Übungen, die es betrifft.
-check(/Im Training eingebaut/.test(karteNeu) && /Rudern|Chin-ups|Face Pull/.test(karteNeu) && !/Was gut tut/.test(karteNeu),
-  'die Karte zeigt, in welchen Übungen es eingebaut ist, statt „Was gut tut“');
+check(/Im Training eingebaut/.test(karteNeu) && /Rudern|Chin-ups|Face Pull/.test(karteNeu),
+  'die Karte zeigt, in welchen Übungen es eingebaut ist');
+// v283: *„hab dass gefühl eigentlich null körperspannung zu haben"* – „Okay dann
+// bau Dead Bug ein". Der Plan rollt den Bauch nur ein; Stillhalten lässt sich in
+// keinen Satz einbauen. Also eine Zusatzübung, leicht dosiert.
+check(/Was gut tut/.test(karteNeu) && /Dead Bug/.test(karteNeu) && /2 × 8 je Seite/.test(karteNeu)
+  && !/3 × 8/.test(karteNeu) && !/ohne eine Minute extra/.test(karteNeu),
+  `bei Haltung steht Dead Bug unter „Was gut tut“, 2 × 8 je Seite, und nicht mehr „ohne eine Minute extra“ (${karteNeu.slice(-260)})`);
 check(!/betrifft keine Übung im Plan/.test(karteNeu), 'und steht nicht mehr als „betrifft keine Übung im Plan“ da');
 check(/Dafür steht in \d+ Übungen, worauf du/.test(sumNeu), `die Übersicht nennt die Zahl der Übungen mit Hinweis (${sumNeu.slice(0, 160)})`);
-check(await page.locator('.inj-care .care').count() === 0 || !(await page.locator('.inj-card.on .inj-care .care').count()),
-  'unter den angehakten Einträgen keine Zusatzübung mehr');
+const pflegeNeu = await page.locator('.inj-card.on .inj-care .care .care-name').allTextContents();
+check(pflegeNeu.length === 1 && pflegeNeu[0] === 'Dead Bug',
+  `unter den angehakten Einträgen genau eine Zusatzübung: Dead Bug (${pflegeNeu.join(', ') || 'keine'})`);
 
 await page.locator('.tab[data-tab="dashboard"]').click();
 await page.waitForTimeout(200);
 await page.locator('[data-act="show-list"]').first().click();
 await page.waitForTimeout(300);
-check(await page.locator('.care-block').count() === 0, 'kein Block „Zum Schluss · Beschwerden“ hinter der letzten Übung');
+const block = page.locator('.care-block');
+check(await block.count() === 1, 'hinter der letzten Übung ein Block „Zum Schluss“ (v283)');
+const blockText = (await block.textContent()).replace(/\s+/g, ' ');
+check(/Zum Schluss · Haltung beim Stehen/.test(blockText) && !/Beschwerden/.test(blockText),
+  `er heißt nach dem Grund, nicht „Beschwerden“ (${blockText.slice(0, 80)})`);
+const zeilenBlock = await block.locator('.care-name').allTextContents();
+check(zeilenBlock.length === 1 && zeilenBlock[0] === 'Dead Bug' && /2 × 8 je Seite/.test(blockText)
+  && /Luft an/.test(blockText),
+  `darin nur Dead Bug, 2 × 8 je Seite, mit dem Hinweis, wann der Satz vorbei ist (${zeilenBlock.join(', ')})`);
+await block.locator('[data-act="toggle-care"]').click();
+await page.waitForTimeout(200);
+check(/1 von 1 erledigt/.test((await page.locator('.care-block').textContent()).replace(/\s+/g, ' ')),
+  'abhaken geht, ohne dass ein Satz dazukommt');
+const dosis = await page.evaluate(async () => {
+  const { careFor } = await import('./js/injuries.js');
+  const db = (ids) => careFor(ids).filter((c) => c.key === 'deadBug').map((c) => c.dose);
+  return { allein: db(['haltung']), vor: db(['haltung', 'rueckenstrecker']), nach: db(['rueckenstrecker', 'haltung']) };
+});
+check(dosis.allein.join() === '2 × 8 je Seite', `Haltung allein: 2 × 8 je Seite (${dosis.allein})`);
+check(dosis.vor.join() === '3 × 8 je Seite' && dosis.nach.join() === '3 × 8 je Seite',
+  `mit dem Rückenstrecker zusammen einmal Dead Bug in voller Dosis, egal in welcher Reihenfolge (${dosis.vor} / ${dosis.nach})`);
 const erwartet = await page.evaluate(async () => {
   const { formHinweise } = await import('./js/injuries.js');
   const { injuryById } = await import('./js/injuries.js');
@@ -491,7 +518,8 @@ const katalog = await page.evaluate(async () => {
   return { fremd, kurzerFuss: !!CARE.kurzerFuss, care: ['haltung', 'plattfuss'].map((id) => INJURIES.find((i) => i.id === id).care.length) };
 });
 check(!katalog.fremd.length, `jeder Hinweis hängt an einer Übung, die es gibt (${katalog.fremd.join(', ') || 'alle'})`);
-check(!katalog.kurzerFuss && katalog.care.every((n) => n === 0), 'Haltung und Plattfuß haben keine Zusatzübung mehr');
+check(!katalog.kurzerFuss && katalog.care[0] === 1 && katalog.care[1] === 0,
+  `Haltung hat eine Zusatzübung (Dead Bug), Plattfuß keine (${katalog.care.join(', ')})`);
 
 // v268: Die beiden Einträge sind dauerhaft angehakt – also an jedem Tag, an dem
 // ein Termin (Padel) Übungen aus der Einheit nimmt. Bis v267 stand das dann

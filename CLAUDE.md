@@ -187,7 +187,14 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (15.12.2026)
-- Workout v282: **Heute zu Hause** – an jeder Übung des Büro-Workouts
+- Workout v283: **Dead Bug** wieder hinter jedem Training bei „Haltung beim
+  Stehen", 2 × 8 je Seite (`careDose`, zurück seit v270; mit einer
+  Rückenbeschwerde gilt die volle Dosis 3 × 8), Block „Zum Schluss · Haltung
+  beim Stehen". Tobi: „hab dass gefühl eigentlich null körperspannung zu
+  haben" – der Plan rollt den Bauch nur ein. Keine 48 h nötig, weil nie bis
+  zur Erschöpfung (README „Dead Bug wieder dahinter"). Test:
+  `tests/test-injuries.mjs`.
+- Davor v282: **Heute zu Hause** – an jeder Übung des Büro-Workouts
   *🏠 Heute zu Hause machen* (Fokusansicht unter den Hinweisen, Liste in der
   aufgeklappten Karte): nur für diese Einheit, abends im Rest mit Hanteln;
   `heimHeute` im Store (`{ n: { tag, ex } }`), gerechnet allein in
@@ -196,9 +203,6 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   tauschen zu wollen. Hier würde es doch mehr sinn machen wenn ich die eine
   Übung dann einfach zuhause mach" – im Büro hat er keine Flaschen. Bewusst
   keine Geräteliste fürs Büro. Test: `tests/test-buero.mjs` Abschnitt 13.
-  Offen als Angebot (15.12., keine Antwort): Dead Bug wieder als
-  Zusatzübung unter „Haltung beim Stehen" (seit v267 heraus) – der Plan übt
-  den Bauch nur als Einrollen, nicht als Halten.
 - Davor v281: **Büro + Zuhause von selbst** – Montag bis Freitag (kein
   bundesweiter Feiertag) vor 16 Uhr steht eine noch nicht angefangene Einheit
   als Büro-Workout da, sonst ganz mit Hanteln; der andere Weg ist der kleine

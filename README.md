@@ -5106,6 +5106,44 @@ sagt „Heute fällt nichts weg" und wo die Hinweise stehen, unter *Verletzt*
 „Im Training eingebaut" statt „Was gut tut", jeder Hinweis hängt an einer
 Übung, die es gibt.
 
+#### Dead Bug wieder dahinter (v283)
+
+> *„Also wenn ich beim gehen schmerzen habe hab ich das gefühl es hilft meinen
+> Bauch ziemlich doll anzuspannen. Hab nämlich dass gefühl eigentlich null
+> körperspannung zu haben"*
+> *„hinter jedem training? Was ist mit 48h regenaration je muskelgruppe?"*
+> *„Okay dann bau Dead Bug ein"*
+
+**Vorher (v267–v282)** hatte *Haltung* keine Zusatzübung. v267 strich Dead Bug,
+weil der Plan den Bauch mit 9 Sätzen trifft – Tobi zu Recht: *„du meintest wir
+brauchen keine weil die Muskeln bei den anderen Übungen eh mittrainiert
+werden"*. Das stimmte nur halb: Crunches und Knieheben rollen den Rumpf ein.
+Ihn stillzuhalten, während Arme und Beine sich bewegen – das, was beim Gehen
+hilft –, übt keine Übung, und als Zeile lässt es sich in keinen Satz einbauen
+(anders als Kinn und Gewölbe, v270).
+
+**Jetzt** hängt hinter jedem Training *Zum Schluss · Haltung beim Stehen* mit
+Dead Bug, **2 × 8 je Seite**, rund 3 Minuten (`care: ['deadBug']`,
+`careDose` am Eintrag). Ohne Gerät, auch auf Teppich – im Büro-Workout steht
+der Block hinter dessen letzter Übung, abgehakt gilt er für die ganze Einheit.
+Der Hinweis sagt jetzt, wann der Satz vorbei ist: Hebt der untere Rücken ab
+oder hält man die Luft an. Bis zur Erschöpfung geht es nie – deshalb gelten
+die 48 Stunden nicht (sie gelten für schwere Sätze nahe am Versagen, wie schon
+v267 schrieb). Wird er später mit Band oder gestreckten Beinen schwer, gehört
+er an zwei, drei Tage die Woche.
+
+`careDose` (in v270 entfernt) ist zurück: Will ein zweiter angehakter Eintrag
+Dead Bug in voller Dosis (Rückenstrecker, Bandscheibe, Hexenschuss, Bauch,
+Leiste: 3 × 8), gilt die volle – einmal, egal in welcher Reihenfolge
+(`careFor()`). Unter *Verletzt* zeigt „Was gut tut" die Dosis des Eintrags,
+nicht die des Katalogs. Der Block heißt nach dem Grund, wenn es nur einen gibt
+– „Beschwerden" passte nicht zu etwas, das keine Verletzung ist. Plattfuß
+bleibt ohne Zusatzübung.
+
+Geprüft in `tests/test-injuries.mjs`: Karte und Block zeigen genau Dead Bug
+mit 2 × 8 je Seite, der Block heißt „Zum Schluss · Haltung beim Stehen", Abhaken
+geht, mit dem Rückenstrecker zusammen steht Dead Bug einmal mit 3 × 8.
+
 ## Verletzungen
 
 Ein eigener Tab, in dem sich anhaken lässt, was gerade weh tut. Die Auswahl
