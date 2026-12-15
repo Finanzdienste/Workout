@@ -186,8 +186,20 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   ältere Code. Der stündliche Lauf kommt bei Tobi zur halben Stunde; eine
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
-## Stand (13.12.2026)
-- Workout v281: **Büro + Zuhause von selbst** – Montag bis Freitag (kein
+## Stand (15.12.2026)
+- Workout v282: **Heute zu Hause** – an jeder Übung des Büro-Workouts
+  *🏠 Heute zu Hause machen* (Fokusansicht unter den Hinweisen, Liste in der
+  aufgeklappten Karte): nur für diese Einheit, abends im Rest mit Hanteln;
+  `heimHeute` im Store (`{ n: { tag, ex } }`), gerechnet allein in
+  `teilung()` (`verlegt`), `nachVerlegen()`/`verlegtKarte()` in `js/app.js`.
+  Tobi hatte das Band vergessen: „Ist doch ultra ineffizient alles immer 1:1
+  tauschen zu wollen. Hier würde es doch mehr sinn machen wenn ich die eine
+  Übung dann einfach zuhause mach" – im Büro hat er keine Flaschen. Bewusst
+  keine Geräteliste fürs Büro. Test: `tests/test-buero.mjs` Abschnitt 13.
+  Offen als Angebot (15.12., keine Antwort): Dead Bug wieder als
+  Zusatzübung unter „Haltung beim Stehen" (seit v267 heraus) – der Plan übt
+  den Bauch nur als Einrollen, nicht als Halten.
+- Davor v281: **Büro + Zuhause von selbst** – Montag bis Freitag (kein
   bundesweiter Feiertag) vor 16 Uhr steht eine noch nicht angefangene Einheit
   als Büro-Workout da, sonst ganz mit Hanteln; der andere Weg ist der kleine
   Knopf (`bueroTag()`, `BUERO_BIS` in `js/buero.js`, `bueroVorgabe()` in

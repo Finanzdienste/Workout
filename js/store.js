@@ -93,6 +93,10 @@ const DEFAULT_STATE = {
   // 'bw' im Büro, 'db' zu Hause.
   teilen: false,
   bueroWahl: {},
+  // „Heute zu Hause" (v282): Übungen, die nur in einer Einheit vom Büro nach
+  // Hause verlegt sind – { n: { tag, ex: [exId] } }. `tag` ist der Tag, für
+  // den das gilt; siehe heimHeute().
+  heimHeute: {},
   rest: null,            // laufende Pause: { endsAt, total, next }
   weights: {},           // Arbeitsgewicht je Übung in kg, vom Nutzer gepflegt
   bands: {},             // Bandstärke je Übung: 'gelb' (leicht) oder 'rot' (schwer)
@@ -732,6 +736,60 @@ export function heimWeiter(n) {
 export function istGeteilt(n) {
   const e = state.log[n];
   return !!(e && e.teil);
+}
+
+/**
+ * Büro + Zuhause: Was in dieser einen Einheit vom Büro nach Hause verlegt ist
+ * (v282) – eine Liste von Übungen, meist leer.
+ *
+ *     „Hab mein Band vergessen. Kann also Band seitheben nicht im Büro machen."
+ *     „Hier würde es doch mehr sinn machen wenn ich die eine Übung dann
+ *      einfach zuhause mach"
+ *
+ * Gilt für den Tag, an dem es getippt wurde (`tag`), und darüber hinaus nur,
+ * solange an der Einheit schon trainiert ist: Eine angefangene Einheit soll
+ * sich um Mitternacht nicht umsortieren. Eine, die unberührt auf morgen
+ * rutscht, steht dort wieder wie eingestellt – morgen ist das Band dabei.
+ */
+export function heimHeute(n, heute = todayISO()) {
+  const e = (state.heimHeute || {})[n];
+  if (!e || !Array.isArray(e.ex)) return [];
+  if (e.tag < heute && !isStarted(n)) return [];
+  return e.ex;
+}
+
+/** Eine Übung für diese Einheit nach Hause verlegen (`an`) oder zurückholen. */
+export function setHeimHeute(n, exId, an, tag = todayISO()) {
+  const heute = todayISO();
+  const alle = {};
+  // Dabei aufräumen: Was abgelaufen oder abgeschlossen ist, bleibt nicht liegen.
+  Object.entries(state.heimHeute || {}).forEach(([k, e]) => {
+    const log = state.log[k];
+    if (!e || !Array.isArray(e.ex) || (log && log.done)) return;
+    if (e.tag < heute && !isStarted(k)) return;
+    alle[k] = e;
+  });
+  const ex = new Set((alle[n] && alle[n].ex) || []);
+  if (an) ex.add(exId); else ex.delete(exId);
+  if (ex.size) alle[n] = { tag, ex: [...ex] };
+  else delete alle[n];
+  state.heimHeute = alle;
+  persist();
+  emit();
+}
+
+/**
+ * Die Teilung zurücknehmen, solange in der Einheit nichts steht – wie
+ * endSession() es nach einem Start ohne Satz tut. Für den Fall, dass alles
+ * fürs Büro nach Hause verlegt wurde: Dann gibt es kein Büro-Workout mehr.
+ */
+export function teilAufheben(n) {
+  const e = state.log[n];
+  if (!e || !e.teil || e.done || isStarted(n)) return;
+  delete e.teil;
+  delete e.mode;
+  persist();
+  emit();
 }
 
 /** Die eigene Zuordnung einer Übung: 'buero', 'heim' oder null für die Vorgabe. */

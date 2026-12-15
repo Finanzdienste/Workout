@@ -2069,12 +2069,20 @@ export function workoutByNo(n, mode) {
  *   heim       was zu Hause bleibt, mit den Satzzahlen mit Hanteln
  *   fertig     was im Büro schon fertig abgehakt ist (Teil von `buero`)
  *   heimSicht  die Liste zu Hause: alles außer `fertig`
+ *   verlegt    was nur in dieser Einheit vom Büro nach Hause verlegt ist
+ *              (v282, store.heimHeute()) – Teil von `heim`
+ *
+ * Eine verlegte Übung ist für die Rechnung eine Übung für zu Hause: Sie steht
+ * nicht im Büro-Workout, hält dessen Ende nicht auf und kommt abends mit
+ * Hanteln. Genau wie eine, die im Büro liegen blieb – nur dass sie dort gar
+ * nicht erst dasteht.
  */
 export function teilung(n) {
   if (istCustom(n)) return null;
   const w = PLAN.find((x) => x.n === n);
   if (!w) return null;
-  const buero = einheitEx(w, 'bw').filter((it) => bueroTauglich(it.id));
+  const weg = new Set(store.heimHeute(n));
+  const buero = einheitEx(w, 'bw').filter((it) => bueroTauglich(it.id) && !weg.has(it.id));
   const db = einheitEx(w, 'db');
   const imBuero = new Set(buero.map((it) => it.id));
   const e = store.getState().log[n] || {};
@@ -2086,6 +2094,7 @@ export function teilung(n) {
     heim: db.filter((it) => !imBuero.has(it.id)),
     fertig,
     heimSicht: db.filter((it) => !durch.has(it.id)),
+    verlegt: db.filter((it) => weg.has(it.id) && bueroTauglich(it.id)),
   };
 }
 
@@ -2120,6 +2129,18 @@ export function bueroVorgabe(n, jetzt = new Date()) {
   if (tag === heute && jetzt.getHours() >= BUERO_BIS) return null;
   const t = teilung(n);
   return t && t.buero.length ? t : null;
+}
+
+/**
+ * Der Tag, für den „Heute zu Hause" gilt: der Tag, auf dem die Einheit liegt,
+ * frühestens heute (wie in bueroVorgabe()). Wer am Abend schon die Einheit
+ * von morgen ansieht und dort verlegt, meint morgen.
+ */
+export function heimHeuteTag(n) {
+  const heute = todayISO();
+  const w = PLAN.find((x) => x.n === n);
+  const termin = w ? effDate(w) : heute;
+  return termin > heute ? termin : heute;
 }
 
 /**

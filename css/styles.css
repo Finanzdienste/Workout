@@ -1896,3 +1896,9 @@ textarea.diagnose-text {
    Startseite bleibt eine Bildschirmseite. */
 .buero-abend { margin-top: 2px; opacity: .8; }
 .buero-ok { margin: 0 0 8px; text-align: center; }
+
+/* „Heute zu Hause" (v282): ein kleiner Knopf unter den Hinweisen einer
+   Büro-Übung, und der Weg zurück an der verlegten Zeile. */
+.heim-heute { margin: 10px 0 0; text-align: center; }
+.cal-list li.verlegt, .buero-verlegt .cal-list li { align-items: center; gap: 8px; }
+.buero-verlegt .cal-list { margin-top: 8px; }

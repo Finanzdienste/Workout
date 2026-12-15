@@ -6021,7 +6021,7 @@ ab.
 Zuhause) – der Haken dort kommt mit dem letzten Satz des Tages; eigene
 Büro-Tage je Wochentag zum Einstellen; eine Uhrzeit für das Büro-Workout.
 
-Geprüft in `tests/test-buero.mjs` (103 Prüfungen, die Uhr gestellt): ohne die
+Geprüft in `tests/test-buero.mjs` (Abschnitte 1 bis 12, die Uhr gestellt): ohne die
 Wahl nichts anders; die Zuordnung über alle Einheiten von Cut und Aufbau; die
 Karte unter *Mehr*; Büro-Tage und Feiertage; die Vorgabe am Montag um 9 und um
 17:30 Uhr, am Samstag, am 25.12. und für die kommenden Einheiten – Startseite
@@ -6033,6 +6033,58 @@ das liegen gelassene Workout zu Hause mit dem echten Tagesabschluss am
 Dienstagmorgen; die offene Büro-Übung zu Hause mit Hanteln; der erste Haken in
 der Liste; „Alles zu Hause"; Wahl wechseln und Abbrechen. Gegen v280 bricht
 der Test nach 26 Prüfungen ab – Büro-Tage kennt die App dort nicht.
+
+#### Heute zu Hause: eine Übung für einen Tag verlegen (v282)
+
+> *„Hab mein Band vergessen. Kann also Band seitheben nicht im Büro machen.
+> Kann ich iwo angeben welche Ausrüstung ich in bürro hab?"*
+> *„ist doch scheiße. Ich hab im Büro keine flaschen. Ist doch ultra
+> ineffizient alles immer 1:1 tauschen zu wollen. Hier würde es doch mehr sinn
+> machen wenn ich die eine Übung dann einfach zuhause mach"*
+
+**Vorher** gab es zwei Wege, und beide passten nicht: *Mehr → Was da ist*
+(Bänder abwählen) tauscht jede Band-Übung gegen eine ohne Band – Seitheben mit
+Flaschen, die er im Büro nicht hat – und gilt auch zu Hause, bis man die Haken
+wieder setzt. *Welche Übung wo* verlegt die Übung für immer; am nächsten Tag
+muss man sie zurückholen.
+
+**Jetzt** steht an jeder Übung des Büro-Workouts *🏠 Heute zu Hause machen* –
+in der Fokusansicht unter den Hinweisen (nicht über den Satz-Knöpfen, v280),
+in der Liste in der aufgeklappten Karte. Ein Tipp, und die Übung steht abends
+im Rest mit Hanteln. Die Zuordnung unter *Mehr* bleibt, wie sie ist.
+
+- **Gemerkt** wird je Einheit: `heimHeute: { n: { tag, ex: [...] } }` im Store
+  (`store.heimHeute()`, `setHeimHeute()`). `tag` ist der Tag der Einheit,
+  frühestens heute (`heimHeuteTag()` in `js/plan.js`). Am nächsten Tag gilt es
+  nur weiter, wenn an der Einheit schon trainiert ist – eine angefangene
+  sortiert sich um Mitternacht nicht um, eine unberührte steht wieder wie
+  eingestellt.
+- **Gerechnet** wird an einer Stelle: `teilung()` nimmt die verlegten aus
+  `buero` heraus (und nennt sie in `verlegt`). Damit sind sie für alles andere
+  Übungen für zu Hause – wie eine, die im Büro liegen blieb, nur dass sie das
+  Ende des Büro-Workouts nicht aufhält.
+- **War sie die letzte offene**, ist das Büro-Workout mit dem Tipp zu Ende
+  (`nachVerlegen()` → `bueroTeilEnde()`). Ein im Büro schon gemachter Satz der
+  verlegten Übung zählt zu Hause mit.
+- **Alles verlegt, nichts gemacht:** Dann gibt es kein Büro-Workout – die
+  Einheit steht wieder ganz da, mit Hanteln (`store.teilAufheben()`), im
+  Protokoll ungeteilt.
+- **Der Weg zurück** (*↩︎ Doch im Büro*) steht im Büro an der Zeile unter „Zu
+  Hause, mit Hanteln", sonst in einer Karte über der Liste – solange zu Hause
+  noch kein Satz mit Hanteln steht.
+- Vor dem Start bleibt es eine Ansicht (v281): Im Protokoll steht nichts, der
+  Kalender „Workout" bekommt den Tag wie bisher als einen Eintrag.
+
+**Nicht gebaut:** eine Geräteliste fürs Büro. Vergessen ist eine Sache des
+Tages, und „Band fehlt" hieße wieder Ersatz statt Verlegen.
+
+Geprüft in `tests/test-buero.mjs` Abschnitt 13: vor dem Start (Ansicht,
+Protokoll leer, Kalender, Startseite auf einer Bildschirmseite, Weg zurück,
+am Dienstag wieder wie eingestellt); mitten im Büro **ohne Netz** (die letzte
+offene verlegt – Uhr steht, Tag offen, zu Hause in der Hantel-Fassung, der
+angefangene Satz zählt, Weg zurück, danach zu Hause fertig gemacht); alles
+verlegt (ungeteilt, ganze Einheit, eine zurückgeholt); kein Knopf an einer
+fertigen Übung. Gegen v281 bricht der Test dort ab – den Knopf gibt es nicht.
 
 ## Übungszuordnung
 

@@ -87,7 +87,8 @@ import {
   PLAN_WEEKS, WEEK_SESSIONS, ZUSATZ_NAME,
   activeInjuries, ausfallTage, bueroVorgabe, completedMode, defaultWorkoutNo, effDate, einheitEx, einheitSicht,
   ersatzGrund,
-  exOf, fassungen, festerZusatz, firstOpen, hasAnyEntry, imBueroTeil, injuryNotes, istCustom, liegenGeblieben,
+  exOf, fassungen, festerZusatz, firstOpen, hasAnyEntry, heimHeuteTag, imBueroTeil, injuryNotes, istCustom,
+  liegenGeblieben,
   nacharbeit, nacharbeitPlan, nacharbeitVorschau, nachWarumJe, offenImBlock, progressOf, saetzeErledigt,
   resolve, sammleStats, shiftToToday, tagLaenge, teilFortschritt, teilung, vorratNotiz, workoutByNo,
   zusatzBindung, zusatzEinheitFuer, zusatzRueckstand, zusatzVergeben, zusatzWeg,
@@ -1525,6 +1526,90 @@ function bueroTeilEnde(n) {
   toast('Büro-Workout geschafft ✓');
 }
 
+/** Steht zu Hause (mit Hanteln) in dieser Einheit schon ein Satz? */
+function zuHauseSchon(n) {
+  const e = store.getState().log[n] || {};
+  return Object.values(e.db || {})
+    .some((arr) => Array.isArray(arr) && arr.some((x) => x && (x.done || x.seite)));
+}
+
+/* ------------------------------------------------------------------ *
+ * „Heute zu Hause" (v282): eine Übung nur in dieser Einheit verlegen.
+ *
+ *     „Hab mein Band vergessen. Kann also Band seitheben nicht im Büro
+ *      machen. Kann ich iwo angeben welche Ausrüstung ich in bürro hab?"
+ *     „Ist doch ultra ineffizient alles immer 1:1 tauschen zu wollen. Hier
+ *      würde es doch mehr sinn machen wenn ich die eine Übung dann einfach
+ *      zuhause mach"
+ *
+ * Kein Ersatz im Büro (Flaschen hat er dort nicht), keine Geräteliste: Ein
+ * Tipp an der Übung, und sie steht abends im Rest mit Hanteln. Die Zuordnung
+ * unter Mehr bleibt, wie sie ist – morgen ist das Band wieder dabei.
+ * Gerechnet wird es in teilung() (js/plan.js), gemerkt in store.heimHeute().
+ * ------------------------------------------------------------------ */
+
+/** Der Knopf an einer Übung des Büro-Workouts – nicht an einer fertigen. */
+function heimHeuteKnopf(n, it, imBuero) {
+  if (!imBuero || istCustom(n)) return '';
+  if (saetzeErledigt(n, it.id, it.sets) >= it.sets) return '';
+  return `<div class="heim-heute"><button type="button" class="btn btn-sm btn-ghost"
+    data-act="heim-heute" data-ex="${esc(it.id)}">🏠 Heute zu Hause machen</button></div>`;
+}
+
+/**
+ * Nach dem Verlegen: Das Büro-Workout kann damit zu Ende sein (die verlegte
+ * war die letzte offene) oder ganz wegfallen (alles verlegt, nichts gemacht).
+ */
+function nachVerlegen(n) {
+  if (!store.istGeteilt(n) || store.workoutMode(n) !== 'bw') { render(); return; }
+  // Die verlegte gehört jetzt zum Heim-Teil – also wie er ins Protokoll.
+  heimStempeln(n);
+  const t = teilung(n);
+  const offen = t.buero.some((it) => saetzeErledigt(n, it.id, it.sets) < it.sets);
+  if (offen) {
+    ui.focusIdx = Math.min(Math.max(0, ui.focusIdx), t.buero.length - 1);
+    render();
+    return;
+  }
+  const lief = store.getState().session;
+  const laeuft = !!lief && String(lief.n) === String(n);
+  if (store.isStarted(n)) {
+    // Im Büro ist etwas gemacht, und offen ist dort nichts mehr.
+    if (laeuft) { bueroTeilEnde(n); return; }
+    if (heimOffen(n)) store.heimWeiter(n);
+    render();
+    return;
+  }
+  // Nichts gemacht und nichts mehr fürs Büro: Dann ist es keine geteilte
+  // Einheit – sie steht wieder ganz da, mit Hanteln.
+  if (laeuft) {
+    store.endSession();
+    if (store.getState().rest) endRest(false);
+  }
+  store.teilAufheben(n);
+  ui.focus = false;
+  ui.listView = false;
+  render();
+}
+
+/**
+ * Was heute nach Hause verlegt ist, mit dem Weg zurück – in der Liste, wenn
+ * die Einheit mit Hanteln dasteht (im Büro-Workout steht es im Kasten „Zu
+ * Hause", heimBlock()). Nur solange zu Hause noch kein Satz steht: Danach ist
+ * man zu Hause, und „doch im Büro" wäre keine Frage mehr.
+ */
+function verlegtKarte(n, mode, vor) {
+  if (vor || mode !== 'db' || istCustom(n) || !bueroAn() || imBueroTeil(n, mode)) return '';
+  const e = store.getState().log[n];
+  if ((e && e.done) || zuHauseSchon(n)) return '';
+  const t = teilung(n);
+  if (!t || !t.verlegt.length) return '';
+  return `<div class="card small buero-verlegt">🏠 <b>Heute zu Hause statt im Büro:</b>
+    <ul class="cal-list">${t.verlegt.map((x) => `<li><span class="cal-ex">${esc(resolve(x, 'db').name)}</span>
+      <button type="button" class="btn btn-sm" data-act="heim-heute-zurueck" data-ex="${esc(x.id)}">↩︎ Doch im Büro</button></li>`).join('')}
+    </ul></div>`;
+}
+
 /**
  * Was von dieser Einheit auf dem Bildschirm steht, und in welcher Fassung
  * (v281): die Einheit selbst (einheitSicht()), oder – noch nicht angefangen,
@@ -2917,6 +3002,7 @@ function renderFocus() {
     ${fassungRow(it, mode)}
     ${anfaengerZeile(it)}
     ${formZeile(it)}
+    ${heimHeuteKnopf(n, it, imBueroTeil(n, mode))}
 
     <div class="cue focus-cue">${esc(it.cue)}</div>
     ${hebenBlock(it)}
@@ -3102,7 +3188,10 @@ function startBlock(n, mode, prog, vor = null) {
   // Zu Hause, dort noch nichts gemacht (v281): das zweite Workout des Tages
   // mit seinem eigenen Start – nicht „Training fortsetzen" für etwas, das
   // heute Morgen im Büro zu Ende war.
-  if (prog.done && store.istGeteilt(n) && mode === 'db' && !laeuft && teilFortschritt(n, 'db').done === 0) {
+  // „Nichts gemacht" heißt: kein Satz mit Hanteln (zuHauseSchon()). Ein im
+  // Büro angefangener Satz einer Übung, die dann nach Hause verlegt wurde
+  // (v282), zählt dort mit – angefangen ist das Workout zu Hause damit nicht.
+  if (prog.done && store.istGeteilt(n) && mode === 'db' && !laeuft && !zuHauseSchon(n)) {
     const gemacht = teilung(n).fertig.map((it) => resolve(it, 'bw'));
     return `
       ${gemacht.length ? `<div class="small muted buero-ok">✓ Im Büro gemacht: ${esc(umfangText(gemacht))}</div>` : ''}
@@ -5007,12 +5096,9 @@ function bueroZeile(n, mode) {
   const namen = t.fertig.map((it) => resolve(it, 'bw'));
   // Zurück ins Büro nur, solange zu Hause noch nichts steht: Ein Fehltipp auf
   // „Zu Hause weitermachen" soll sich zurücknehmen lassen.
-  const e = store.getState().log[n] || {};
-  const zuHauseSchon = Object.values(e.db || {})
-    .some((arr) => Array.isArray(arr) && arr.some((x) => x && (x.done || x.seite)));
   return `<div class="card small buero-gemacht">🏢 <b>Im Büro gemacht:</b>
     ${esc(undListe(namen.map((x) => x.name)))} – ${esc(umfangText(namen))} ✓${
-    zuHauseSchon || !t.buero.some((it) => !t.fertig.includes(it)) ? '' : `
+    zuHauseSchon(n) || !t.buero.some((it) => !t.fertig.includes(it)) ? '' : `
     <div style="margin-top:8px"><button type="button" class="btn btn-sm" data-act="buero-zurueck">↩︎ Zurück ins Büro-Workout</button></div>`}</div>`;
 }
 
@@ -5027,8 +5113,13 @@ function heimBlock(n, mode, vor = null) {
       <ul class="cal-list">
         ${t.heim.map((x) => {
           const v = resolve(x, 'db');
-          return `<li><span class="cal-ex">${esc(v.name)}</span>
-            <span class="cal-sets">${v.sets} × ${esc(repsLabel(v, 'db'))}</span></li>`;
+          // Heute verlegt (v282): mit dem Weg zurück, gleich an der Zeile.
+          const verlegt = t.verlegt.some((y) => y.id === x.id);
+          return `<li${verlegt ? ' class="verlegt"' : ''}><span class="cal-ex">${esc(v.name)}${
+            verlegt ? ' <span class="muted">· heute</span>' : ''}</span>
+            ${verlegt ? `<button type="button" class="btn btn-sm" data-act="heim-heute-zurueck"
+              data-ex="${esc(x.id)}">↩︎ Doch im Büro</button>`
+    : `<span class="cal-sets">${v.sets} × ${esc(repsLabel(v, 'db'))}</span>`}</li>`;
         }).join('')}
       </ul>
       <button type="button" class="btn btn-block" data-act="heim-weiter">${
@@ -5110,7 +5201,8 @@ function renderDashboard() {
       <span class="focus-count">${plural(items.length, 'Übung', 'Übungen')} · ${anz.done}/${anz.total} Sätze</span>
     </div>
     ${tagNotiz(w, mode, items)}
-    ${bueroZeile(n, mode)}`);
+    ${bueroZeile(n, mode)}
+    ${verlegtKarte(n, mode, vor)}`);
 
   items.forEach((it, i) => {
     const sets = saetzeZeigen(n, mode, it).slice(0, it.sets);
@@ -5178,6 +5270,7 @@ function renderDashboard() {
             <span>${esc(it.equip)}</span>
           </div>
           ${prev ? `<div class="last-time">Zuletzt (${esc(zuletztTag(prev.n))}): ${esc(prev.text)}</div>` : ''}
+          ${heimHeuteKnopf(n, it, !!vor || imBueroTeil(n, mode))}
         </div>
       </article>
     `);
@@ -9307,6 +9400,30 @@ view.addEventListener('click', (e) => {
       store.heimWeiter(n);
       einheitStarten(n);
       break;
+    case 'heim-heute': {
+      // Nur in dieser Einheit nach Hause (v282). Steht das Büro-Workout erst
+      // von sich aus da, bleibt es eine Ansicht: Gemerkt wird nur die Übung.
+      const exId = t.dataset.ex;
+      if (!EX_BY_ID.has(exId) || !bueroAn() || istCustom(n)) break;
+      store.setHeimHeute(n, exId, true, heimHeuteTag(n));
+      nachVerlegen(n);
+      toast(`${EX_BY_ID.get(exId).db.name}: heute zu Hause`);
+      break;
+    }
+    case 'heim-heute-zurueck': {
+      const exId = t.dataset.ex;
+      if (!EX_BY_ID.has(exId)) break;
+      store.setHeimHeute(n, exId, false, heimHeuteTag(n));
+      // War das Büro-Workout damit schon zu Ende gegangen, geht es dorthin
+      // zurück – solange zu Hause noch kein Satz steht (wie „buero-zurueck").
+      if (store.istGeteilt(n) && store.workoutMode(n) === 'db' && !zuHauseSchon(n)) {
+        store.bueroStart(n);
+        ui.focusIdx = firstOpenExercise(n, 'bw');
+      }
+      render();
+      toast(`${EX_BY_ID.get(exId).bw.name}: doch im Büro`);
+      break;
+    }
     case 'buero-wahl': {
       // Eine Übung verlegen. Zurück auf die Vorgabe heißt: keine eigene Wahl
       // mehr – dann zieht sie mit, falls sich die Vorgabe einmal ändert.

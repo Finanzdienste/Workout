@@ -43,6 +43,16 @@
  *       „Alles zu Hause" startet die ganze Einheit mit Hanteln.
  *   12. Die Wahl „Bodyweight" mitten im Büro macht aus der Einheit wieder
  *       eine gewöhnliche; Abbrechen stellt sie zurück.
+ *   13. „Heute zu Hause" (v282): Eine Übung des Büro-Workouts lässt sich für
+ *       diesen einen Tag nach Hause verlegen – vor dem Start (nur die Ansicht),
+ *       mitten im Büro (ohne Netz; war sie die letzte offene, ist das
+ *       Büro-Workout damit zu Ende) und alle zusammen (dann ist die Einheit
+ *       wieder eine ganze für zu Hause). Mit Weg zurück, und am nächsten Tag
+ *       steht eine unberührte Einheit wieder wie eingestellt.
+ *
+ *     „Hab mein Band vergessen. Kann also Band seitheben nicht im Büro machen."
+ *     „Hier würde es doch mehr sinn machen wenn ich die eine Übung dann
+ *      einfach zuhause mach"
  */
 import { chromium } from 'playwright';
 import { URL } from './umgebung.mjs';
@@ -635,6 +645,192 @@ for (const fokus of ['cut', 'standard']) {
   check(!e.teil && !e.mode && st.session === null, 'Abbrechen: im Protokoll ist die Einheit wieder ungeteilt, mit Hanteln');
   check(await page.locator('.ov .btn-start').getAttribute('data-act') === 'buero-start',
     'und die Startseite zeigt wieder das Büro-Workout des Tages');
+  await ctx.close();
+}
+
+// --- 13. „Heute zu Hause" (v282) --------------------------------------------
+const hantelName = (page, id) => page.evaluate(async (k) => (await import('./js/uebung.js')).EX_BY_ID.get(k).db.name, id);
+const verlegen = async (page, id) => {
+  await page.click(`[data-act="heim-heute"][data-ex="${id}"]`);
+  await page.waitForTimeout(300);
+};
+// 13a. Vor dem Start: nur die Ansicht ändert sich, im Protokoll steht nichts.
+{
+  const { ctx, page } = await frisch({ teilen: true });
+  const n = await N(page);
+  const t = await teile(page, n);
+  check(t.buero.length >= 2, `die Einheit hat mindestens zwei Übungen fürs Büro (${t.buero.length})`);
+  const weg = t.buero[t.buero.length - 1];
+  const name = await hantelName(page, weg.id);
+  await page.click('[data-act="show-list"]');
+  await page.waitForTimeout(150);
+  check(await page.locator('[data-act="heim-heute"]').count() === t.buero.length,
+    `Liste des Büro-Workouts: an jeder der ${t.buero.length} Übungen steht „Heute zu Hause machen"`);
+  await page.click(`.ex-head[data-ex="${weg.id}"]`);
+  await page.waitForTimeout(150);
+  await verlegen(page, weg.id);
+  let st = await zustand(page);
+  check(JSON.stringify((st.heimHeute[n] || {}).ex) === JSON.stringify([weg.id]) && st.heimHeute[n].tag === '2026-12-14',
+    `ein Tipp: gemerkt ist die eine Übung für diesen Tag (${JSON.stringify(st.heimHeute)})`);
+  check(!st.log[n] || (!st.log[n].teil && !st.log[n].mode), 'im Protokoll steht weiter nichts – es bleibt eine Ansicht');
+  check(JSON.stringify(st.bueroWahl || {}) === '{}', 'die Zuordnung unter Mehr ist unberührt');
+  let karten = await page.locator('article.ex .ex-name').allInnerTexts();
+  check(karten.length === t.buero.length - 1 && !karten.includes(weg.name),
+    `im Büro-Workout steht sie nicht mehr (${karten.join(', ')})`);
+  const rest = page.locator('.buero-rest');
+  check((await rest.innerText()).includes(name)
+    && await rest.locator(`[data-act="heim-heute-zurueck"][data-ex="${weg.id}"]`).count() === 1,
+  `unter „Zu Hause, mit Hanteln" steht sie mit dem Weg zurück (${name})`);
+  const t2 = await teile(page, n);
+  check(t2.buero.length === t.buero.length - 1 && t2.heim.length === t.heim.length + 1
+    && t2.heim.some((x) => x.id === weg.id),
+  'gerechnet: eine Übung weniger im Büro, eine mehr zu Hause');
+  const kal = await page.evaluate(async (k) => {
+    const { kalenderTermine } = await import('./js/kalender.js');
+    const e = kalenderTermine().find((x) => x.n === k);
+    return e ? { titel: e.titel, text: e.beschreibung } : null;
+  }, n);
+  check(!!kal && kal.titel.includes(`${t.buero.length + t.heim.length} Übungen`) && kal.text.includes(name),
+    `im Kalender bleibt es ein Tag mit allen Übungen (${kal && kal.titel})`);
+  await page.click('[data-act="hide-list"]');
+  await page.waitForTimeout(150);
+  const sub = await page.locator('.ov .hero-sub').allInnerTexts();
+  check(sub[0].includes(`${t.buero.length - 1} Übung`) && sub[1].includes(`${t.heim.length + 1} Übungen`),
+    `Startseite: ${sub[0]} / ${sub[1]}`);
+  check(await ueber(page) <= 0, '… auf einer Bildschirmseite');
+  // Der Weg zurück
+  await page.click('[data-act="show-list"]');
+  await page.waitForTimeout(150);
+  await page.click(`[data-act="heim-heute-zurueck"][data-ex="${weg.id}"]`);
+  await page.waitForTimeout(300);
+  st = await zustand(page);
+  karten = await page.locator('article.ex .ex-name').allInnerTexts();
+  check(!st.heimHeute[n] && karten.length === t.buero.length && karten.includes(weg.name),
+    '„Doch im Büro": Sie steht wieder im Büro-Workout, gemerkt ist nichts mehr');
+  // Am nächsten Tag gilt es nicht mehr, solange nichts trainiert ist. (Die
+  // Karte ist noch aufgeklappt.)
+  await verlegen(page, weg.id);
+  await page.clock.setFixedTime(new Date(DI_FRUEH));
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(300);
+  const n3 = await N(page);
+  const t3 = await teile(page, n3);
+  check(n3 === n && t3.buero.length === t.buero.length && t3.buero.some((x) => x.id === weg.id),
+    'Dienstag, nichts trainiert: Die Einheit steht wieder wie eingestellt – verlegt war nur für Montag');
+  await ctx.close();
+}
+// 13b. Mitten im Büro, ohne Netz: die letzte offene verlegt – das Büro-Workout ist zu Ende.
+{
+  const { ctx, page } = await frisch({ teilen: true });
+  const n = await N(page);
+  const t = await teile(page, n);
+  const weg = t.buero[t.buero.length - 1];
+  const name = await hantelName(page, weg.id);
+  const davor = t.buero.slice(0, -1);
+  await page.click('[data-act="buero-start"]');
+  await page.waitForTimeout(300);
+  await ctx.route('**/*', (r) => r.abort());
+  const unten = await page.evaluate(() => {
+    const k = document.querySelector('.heim-heute');
+    const s = document.querySelector('.focus-sets');
+    return !!k && !!s && !!(s.compareDocumentPosition(k) & 4);
+  });
+  check(unten, 'Fokusansicht im Büro: der Knopf steht unter den Satz-Knöpfen');
+  await alleSaetze(page, davor.map((x) => x.id));
+  let st = await zustand(page);
+  check(!!st.session && await page.locator('.focus-name').innerText() === weg.name,
+    `alle bis auf die letzte gemacht: das Büro-Workout läuft, dran ist ${weg.name}`);
+  await naechsterSatz(page, weg.id);
+  await page.waitForTimeout(400);
+  // Die Pause nach dem Satz kann über der Karte liegen – über die Liste geht es immer.
+  await page.evaluate(() => { const b = document.querySelector('[data-act="rest-skip"]'); if (b) b.click(); });
+  await page.waitForTimeout(200);
+  await verlegen(page, weg.id);
+  st = await zustand(page);
+  check(st.session === null && !st.log[n].done && st.log[n].teil === true && st.log[n].mode === 'db',
+    'ohne Netz: die letzte offene verlegt – die Uhr steht, der Tag bleibt offen, weiter geht es zu Hause');
+  const sub = await page.locator('.ov .hero-sub').allInnerTexts();
+  const start = await page.locator('.ov').innerText();
+  check(sub[0].includes('Zu Hause') && sub[0].includes(`${t.heim.length + 1} Übungen`) && start.includes('Im Büro gemacht'),
+    `Startseite: das Workout für zu Hause, mit der verlegten Übung (${sub[0]})`);
+  const zahl = await page.evaluate(async (k) => {
+    const { progressOf, teilFortschritt, teilung } = await import('./js/plan.js');
+    const tt = teilung(k);
+    return { p: progressOf(k, 'db'), tf: teilFortschritt(k, 'db'), heim: tt.heim.reduce((a, x) => a + x.sets, 0) };
+  }, n);
+  const imBuero = davor.reduce((a, x) => a + x.sets, 0);
+  check(zahl.p.done === imBuero + 1 && zahl.p.total === imBuero + zahl.heim && zahl.tf.done === 1,
+    `der angefangene Satz zählt mit: ${zahl.p.done} von ${zahl.p.total}, zu Hause ${zahl.tf.done} von ${zahl.tf.total}`);
+  check(Object.keys(st.log[n].soll || {}).length === t.buero.length + t.heim.length,
+    'im Protokoll steht der ganze Tag');
+  await page.click('[data-act="show-list"]');
+  await page.waitForTimeout(150);
+  const zuHause = await page.locator('article.ex .ex-name').allInnerTexts();
+  check(zuHause.length === t.heim.length + 1 && zuHause.includes(name),
+    `zu Hause steht sie in der Hantel-Fassung da (${name})`);
+  check(await page.locator('.buero-verlegt [data-act="heim-heute-zurueck"]').count() === 1,
+    'solange zu Hause nichts steht, gibt es den Weg zurück');
+  await page.click('.buero-verlegt [data-act="heim-heute-zurueck"]');
+  await page.waitForTimeout(300);
+  st = await zustand(page);
+  check(st.log[n].mode === 'bw' && st.log[n].teil === true && !st.heimHeute[n],
+    '„Doch im Büro": Die Einheit ist wieder im Büro, die Übung wieder dort');
+  // Noch einmal verlegen und zu Hause alles machen: Der Tag ist fertig.
+  await page.click(`.ex-head[data-ex="${weg.id}"]`);
+  await page.waitForTimeout(150);
+  await verlegen(page, weg.id);
+  st = await zustand(page);
+  check(st.log[n].mode === 'db', 'wieder verlegt (ohne laufende Uhr): die Einheit steht auf „zu Hause"');
+  await page.click('[data-act="hide-list"]');
+  await page.waitForTimeout(150);
+  await page.click('.ov .btn-start');
+  await page.waitForTimeout(300);
+  const t2 = await teile(page, n);
+  await alleSaetze(page, t2.heim.map((x) => x.id));
+  await page.waitForTimeout(400);
+  const ende = await page.evaluate(async (k) => {
+    const { completedMode, progressOf } = await import('./js/plan.js');
+    return { fertig: completedMode(k), p: progressOf(k, 'db') };
+  }, n);
+  check(ende.fertig === 'db' && ende.p.complete,
+    `zu Hause alles gemacht: Der Tag ist abgeschlossen (${ende.p.done}/${ende.p.total})`);
+  await ctx.close();
+}
+// 13c. Alles verlegt, nichts gemacht: Die Einheit ist wieder eine ganze für zu Hause.
+{
+  const { ctx, page } = await frisch({ teilen: true });
+  const n = await N(page);
+  const t = await teile(page, n);
+  await page.click('[data-act="buero-start"]');
+  await page.waitForTimeout(300);
+  for (let i = 0; i < t.buero.length; i++) {
+    const id = await page.locator('.heim-heute [data-act="heim-heute"]').getAttribute('data-ex');
+    await verlegen(page, id);
+  }
+  let st = await zustand(page);
+  const e = st.log[n] || {};
+  check(st.session === null && !e.teil && !e.mode && st.heimHeute[n].ex.length === t.buero.length,
+    'jede Büro-Übung verlegt, kein Satz gemacht: die Uhr steht, die Einheit ist ungeteilt');
+  const gross = page.locator('.ov .btn-start');
+  const sub = await page.locator('.ov .hero-sub').allInnerTexts();
+  check(await gross.getAttribute('data-act') === 'start-session' && sub.length === 1
+    && sub[0].includes(`${t.buero.length + t.heim.length} Übungen`),
+  `Startseite: das ganze Training für zu Hause (${sub[0]})`);
+  await page.click('[data-act="show-list"]');
+  await page.waitForTimeout(150);
+  check(await page.locator('article.ex').count() === t.buero.length + t.heim.length
+    && await page.locator('.buero-verlegt [data-act="heim-heute-zurueck"]').count() === t.buero.length,
+  'die Liste zeigt alle Übungen mit Hanteln, und oben steht der Weg zurück');
+  await page.locator('.buero-verlegt [data-act="heim-heute-zurueck"]').first().click();
+  await page.waitForTimeout(300);
+  st = await zustand(page);
+  check(st.heimHeute[n].ex.length === t.buero.length - 1 && await page.locator('article.ex').count() === 1,
+    'eine zurückgeholt: Es steht wieder ein Büro-Workout da, mit dieser einen Übung');
+  // Eine fertige Übung bietet den Knopf nicht mehr an.
+  const id = await page.locator('article.ex .ex-head').getAttribute('data-ex');
+  await alleSaetze(page, [id]);
+  check(await page.locator(`[data-act="heim-heute"][data-ex="${id}"]`).count() === 0,
+    'an einer fertigen Übung steht kein „Heute zu Hause machen"');
   await ctx.close();
 }
 
