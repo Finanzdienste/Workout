@@ -186,6 +186,16 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   „Zuletzt übernommen: … – „Titel"". Gibt es den Kalender nicht, läuft noch
   der Code von vor v284, oder To Do ist getrennt. Nie in den Kalender
   „Workout" schreiben – den verwaltet das Skript.
+- **Eine Aufgabe in Tobis To Do abhaken** (seit v292, wenn er darum bittet):
+  im selben Kalender „An To Do" `create_event` mit dem Titel
+  „✓ <genauer Titel der Aufgabe>" (ganztägig, heute). Das Skript hakt die
+  offene Aufgabe dieses Namens ab (alle Listen außer „Workout"; nur wenn
+  genau eine so heißt) und löscht den Termin. Danach in der Beschreibung des
+  Kalenders nachsehen: „Zuletzt abgehakt: …" oder „Nicht abgehakt: … steht
+  in To Do nicht offen / steht 2-mal offen". Fehlt in der Beschreibung der
+  Satz „Ein Termin „✓ Titel" hakt stattdessen …", läuft noch der Code von
+  vor v292 – dann entstünde eine Aufgabe „✓ …": nicht anlegen. Löschen kann
+  das Skript nicht.
 - **Sicherung**: verschlüsselt und automatisch (README „Sicherung“); in Tests
   nachgebildet durch `tests/sicherung-labor.mjs`.
 - **Nachsehen, was das Skript getan hat**: Über den Google-Kalender-Connector
@@ -198,7 +208,14 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (16.12.2026)
-- Workout v291: **Im Kalender „Workout" und in To Do (Handy) steht bei „Büro
+- Workout v292: **Abhaken über „An To Do"** (oben „Eine Aufgabe in Tobis To
+  Do abhaken"): `EINGANG_HAKEN`, `eingangAbhaken_()` in
+  `kalender/workout-kalender.gs`; neuer Code für Apps Script, `FASSUNG`
+  bleibt 2. Tobi: „Workout Arbeits to do testen können wir ja abhaken" – „ja
+  mach". README „Der Assistent kann Aufgaben in To Do auch abhaken", Test
+  Abschnitt 14 h. **Noch nicht gesehen:** Tobi muss den Code einspielen
+  (`einrichten`, „Neue Version"); der erste echte Haken.
+- Davor v291: **Im Kalender „Workout" und in To Do (Handy) steht bei „Büro
   + Zuhause" nur, was zu Hause dran ist** (`zuHause()` in `js/kalender.js`,
   nur `kalenderTermine()`): vor dem Training an einem Bürotag der Heimteil,
   heute ab 16 Uhr ohne Training wieder die ganze Einheit, mitten im Büro der

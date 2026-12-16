@@ -5032,6 +5032,42 @@ Einheit, um 17 Uhr die ganze; verlegt, mitten im Büro, danach, vorzeitig
 beendet, gleich zu Hause. `tests/test-buero.mjs` (drei Prüfungen, die bis
 v290 „der ganze Tag" verlangten). Gegen v290 rot.
 
+### Der Assistent kann Aufgaben in To Do auch abhaken (v292)
+
+Tobi, 16.12.2026: „Workout Arbeits to do testen können wir ja abhaken" – das
+ging nicht: Über den Kalender „An To Do" (v284) ließ sich nur anlegen. Auf
+das Angebot, es einzubauen: „ja mach".
+
+**Jetzt.** Ein Termin im Posteingang, dessen Titel mit „✓" anfängt (auch
+„✔", „☑" oder „Erledigt:"), legt keine Aufgabe an, sondern hakt die offene
+Aufgabe ab, die genau so heißt (`EINGANG_HAKEN`, `eingangAbhaken_()` in
+`kalender/workout-kalender.gs`):
+- gesucht wird in allen Listen außer „Workout" – die gleicht das Skript
+  selbst an, ein Haken dort käme beim nächsten Lauf zurück;
+- verglichen ohne Groß/Klein und mit zusammengezogenem Leerraum;
+- abgehakt wird nur, wenn **genau eine** offene Aufgabe so heißt. Bei keiner
+  oder mehreren bleibt alles, wie es ist;
+- der Termin kommt in jedem Fall weg (sonst fragte er jede Stunde wieder),
+  und die Beschreibung des Kalenders sagt, was geschah: „Zuletzt abgehakt:
+  … – „Titel"", „Nicht abgehakt: … steht in To Do nicht offen" oder „… steht
+  2-mal offen in To Do";
+- antwortet Microsoft nicht, bleibt der Termin liegen, und der nächste Lauf
+  holt es nach – wie beim Anlegen.
+
+Dafür liest das Skript zum ersten Mal Aufgaben aus To Do (je Liste die
+offenen, `$filter=status ne 'completed'`, kodiert – eine Adresse mit
+Leerzeichen nimmt `UrlFetchApp` nicht an). Gelöscht wird weiterhin nichts.
+
+Für den Assistenten: Google-Kalender-Connector, Kalender „An To Do",
+`create_event` mit dem Titel „✓ <Titel der Aufgabe>" (ganztägig, heute);
+danach in der Beschreibung des Kalenders nachsehen.
+
+**Geprüft.** `tests/test-kalender-gas.mjs`, Abschnitt 14 h (10 Prüfungen):
+abgehakt statt angelegt, die anderen unberührt; andere Liste, andere
+Schreibweise; nicht offen; zwei mit dem Namen; die Liste „Workout" nie;
+anlegen und abhaken in einem Lauf; Microsoft antwortet nicht. Gegen v291 rot.
+`FASSUNG` bleibt 2.
+
 ## Übungsvorrat
 
 ### Die Langhantel war ein Jahr lang unsichtbar

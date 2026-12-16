@@ -2375,6 +2375,18 @@ class Microsoft {
       const l = this.neueListe(body.displayName);
       return Microsoft.antwort(201, { id: l.id, displayName: l.name, wellknownListName: l.art });
     }
+    // Offene Aufgaben einer Liste lesen (v292, das Abhaken über den Posteingang). Eine Adresse mit Leerzeichen
+    // nähme UrlFetchApp nicht an – der Filter muss kodiert sein.
+    const lesen = /^lists\/([^/?]+)\/tasks\?(.*)$/.exec(pfad);
+    if (lesen && methode === 'get') {
+      if (/\s/.test(pfad)) throw new Error('Ungültiges Argument: ' + pfad);
+      const liste = this.listen.find((l) => !l.weg && l.id === decodeURIComponent(lesen[1]));
+      if (!liste) return nicht();
+      const offen = /\$filter=status%20ne%20'completed'/.test(lesen[2]);
+      return Microsoft.antwort(200, {
+        value: liste.aufgaben.filter((a) => !a.weg && (!offen || a.status !== 'completed')).map((a) => ({ id: a.id, title: a.title, status: a.status })),
+      });
+    }
     const t = /^lists\/([^/?]+)\/tasks(?:\/([^/?]+))?$/.exec(pfad);
     if (!t) return Microsoft.antwort(400, { error: { code: 'BadRequest' } });
     const liste = this.listen.find((l) => !l.weg && l.id === decodeURIComponent(t[1]));
@@ -3168,6 +3180,83 @@ class Microsoft {
     const wurf = stuendlichMit(p, '2026-10-26T16:30:00+01:00');
     check(kalAusloeser(p).length === 0 && /Der Kalender „An To Do" bleibt stehen/.test(tr) && !wurf && !t2.weg && ms.aufrufe.length === vorT && !k.weg,
       'getrennt: der Kalender-Auslöser ist weg, der Kalender bleibt, aus einem Termin wird keine Aufgabe – kein Aufruf bei Microsoft');
+  }
+
+  {
+    // h) Abhaken (v292): „Workout Arbeits to do testen können wir ja abhaken" – ein Termin „✓ Titel" hakt die
+    //    offene Aufgabe dieses Namens ab, statt eine anzulegen.
+    const { p, ms, da, k, workout } = los();
+    const einkauf = ms.listen.find((l) => l.name === 'Einkauf');
+    const neu = (liste, title, status = 'notStarted') => {
+      const a = { id: `AAMkHaken${++ms.nr}=`, title, status, weg: false, liste, aenderungen: 0 };
+      liste.aufgaben.push(a);
+      return a;
+    };
+    const aufgaben = ms.listen.find((l) => l.art === 'defaultList');
+    const test = neu(aufgaben, 'Workout: Arbeits-To-Do testen');
+    const upgrade = neu(aufgaben, 'Upgrade');
+    const milch = neu(einkauf, 'Milch  kaufen');
+    lege(k, '✓ Workout: Arbeits-To-Do testen', '2026-10-26T14:00:00+01:00', { ganztag: '2026-10-26' });
+    const vor = ms.aufrufe.length;
+    kalFeuern(p, '2026-10-26T14:00:00+01:00');
+    const lesen = ms.aufrufe.slice(vor).map((x) => x.url).filter((x) => /\/tasks\?/.test(x));
+    check(test.status === 'completed' && upgrade.status === 'notStarted' && da().length === 2 && k.termine.every((t) => t.weg),
+      '★ „✓ Workout: Arbeits-To-Do testen" im Posteingang: Die Aufgabe ist abgehakt, keine neue angelegt, die anderen sind unberührt, der Termin ist weg');
+    check(zeileE(k) === 'Zuletzt abgehakt: 26.10.2026 14:00 – „Workout: Arbeits-To-Do testen".'
+      && p.protokoll[p.protokoll.length - 1] === 'Posteingang „An To Do": „Workout: Arbeits-To-Do testen" abgehakt',
+    `die Beschreibung von „An To Do" und das Protokoll sagen es („${zeileE(k)}")`);
+    check(lesen.length === 2 && lesen.every((x) => !/ /.test(x) && /\$filter=status%20ne%20'completed'&\$top=100$/.test(x))
+      && !lesen.some((x) => x.includes(encodeURIComponent(ms.listen.find((l) => l.name === 'Workout').id))),
+    `gelesen werden nur die offenen Aufgaben der Listen außer „Workout" (${lesen.length} Aufrufe), die Adresse ohne Leerzeichen`);
+    check(ms.offen().filter((a) => a.liste.name === 'Workout').length === workout, 'die Liste „Workout" bleibt, wie sie ist');
+
+    // Andere Schreibweise, andere Liste, Groß/Klein und Leerraum egal.
+    lege(k, 'erledigt:  milch kaufen', '2026-10-26T14:10:00+01:00');
+    kalFeuern(p, '2026-10-26T14:10:00+01:00');
+    check(milch.status === 'completed' && zeileE(k) === 'Zuletzt abgehakt: 26.10.2026 14:10 – „milch kaufen".',
+      '„erledigt: milch kaufen": auch in einer anderen Liste, ohne Groß/Klein und mit zusammengezogenem Leerraum');
+
+    // Nicht offen (schon abgehakt, oder es gibt sie nicht): nichts geschieht, der Termin kommt trotzdem weg.
+    lege(k, '✓ Upgrade machen', '2026-10-26T14:20:00+01:00');
+    lege(k, '✓ Workout: Arbeits-To-Do testen', '2026-10-26T14:21:00+01:00');
+    kalFeuern(p, '2026-10-26T14:20:00+01:00');
+    check(upgrade.status === 'notStarted' && test.aenderungen === 1 && da().length === 2 && k.termine.every((t) => t.weg)
+      && /^Nicht abgehakt: 26\.10\.2026 14:20 – „Upgrade machen" steht in To Do nicht offen\. Nicht abgehakt: .* – „Workout: Arbeits-To-Do testen" steht in To Do nicht offen\.$/.test(zeileE(k)),
+    `eine Aufgabe, die es so nicht (mehr) offen gibt: nichts wird angefasst oder angelegt, und die Beschreibung sagt es („${zeileE(k)}")`);
+
+    // Mehrdeutig: zwei offene Aufgaben heißen so – keine wird abgehakt.
+    const u2 = neu(einkauf, 'upgrade');
+    lege(k, '✓ Upgrade', '2026-10-26T14:30:00+01:00');
+    kalFeuern(p, '2026-10-26T14:30:00+01:00');
+    check(upgrade.status === 'notStarted' && u2.status === 'notStarted' && zeileE(k) === 'Nicht abgehakt: 26.10.2026 14:30 – „Upgrade" steht 2-mal offen in To Do.',
+      `zwei offene Aufgaben mit dem Namen: keine abgehakt („${zeileE(k)}")`);
+
+    // Eine Aufgabe der Liste „Workout" hakt der Posteingang nie ab – die gleicht das Skript selbst an.
+    const eigene = ms.offen().find((a) => a.liste.name === 'Workout');
+    lege(k, `✓ ${eigene.title}`, '2026-10-26T14:40:00+01:00');
+    kalFeuern(p, '2026-10-26T14:40:00+01:00');
+    check(eigene.status !== 'completed' && /steht in To Do nicht offen\.$/.test(zeileE(k)), 'eine Aufgabe der Liste „Workout": bleibt offen');
+
+    // Anlegen und Abhaken im selben Lauf; ein gewöhnlicher Titel mit Haken mittendrin bleibt eine Aufgabe.
+    lege(k, 'Neu ✓ geprüft', '2026-10-26T14:50:00+01:00');
+    lege(k, '✓ upgrade', '2026-10-26T14:51:00+01:00');
+    u2.status = 'completed';
+    kalFeuern(p, '2026-10-26T14:50:00+01:00');
+    check(da().some((a) => a.title === 'Neu ✓ geprüft') && upgrade.status === 'completed'
+      && zeileE(k) === 'Zuletzt übernommen: 26.10.2026 14:50 – „Neu ✓ geprüft". Zuletzt abgehakt: 26.10.2026 14:50 – „upgrade".',
+    `anlegen und abhaken in einem Lauf – beides steht in der Beschreibung („${zeileE(k)}")`);
+
+    // Microsoft antwortet beim Lesen nicht: Der Termin bleibt liegen, nichts ist abgehakt, der nächste Lauf holt es nach.
+    const spaeter = neu(aufgaben, 'Später abhaken');
+    lege(k, '✓ Später abhaken', '2026-10-26T15:00:00+01:00');
+    ms.stoerung = { code: 503, json: { error: { code: 'ServiceUnavailable', message: 'The service is temporarily unavailable.' } }, methode: 'get' };
+    kalFeuern(p, '2026-10-26T15:00:00+01:00');
+    const lag = k.termine.filter((t) => !t.weg).length;
+    ms.stoerung = null;
+    kalFeuern(p, '2026-10-26T15:10:00+01:00');
+    check(lag === 1 && spaeter.status === 'completed' && k.termine.every((t) => t.weg) && /^Zuletzt abgehakt: 26\.10\.2026 15:10/.test(zeileE(k)),
+      'Microsoft antwortet nicht: Der Termin bleibt liegen, und der nächste Lauf hakt ab');
+    check(/hakt stattdessen die offene Aufgabe ab/.test(k.beschreibung), 'die Beschreibung des Kalenders erklärt den Haken');
   }
 }
 

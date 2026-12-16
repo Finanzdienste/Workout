@@ -276,6 +276,11 @@ const EINGANG_MAX = 20;
 const EINGANG_MS = 30 * 1000;
 const EINGANG_TITEL_MAX = 255;
 const EINGANG_TEXT_MAX = 8000;
+// Seit v292: Ein Termin mit so einem Titel hakt die offene Aufgabe dieses
+// Namens ab, statt eine anzulegen („✓ Titel", „Erledigt: Titel").
+const EINGANG_HAKEN = /^\s*(?:[✓✔☑]|erledigt\s*:)\s*(\S.*)$/i;
+// So viele Seiten (je 100 offene Aufgaben) liest das Abhaken je Liste.
+const EINGANG_SEITEN = 5;
 
 // Das Büro-Workout als Mail (seit v285, unten „Büro-Mail"). Die Adresse, an
 // die es geht (von „einrichten" aus BUERO_MAIL übernommen), und der Stand:
@@ -416,7 +421,7 @@ function stuendlich() {
   console.log(zusammenfassung_(r));
   if (b) console.log(b);
   if (t && t.gelaufen) console.log(todoSatz_(t));
-  if (g.gelaufen && (g.angelegt || g.wartet || g.fehler)) console.log(eingangSatz_(g));
+  if (g.gelaufen && (g.angelegt || g.haken.length || g.wartet || g.fehler)) console.log(eingangSatz_(g));
   const fehler = [r.fehler, t && t.melden ? t.fehler : null, g.melden ? g.fehler : null].filter(Boolean);
   if (fehler.length) throw new Error(fehler.join(' · '));
   return r;
@@ -2606,7 +2611,8 @@ function eingangAusloeserAus_() {
 /** Ein Ergebnis des Posteingangs. */
 function eingangErgebnis_() {
   // wartet: Termine, die noch dort liegen (und warum: grund); serie: Serientermine, die das Skript liegen lässt.
-  return { gelaufen: false, angelegt: 0, titel: [], wartet: 0, grund: null, serie: 0, fehler: null, melden: false };
+  // haken: was abgehakt werden sollte – [{ titel, n }], n = wie viele offene Aufgaben so hießen (1 = abgehakt).
+  return { gelaufen: false, angelegt: 0, titel: [], haken: [], wartet: 0, grund: null, serie: 0, fehler: null, melden: false };
 }
 
 /**
@@ -2653,10 +2659,18 @@ function todoEingangSicher_(P, bis, melden) {
     else if (g.grund) {
       zeile = 'Wartet seit ' + (/^Wartet seit (\d\d\.\d\d\.\d{4} \d\d:\d\d)/.exec(st.eingangZeile || '') || [null, zeitDe_(Date.now())])[1]
         + ': ' + g.wartet + (g.wartet === 1 ? ' Termin' : ' Termine') + ' (' + g.grund + ') – der nächste Lauf versucht es wieder.';
-    } else if (g.angelegt) {
-      zeile = 'Zuletzt übernommen: ' + zeitDe_(Date.now()) + ' – „' + g.titel[0] + '"'
-        + (g.angelegt > 1 ? ' und ' + (g.angelegt - 1) + ' weitere' : '') + '.'
-        + (g.wartet ? ' Noch ' + g.wartet + ' offen – der nächste Lauf macht weiter.' : '');
+    } else if (g.angelegt || g.haken.length) {
+      const teile = [];
+      if (g.angelegt) {
+        teile.push('Zuletzt übernommen: ' + zeitDe_(Date.now()) + ' – „' + g.titel[0] + '"'
+          + (g.angelegt > 1 ? ' und ' + (g.angelegt - 1) + ' weitere' : '') + '.');
+      }
+      g.haken.forEach((h) => {
+        if (h.n === 1) teile.push('Zuletzt abgehakt: ' + zeitDe_(Date.now()) + ' – „' + h.titel + '".');
+        else if (h.n === 0) teile.push('Nicht abgehakt: ' + zeitDe_(Date.now()) + ' – „' + h.titel + '" steht in To Do nicht offen.');
+        else teile.push('Nicht abgehakt: ' + zeitDe_(Date.now()) + ' – „' + h.titel + '" steht ' + h.n + '-mal offen in To Do.');
+      });
+      zeile = teile.join(' ') + (g.wartet ? ' Noch ' + g.wartet + ' offen – der nächste Lauf macht weiter.' : '');
     } else if (/^(✗|Wartet)/.test(st.eingangZeile || '')) {
       zeile = 'Nichts offen (' + zeitDe_(Date.now()) + ').';
     }
@@ -2700,10 +2714,20 @@ function todoEingang_(P, kal, bis, g) {
     try {
       if (!ev.getTag(T_EINGANG)) {
         const neu = eingangAufgabe_(ev);
-        const id = eingangAnlegen_(P, neu);
-        g.angelegt += 1;
-        g.titel.push(neu.title);
-        ev.setTag(T_EINGANG, id);
+        const haken = EINGANG_HAKEN.exec(neu.title);
+        if (haken) {
+          // Abhaken statt anlegen. Auch wenn es keine oder mehrere gab, kommt
+          // der Termin weg – sonst fragte er jede Stunde wieder dasselbe.
+          const titel = haken[1].trim();
+          const n = eingangAbhaken_(P, titel);
+          g.haken.push({ titel, n });
+          ev.setTag(T_EINGANG, 'haken-' + n);
+        } else {
+          const id = eingangAnlegen_(P, neu);
+          g.angelegt += 1;
+          g.titel.push(neu.title);
+          ev.setTag(T_EINGANG, id);
+        }
       }
       ev.deleteEvent();
       g.wartet -= 1;
@@ -2761,6 +2785,54 @@ function eingangAnlegen_(P, neu) {
 }
 
 /**
+ * Eine offene Aufgabe abhaken (seit v292): Ein Termin „✓ Titel" (auch
+ * „Erledigt: Titel") im Posteingang hakt die offene Aufgabe mit genau diesem
+ * Titel ab, statt eine anzulegen.
+ *
+ *     „Workout Arbeits to do testen können wir ja abhaken" – „ja mach"
+ *     (Tobi, 16.12.2026; bis dahin konnte der Assistent in To Do nur anlegen)
+ *
+ * Gesucht wird in allen Listen außer „Workout" (die gleicht das Skript selbst
+ * an – ein Haken dort käme beim nächsten Lauf zurück), ohne Groß/Klein und
+ * mit zusammengezogenem Leerraum. Abgehakt wird nur, wenn genau eine offene
+ * Aufgabe so heißt: Bei keiner oder mehreren bleibt alles, wie es ist, und
+ * die Beschreibung des Kalenders sagt es. Gibt zurück, wie viele es waren.
+ */
+function eingangAbhaken_(P, titel) {
+  const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const ziel = norm(titel);
+  const eigen = todoStand_(P).liste || null;
+  const listen = [];
+  let pfad = 'lists';
+  for (let seite = 0; pfad && seite < 10; seite++) {
+    const r = todoGraph_(P, 'get', pfad, null);
+    if (r.code !== 200 || !r.json || !Array.isArray(r.json.value)) throw todoFehler_('Listen lesen', r);
+    r.json.value.forEach((l) => { if (l && typeof l.id === 'string' && l.id !== eigen) listen.push(l.id); });
+    pfad = typeof r.json['@odata.nextLink'] === 'string' ? r.json['@odata.nextLink'] : null;
+  }
+  const treffer = [];
+  listen.forEach((liste) => {
+    // Kodiert: Eine Adresse mit Leerzeichen nimmt UrlFetchApp nicht an.
+    let p = 'lists/' + encodeURIComponent(liste) + '/tasks?$filter=' + encodeURIComponent("status ne 'completed'") + '&$top=100';
+    for (let seite = 0; p && seite < EINGANG_SEITEN; seite++) {
+      const r = todoGraph_(P, 'get', p, null);
+      // Die Liste ist inzwischen weg: dann steht die Aufgabe dort nicht.
+      if (r.code === 404) return;
+      if (r.code !== 200 || !r.json || !Array.isArray(r.json.value)) throw todoFehler_('Aufgaben lesen', r);
+      r.json.value.forEach((a) => {
+        if (a && typeof a.id === 'string' && a.status !== 'completed' && norm(a.title) === ziel) treffer.push({ liste, id: a.id });
+      });
+      p = typeof r.json['@odata.nextLink'] === 'string' ? r.json['@odata.nextLink'] : null;
+    }
+  });
+  if (treffer.length === 1) {
+    const r = todoGraph_(P, 'patch', 'lists/' + encodeURIComponent(treffer[0].liste) + '/tasks/' + encodeURIComponent(treffer[0].id), { status: 'completed' });
+    if (!(r.code >= 200 && r.code < 300)) throw todoFehler_('Aufgabe ändern', r);
+  }
+  return treffer.length;
+}
+
+/**
  * Die Liste, in die der Posteingang schreibt: die Standardliste von To Do
  * („Aufgaben") – dort sucht man eine Aufgabe, die nicht zum Training gehört.
  * Gibt es sie nicht (das kommt nicht vor), die Liste „Workout".
@@ -2790,7 +2862,8 @@ function eingangListe_(P) {
 function eingangBeschreiben_(P, kal, projekt, uebernehmen) {
   const st = todoStand_(P);
   const text = ['Posteingang für Microsoft To Do (Skript „Workout-Kalender"). Ein Termin hier wird zur Aufgabe in To Do, Liste „Aufgaben": '
-    + 'Titel = Aufgabe, Tag = fällig, Uhrzeit = Erinnerung (ganztägig: ohne), Beschreibung = Notiz. Danach löscht das Skript den Termin.',
+    + 'Titel = Aufgabe, Tag = fällig, Uhrzeit = Erinnerung (ganztägig: ohne), Beschreibung = Notiz. Danach löscht das Skript den Termin. '
+    + 'Ein Termin „✓ Titel" hakt stattdessen die offene Aufgabe ab, die genau so heißt.',
   typeof st.eingangZeile === 'string' && st.eingangZeile ? st.eingangZeile : 'Noch nichts übernommen.',
   'Skript-Kennung: ' + projekt].join('\n');
   const b = besitzer_(kal);
@@ -2799,7 +2872,10 @@ function eingangBeschreiben_(P, kal, projekt, uebernehmen) {
 }
 
 function eingangSatz_(g) {
-  const teile = [g.angelegt ? g.angelegt + (g.angelegt === 1 ? ' Aufgabe' : ' Aufgaben') + ' angelegt (' + g.titel.map((t) => '„' + t + '"').join(', ') + ')' : 'nichts zu tun'];
+  const teile = [];
+  if (g.angelegt) teile.push(g.angelegt + (g.angelegt === 1 ? ' Aufgabe' : ' Aufgaben') + ' angelegt (' + g.titel.map((t) => '„' + t + '"').join(', ') + ')');
+  g.haken.forEach((h) => teile.push(h.n === 1 ? '„' + h.titel + '" abgehakt' : '„' + h.titel + '" nicht abgehakt (' + (h.n ? h.n + '-mal offen' : 'nicht offen') + ')'));
+  if (!teile.length) teile.push('nichts zu tun');
   if (g.wartet) teile.push(g.wartet + (g.wartet === 1 ? ' Termin wartet' : ' Termine warten') + (g.grund ? ' (' + g.grund + ')' : ''));
   if (g.serie) teile.push(g.serie + (g.serie === 1 ? ' Serientermin bleibt' : ' Serientermine bleiben') + ' liegen');
   if (g.fehler) teile.push('✗ ' + g.fehler);
