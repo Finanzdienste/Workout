@@ -219,9 +219,10 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   über `page.evaluate` ändern, brauchen nichts Besonderes mehr (kein Tipp
   nötig). README „Abgleich zwischen Geräten", Tests
   `tests/test-abgleich-kern.mjs`, `tests/test-abgleich.mjs` (Labor mit
-  `lab.offline`, `lab.ohneStand`). **Noch nicht gesehen:** Tobi muss am Handy
-  den Link erzeugen und am Arbeits-PC öffnen; ob Handy (installierte App,
-  tagelang im Speicher) und PC sich im echten Betrieb sauber abwechseln.
+  `lab.offline`, `lab.ohneStand`). **Gesehen am 16.12.:** Tobi hat Handy
+  und Arbeits-PC über den Link verbunden („Okay hab verbunden, hat
+  geklappt"). **Noch nicht gesehen:** ob Handy (installierte App, tagelang
+  im Speicher) und PC sich im echten Betrieb sauber abwechseln.
 - Davor v286: **Die Aufgabe im Arbeits-Outlook hakt sich von selbst ab.**
   Die App meldet `buero.durch` (heute trainiert, im Büro nichts mehr offen –
   `bueroDurch()` in `js/kalender-vorschau.js`), das Skript schickt daraufhin
