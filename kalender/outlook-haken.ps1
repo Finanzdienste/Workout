@@ -106,7 +106,11 @@ try {
   $ol = New-Object -ComObject Outlook.Application
   $ns = $ol.GetNamespace('MAPI')
   $inbox = $ns.GetDefaultFolder(6)
-  $ziel = $inbox.Folders | Where-Object { $_.Name -eq 'Workout' }
+  # Mit .Item() geholt, nicht ueber die Pipeline: Was aus "| Where-Object" kommt,
+  # ist fuer InvokeMember unten kein Outlook-Ordner mehr ("Fehler beim
+  # Ausfuehren der Operation", 16.12.2026).
+  $ziel = $null
+  try { $ziel = $inbox.Folders.Item('Workout') } catch { $ziel = $null }
   if (-not $ziel) { $ziel = $inbox.Folders.Add('Workout') }
   $name = 'Workout erledigt'
   $rules = $ns.DefaultStore.GetRules()

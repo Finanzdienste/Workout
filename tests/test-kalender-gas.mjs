@@ -3417,7 +3417,9 @@ class Microsoft {
       && helfer.includes(`LIKE ''${erledigt}%'''`) && helfer.includes("'B' + [char]0x00FC + 'ro-Workout'") && ps.includes(`$name = '${erledigt}'`),
     'Arbeits-PC: das Skript dort sucht „Workout erledigt…" und hakt „Büro-Workout…" ab – dieselben Anfänge, die dieses Skript schickt');
     check(ps.split('<<GMAIL-ABSENDER>>').length === 2 && !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(ps)
-      && ![...helfer].some((c) => c.charCodeAt(0) > 127) && helfer.includes('Get-Process -Name OUTLOOK') && !/Start-Process/.test(ps),
+      && ![...helfer].some((c) => c.charCodeAt(0) > 127) && helfer.includes('Get-Process -Name OUTLOOK') && !/Start-Process/.test(ps)
+      // Der Zielordner der Regel kommt über .Item(), nie aus der Pipeline – sonst scheitert InvokeMember (16.12.2026 bei Tobi).
+      && !/Folders \| /.test(ps) && ps.includes("$inbox.Folders.Item('Workout')"),
     'Arbeits-PC: keine Adresse im Repository (nur der Platzhalter), der Teil, der dort als Datei liegt, ist reines ASCII, und Outlook startet es nie selbst');
   }
 

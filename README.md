@@ -4845,7 +4845,11 @@ sich nicht sagen, welche zuerst war; am Datum schon.
   heute (nach dem Datum im Betreff angekommen) bleibt dabei offen.
 - Auf dem PC nicht ausprobiert, bevor Tobi es einfügte: Hier gibt es kein
   Windows mit Outlook. Geprüft ist die Syntax (PowerShell 7 auf Linux) und,
-  dass es dieselben Betreffs sucht, die das Skript schickt.
+  dass es dieselben Betreffs sucht, die das Skript schickt. Beim ersten
+  Einfügen (16.12., 10 Uhr) liefen Datei, geplante Aufgabe (`conhost`) und
+  Probelauf; nur die Regel scheiterte – der Zielordner kam aus
+  `Folders | Where-Object`, und was aus der Pipeline kommt, nimmt
+  `InvokeMember` nicht als Outlook-Ordner. Seitdem `Folders.Item('Workout')`.
 - Eine geplante Aufgabe, die alle fünf Minuten PowerShell ohne Fenster
   startet, ist auf einem Firmen-PC etwas, das die IT sehen kann. Weg damit:
   `Unregister-ScheduledTask -TaskName WorkoutHaken -Confirm:$false` und den

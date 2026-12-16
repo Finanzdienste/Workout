@@ -214,6 +214,18 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Code (Apps Script mit eingetragener Arbeitsadresse, PowerShell mit
   Absender) per Mail an Tobis Arbeitsadresse; das Kennwort (`TOKEN`) muss er
   aus dem alten Code übernehmen – die Vorlage hat nur den Platzhalter.
+  **Gesehen am 16.12.:** `einrichten` um 09:50 („✓ Büro-Workout als Mail
+  …"; den Kalender-Auslöser für „An To Do" ließ Google nicht zu –
+  Serverfehler, Aufgaben kommen mit der Stunde), die erste echte Büro-Mail
+  um 09:53 gleich mit der Sendung der App (v286). Am Arbeits-PC läuft die
+  geplante Aufgabe (`conhost`), der Probelauf fand nichts. Die Regel „Workout
+  erledigt" scheiterte beim ersten Einfügen (Ordner aus der Pipeline) –
+  behoben, Tobi hat den Block für die Regel einzeln bekommen. **Noch nicht
+  gesehen:** dass sich nach einem Training die Aufgabe wirklich abhakt
+  (`haken.log` dort; in der Kalender-Beschreibung „Erledigt gemeldet …").
+  Eine Sendung an alten Skript-Code verliert das Feld `buero`, und die App
+  schickt dieselbe Vorschau nicht noch einmal – nach einem Code-Tausch in
+  der App die Kalender-Uhrzeit einmal verstellen und zurück.
 - Davor v285: **Büro-Workout als Mail ins Arbeits-Outlook.** Die App
   schickt je Tag der Vorschau das Büro-Workout mit (Feld `buero`,
   `bueroText()` in `js/kalender-vorschau.js`, nur mit *Büro + Zuhause*), das
