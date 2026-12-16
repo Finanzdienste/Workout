@@ -12,7 +12,8 @@
 # (nicht als Administrator), waehrend Outlook offen ist:
 #
 #   1. legt %LOCALAPPDATA%\WorkoutHaken\haken.ps1 an (das kleine Skript unten),
-#   2. legt in Outlook die Regel "Workout erledigt" an (die Meldung wandert in
+#   2. legt in Outlook zwei Regeln an: "Büro-Workout" (in den Ordner Workout,
+#      mit Faehnchen fuer heute) und "Workout erledigt" (die Meldung wandert in
 #      den Ordner Workout statt in den Posteingang),
 #   3. legt die geplante Aufgabe "WorkoutHaken" an: alle 5 Minuten, unsichtbar,
 #      nur solange du angemeldet bist - und prueft, dass sie wirklich laeuft,
@@ -25,14 +26,21 @@
 # als erledigt - und loescht die Meldung. Sonst fasst es nichts an. Outlook
 # startet es nie selbst.
 #
+# Die Absender (seit v288 eine Liste): Das Skript in Google schickt von der
+# Adresse des Google-Kontos, in dem es laeuft - und das war bei Tobi nicht
+# seine Gmail-Adresse, von der die Testmail kam. Die erste echte Mail
+# (16.12.2026, 09:53) blieb deshalb ohne Faehnchen im Posteingang liegen.
+# Regeln und haken.ps1 nehmen jede Adresse der Liste.
+#
 # Wieder weg:  Unregister-ScheduledTask -TaskName WorkoutHaken -Confirm:$false
 #              Remove-Item -Recurse "$env:LOCALAPPDATA\WorkoutHaken"
 #
 # Ohne Umlaute im Code (PowerShell 5.1 liest Dateien ohne BOM als ANSI): das
-# "ü" entsteht aus [char]0x00FC. Die Absenderadresse setzt ein, wer das Skript
-# weitergibt - im Repository steht nur der Platzhalter.
+# "ü" entsteht aus [char]0x00FC. Die Absenderadressen setzt ein, wer das Skript
+# weitergibt - im Repository steht nur der Platzhalter. Mehrere so:
+#   $absender = @('erste@...', 'zweite@...')
 
-$absender = '<<GMAIL-ABSENDER>>'
+$absender = @('<<ABSENDER>>')
 
 $ordnerPfad = Join-Path $env:LOCALAPPDATA 'WorkoutHaken'
 New-Item -ItemType Directory -Force -Path $ordnerPfad | Out-Null
@@ -42,7 +50,7 @@ $vbs = Join-Path $ordnerPfad 'haken.vbs'
 $inhalt = @'
 # Workout: Aufgabe "Buero-Workout" abhaken, wenn "Workout erledigt" angekommen ist.
 # Angelegt von kalender/outlook-haken.ps1 der Workout-App. Laeuft alle 5 Minuten.
-$absender = '__ABSENDER__'
+$absender = @(__ABSENDER__)
 $dir = Join-Path $env:LOCALAPPDATA 'WorkoutHaken'
 $log = Join-Path $dir 'haken.log'
 function Schreib($t) { Add-Content -Path $log -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $t) -Encoding ASCII }
@@ -62,7 +70,7 @@ try {
   $meldungen = @()
   foreach ($o in $orte) {
     foreach ($m in @($o.Items.Restrict($filter))) {
-      if ($m.Class -eq 43 -and $m.SenderEmailAddress -eq $absender) { $meldungen += $m }
+      if ($m.Class -eq 43 -and $absender -contains $m.SenderEmailAddress) { $meldungen += $m }
     }
   }
   if ($meldungen.Count -eq 0) { 'Keine Meldung "Workout erledigt" - nichts zu tun.'; return }
@@ -79,7 +87,7 @@ try {
   if ($ordner) {
     foreach ($m in @($ordner.Items)) {
       if ($m.Class -ne 43) { continue }
-      if ($m.SenderEmailAddress -ne $absender) { continue }
+      if ($absender -notcontains $m.SenderEmailAddress) { continue }
       if (-not ([string]$m.Subject).StartsWith($buero)) { continue }
       # FlagStatus 1 = schon erledigt; nur was ein offenes Faehnchen hat.
       if (-not $m.IsMarkedAsTask -or $m.FlagStatus -eq 1) { continue }
@@ -98,10 +106,11 @@ try {
   'FEHLER: ' + $_.Exception.Message
 }
 '@
-Set-Content -Path $skript -Value $inhalt.Replace('__ABSENDER__', $absender) -Encoding ASCII
+Set-Content -Path $skript -Value $inhalt.Replace('__ABSENDER__', "'" + ($absender -join "', '") + "'") -Encoding ASCII
 "1 ok: $skript"
 
-# 2. Die Regel: Die Meldung soll nicht im Posteingang auftauchen.
+# 2. Die Regeln: "Büro-Workout" bekommt Ordner und Faehnchen (so steht sie in
+#    To Do), die Meldung "Workout erledigt" soll nicht im Posteingang auftauchen.
 try {
   $ol = New-Object -ComObject Outlook.Application
   $ns = $ol.GetNamespace('MAPI')
@@ -112,22 +121,31 @@ try {
   $ziel = $null
   try { $ziel = $inbox.Folders.Item('Workout') } catch { $ziel = $null }
   if (-not $ziel) { $ziel = $inbox.Folders.Add('Workout') }
-  $name = 'Workout erledigt'
+  $bueroName = 'B' + [char]0x00FC + 'ro-Workout'
   $rules = $ns.DefaultStore.GetRules()
-  try { $rules.Remove($name) } catch { }
-  $rule = $rules.Create($name, 0)
-  $rule.Conditions.Subject.Text = [object[]]@($name)
-  $rule.Conditions.Subject.Enabled = $true
-  $rule.Conditions.SenderAddress.Address = [object[]]@($absender)
-  $rule.Conditions.SenderAddress.Enabled = $true
-  $mv = $rule.Actions.MoveToFolder
-  # Eine einfache Zuweisung kommt bei Outlook nicht an (16.12.2026) - nur so.
-  [void][System.__ComObject].InvokeMember('Folder', [System.Reflection.BindingFlags]::SetProperty, $null, $mv, @($ziel))
-  $mv.Enabled = $true
+  foreach ($name in @($bueroName, 'Workout erledigt')) {
+    try { $rules.Remove($name) } catch { }
+    $rule = $rules.Create($name, 0)
+    $rule.Conditions.Subject.Text = [object[]]@($name)
+    $rule.Conditions.Subject.Enabled = $true
+    $rule.Conditions.SenderAddress.Address = [object[]]$absender
+    $rule.Conditions.SenderAddress.Enabled = $true
+    $mv = $rule.Actions.MoveToFolder
+    # Eine einfache Zuweisung kommt bei Outlook nicht an (16.12.2026) - nur so.
+    [void][System.__ComObject].InvokeMember('Folder', [System.Reflection.BindingFlags]::SetProperty, $null, $mv, @($ziel))
+    $mv.Enabled = $true
+    if ($name -eq $bueroName) {
+      $rule.Actions.MarkAsTask.FlagTo = 'Zur Nachverfolgung'
+      $rule.Actions.MarkAsTask.MarkInterval = 0
+      $rule.Actions.MarkAsTask.Enabled = $true
+    }
+  }
   $rules.Save()
-  '2 ok: Regel "Workout erledigt" angelegt'
+  # Was schon im Posteingang liegt (die Mail von heute Morgen), gleich mitnehmen.
+  $rules.Item($bueroName).Execute($false, $inbox)
+  '2 ok: Regeln "' + $bueroName + '" und "Workout erledigt" angelegt'
 } catch {
-  '2 FEHLER (Regel): ' + $_.Exception.Message + ' - nicht schlimm, die Meldung liegt dann bis zu 5 Minuten im Posteingang'
+  '2 FEHLER (Regeln): ' + $_.Exception.Message
 }
 
 # 3. Die geplante Aufgabe: alle 5 Minuten, ohne Fenster. powershell.exe allein

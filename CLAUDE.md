@@ -240,8 +240,12 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   diesem Tag ab und löscht die Meldung. Das PowerShell-Skript ist hier nur
   auf Syntax geprüft (kein Windows) – Fehlermeldungen von Tobi wie am 16.12.
   Schritt für Schritt abarbeiten; sein Protokoll liegt dort in
-  `%LOCALAPPDATA%\WorkoutHaken\haken.log`. Im Repo steht für den Absender
-  nur `<<GMAIL-ABSENDER>>`. README „Die Aufgabe im Arbeits-Outlook hakt sich
+  `%LOCALAPPDATA%\WorkoutHaken\haken.log`. Im Repo steht für die Absender
+  nur `<<ABSENDER>>` (eine Liste: Das Skript schickt von der Adresse seines
+  Google-Kontos, bei Tobi die alice-dsl-Adresse, nicht sein Gmail – die
+  erste echte Mail blieb am 16.12. deshalb ohne Fähnchen im Posteingang;
+  Tobi hat einen Block bekommen, der beide Regeln und `haken.ps1` auf beide
+  Adressen stellt). README „Die Aufgabe im Arbeits-Outlook hakt sich
   von selbst ab", Tests Abschnitt 15 h–j und Abschnitt 8. Am 16.12. ging der
   Code (Apps Script mit eingetragener Arbeitsadresse, PowerShell mit
   Absender) per Mail an Tobis Arbeitsadresse; das Kennwort (`TOKEN`) muss er

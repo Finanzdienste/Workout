@@ -3414,9 +3414,19 @@ class Microsoft {
     const erledigt = (/^const MAIL_ERLEDIGT = '([^']+)';$/m.exec(VORLAGE) || [])[1];
     const betreff = (/^const MAIL_BETREFF = '([^']+)';$/m.exec(VORLAGE) || [])[1];
     check(erledigt === 'Workout erledigt' && betreff === 'Büro-Workout' && !erledigt.includes(betreff)
-      && helfer.includes(`LIKE ''${erledigt}%'''`) && helfer.includes("'B' + [char]0x00FC + 'ro-Workout'") && ps.includes(`$name = '${erledigt}'`),
+      && helfer.includes(`LIKE ''${erledigt}%'''`) && helfer.includes("'B' + [char]0x00FC + 'ro-Workout'") && ps.includes(`foreach ($name in @($bueroName, '${erledigt}'))`),
     'Arbeits-PC: das Skript dort sucht „Workout erledigt…" und hakt „Büro-Workout…" ab – dieselben Anfänge, die dieses Skript schickt');
-    check(ps.split('<<GMAIL-ABSENDER>>').length === 2 && !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(ps)
+    // Mehrere Absender (v288): Das Skript schickt von der Adresse seines Google-Kontos – bei Tobi nicht die Gmail-Adresse
+    // der Testmail; die erste echte Mail blieb deshalb ohne Fähnchen im Posteingang.
+    check(ps.includes("$absender = @('<<ABSENDER>>')") && helfer.includes('$absender = @(__ABSENDER__)')
+      && helfer.includes('$absender -contains $m.SenderEmailAddress') && helfer.includes('$absender -notcontains $m.SenderEmailAddress')
+      && !/SenderEmailAddress -(eq|ne) \$absender/.test(ps) && ps.includes('.Address = [object[]]$absender')
+      && ps.includes(`.Replace('__ABSENDER__', "'" + ($absender -join "', '") + "'")`),
+    'Arbeits-PC: Regeln und haken.ps1 nehmen eine Liste von Absendern, nicht nur eine Adresse');
+    check(ps.includes('$rule.Actions.MarkAsTask.MarkInterval = 0') && ps.includes('if ($name -eq $bueroName)')
+      && ps.includes('$rules.Item($bueroName).Execute($false, $inbox)'),
+    'Arbeits-PC: dieselbe Einrichtung legt auch die Regel „Büro-Workout" an (Ordner + Fähnchen für heute) und wendet sie auf den Posteingang an');
+    check(ps.split('<<ABSENDER>>').length === 2 && !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(ps)
       && ![...helfer].some((c) => c.charCodeAt(0) > 127) && helfer.includes('Get-Process -Name OUTLOOK') && !/Start-Process/.test(ps)
       // Der Zielordner der Regel kommt über .Item(), nie aus der Pipeline – sonst scheitert InvokeMember (16.12.2026 bei Tobi).
       && !/Folders \| /.test(ps) && ps.includes("$inbox.Folders.Item('Workout')"),

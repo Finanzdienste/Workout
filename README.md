@@ -4840,9 +4840,10 @@ das auf sie hin den Haken setzt. Drei Teile:
    *„… Erledigt gemeldet 17.12.2026 09:15."*
 3. **Am Arbeits-PC** läuft `kalender/outlook-haken.ps1` – einmal in Windows
    PowerShell eingefügt, während Outlook offen ist. Es legt
-   `%LOCALAPPDATA%\WorkoutHaken\haken.ps1` an, eine zweite Outlook-Regel
-   („Workout erledigt" + Absender → Ordner *Workout*, damit die Meldung nie
-   im Posteingang steht) und die geplante Aufgabe „WorkoutHaken": alle fünf
+   `%LOCALAPPDATA%\WorkoutHaken\haken.ps1` an, die beiden Outlook-Regeln
+   („Büro-Workout" + Absender → Ordner *Workout* mit Fähnchen; „Workout
+   erledigt" + Absender → Ordner *Workout*, damit die Meldung nie im
+   Posteingang steht) und die geplante Aufgabe „WorkoutHaken": alle fünf
    Minuten, ohne Fenster (`conhost --headless`, sonst `wscript`), nur solange
    Tobi angemeldet ist – und prüft selbst nach, dass sie läuft
    (`zuletzt.txt`). `haken.ps1` tut genau eines: Ist Outlook offen und liegt
@@ -4872,8 +4873,18 @@ sich nicht sagen, welche zuerst war; am Datum schon.
   startet, ist auf einem Firmen-PC etwas, das die IT sehen kann. Weg damit:
   `Unregister-ScheduledTask -TaskName WorkoutHaken -Confirm:$false` und den
   Ordner `%LOCALAPPDATA%\WorkoutHaken` löschen.
-- Die Absenderadresse steht im Repository nicht (Platzhalter
-  `<<GMAIL-ABSENDER>>`); wer das Skript weitergibt, setzt sie ein.
+- Die Absenderadressen stehen im Repository nicht (Platzhalter
+  `<<ABSENDER>>`); wer das Skript weitergibt, setzt sie ein.
+- **Der Absender ist nicht die Gmail-Adresse (16.12., nach v288).** Tobi:
+  „okay aktuell ist ja nur das Test To Do da, nicht das richtige". Die erste
+  echte Mail (09:53) lag ohne Fähnchen im Posteingang: `MailApp` schickt von
+  der Adresse des Google-Kontos, in dem das Skript läuft, und das ist bei
+  Tobi nicht die Gmail-Adresse, von der die Testmail kam – auf die warteten
+  Regel und `haken.ps1`. Seitdem ist `$absender` eine Liste (beide Adressen),
+  `haken.ps1` vergleicht mit `-contains`, und dieselbe Einrichtung legt auch
+  die Regel „Büro-Workout" an (Ordner + Fähnchen für heute) und wendet sie
+  gleich auf den Posteingang an. Welche Adresse das Skript benutzt, sieht man
+  nur an einer angekommenen Mail.
 
 **Geprüft.** `tests/test-kalender-gas.mjs`, Abschnitt 15 h–j (11 Prüfungen):
 mitten im Büro-Workout keine Meldung; durch → gleich mit der Sendung
