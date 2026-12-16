@@ -96,6 +96,28 @@
  *   stündlichen Lauf. Was zuletzt geschah, steht in der Beschreibung des
  *   Kalenders. Die Aufgabe fasst das Skript danach nicht mehr an.
  *
+ * DAS BÜRO-WORKOUT ALS MAIL (freiwillig, seit v285):
+ *
+ *     „Ich benutz bei der Arbeit ja meinen Outlook to Do Liste. Kann man das
+ *      nicht connecten?" – „Mail mit Fähnchen ist doch gut, wir können die
+ *      mails ja bestimmt automatisiert ausblenden oder in nen unterordner
+ *      ablegen"
+ *
+ *   Tobis Firma lässt keine fremde App an sein Arbeitskonto („Administrator-
+ *   genehmigung erforderlich", 16.12.2026). Eine Mail kommt hinein: Unten bei
+ *   BUERO_MAIL die Arbeitsadresse zwischen die Anführungszeichen schreiben,
+ *   speichern, „einrichten" ausführen. Ab dann schickt das Skript an jedem
+ *   Tag, an dem die App morgens ein Büro-Workout zeigen würde („Büro +
+ *   Zuhause", Montag bis Freitag, kein Feiertag), mit dem ersten Lauf ab 6 Uhr
+ *   eine Mail dorthin: Betreff „Büro-Workout · 4 Übungen · 12 Sätze", darin
+ *   die Übungen. Eine Regel im Outlook dort (Absender und „Büro-Workout" im
+ *   Betreff → Ordner, Fähnchen für heute) macht daraus eine Aufgabe in To Do.
+ *   Eine Mail je Tag, keine am Wochenende, keine, wenn die Einheit schon
+ *   angefangen ist. Abhaken musst du sie dort selbst – das Skript kommt nicht
+ *   in das Postfach, nur die Mail. Die Adresse merkt sich das Skript in
+ *   seinen Eigenschaften; nach einem neuen Code musst du sie nicht wieder
+ *   eintragen. Abstellen: oben „bueroMailAus" wählen und ausführen.
+ *
  * GEHEIM ist nur die Zeile mit TOKEN. Wer sie und die URL kennt, kann Termine
  * in „Workout" schreiben, sonst nichts. Den Code deshalb nicht weitergeben.
  * Ist To Do verbunden, liegt der Zugang zu deinem To Do in den
@@ -104,6 +126,8 @@
  *
  * Außerhalb von Google ruft das Skript nur Microsoft auf (Anmeldung und
  * To Do), und nur, wenn To Do verbunden ist oder gerade verbunden wird.
+ * Mails schickt es nur an die eine Adresse aus BUERO_MAIL, von deinem
+ * Google-Konto aus – nie an eine Adresse, die mit einer Sendung der App kommt.
  *
  * Herkunft: kalender/workout-kalender.gs der Workout-App, Prüfung in
  * tests/test-kalender-gas.mjs. Den Vertrag mit der App beschreibt
@@ -116,6 +140,12 @@
 // Das Kennwort dieses Kalenders. Die App setzt es beim „Code kopieren" ein;
 // der Platzhalter kommt in dieser Datei genau einmal vor.
 const TOKEN = '<<KENNWORT-AUS-DER-APP>>';
+
+// Das Büro-Workout als Mail (seit v285, oben „DAS BÜRO-WORKOUT ALS MAIL"):
+// hier die Arbeitsadresse zwischen die Anführungszeichen, dann „einrichten"
+// ausführen. Leer lassen ändert nichts – eine Adresse, die „einrichten" schon
+// einmal übernommen hat, gilt weiter (abstellen: „bueroMailAus").
+const BUERO_MAIL = '';
 
 // Die Fassung dieses Codes. Sie steht in jeder Antwort und in der Beschreibung
 // des Kalenders. Daran wählt die App, was sie schickt (ab Fassung 2 die
@@ -144,7 +174,7 @@ const KENNUNG_MUSTER = /^[a-z0-9]{1,24}-\d{1,4}-z?\d{1,4}$/;
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const ZEICHEN = /^[A-Za-z0-9_-]+$/;
 // Was von einer Sendung aufbewahrt wird – alles außer dem Kennwort.
-const FELDER = ['v', 'geraet', 'seq', 'gesendet', 'app', 'minuten', 'erinnerung', 'ab', 'fenster', 'stand', 'texte', 'tage', 'ferne'];
+const FELDER = ['v', 'geraet', 'seq', 'gesendet', 'app', 'minuten', 'erinnerung', 'ab', 'fenster', 'stand', 'texte', 'tage', 'ferne', 'buero'];
 
 // Der Speicher (Skript-Eigenschaften). Format 1: die Sendung als JSON in
 // Stücken (Google erlaubt 9 KB je Wert, 500 KB insgesamt), dazu eine kleine
@@ -242,6 +272,22 @@ const EINGANG_MS = 30 * 1000;
 const EINGANG_TITEL_MAX = 255;
 const EINGANG_TEXT_MAX = 8000;
 
+// Das Büro-Workout als Mail (seit v285, unten „Büro-Mail"). Die Adresse, an
+// die es geht (von „einrichten" aus BUERO_MAIL übernommen), und der Stand:
+// { tag, um, titel } der letzten Mail, { fehler, fehlerUm }, wenn die letzte
+// nicht hinausging.
+const P_MAIL_AN = 'workout.mail.an';
+const P_MAIL = 'workout.mail';
+// Ab dieser Minute nach Mitternacht (Berlin) geht die Mail hinaus – mit dem
+// ersten Lauf danach, bei Tobi dem von 6:30. Bis wann, sagt die App
+// (buero.bis, 16 Uhr): Danach ist niemand mehr im Büro.
+const MAIL_AB = 6 * 60;
+// So fängt der Betreff an – BUERO_TITEL in js/kalender-vorschau.js. Daran
+// hängt die Regel in Tobis Outlook; ein Titel, der anders anfängt, geht nicht
+// hinaus.
+const MAIL_BETREFF = 'Büro-Workout';
+const MAIL_MUSTER = /^[^\s@<>(),;:"']{1,64}@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,180}[A-Za-z0-9])?\.[A-Za-z]{2,24}$/;
+
 // Zeit und Kontingent schonen. Ein Lauf darf bei Google sechs Minuten; nach
 // viereinhalb hört dieser auf, und der Rest kommt im nächsten. Die Antwort an
 // die App wartet nicht so lange: Die App wartet höchstens 45 Sekunden, also
@@ -308,6 +354,9 @@ function einrichten() {
     // steht es weiter unter dem Kalender.
     const todoZeilen = todoEinrichten_(P, Date.now() + 60 * 1000);
     eingangEinrichten_(P, (z) => todoZeilen.push(z));
+    // Die Büro-Mail vor dem Kalender, wie To Do: Dann steht in dessen
+    // Beschreibung gleich, ob heute eine hinausging.
+    mailEinrichten_(P, (z) => todoZeilen.push(z));
     if (meta && !meta.aus) melde(zusammenfassung_(abgleichenSicher_(P, ZEIT_BUDGET_MS)));
     else if (meta) melde('– In der App abgeschaltet: Das Skript gleicht nichts an, bis wieder eine Vorschau kommt.');
     else melde('– Noch keine Vorschau von der App. Bis sie kommt, bleibt der Kalender leer.');
@@ -328,7 +377,8 @@ function einrichten() {
 /**
  * Läuft jede Stunde von selbst (Auslöser). Gleicht – wenn verbunden –
  * Microsoft To Do mit der Liste für heute an, nimmt mit, was im Posteingang
- * „An To Do" liegt (seit v284), danach den Kalender (in dieser Reihenfolge
+ * „An To Do" liegt (seit v284), schickt – wenn eingerichtet und heute fällig
+ * – das Büro-Workout als Mail (seit v285), danach den Kalender (in dieser Reihenfolge
  * seit v278, todoZuerst_()). Bemerkt das Skript einen Fehler,
  * wirft es – dann schickt Google eine Mail („Summary of failures"), statt
  * dass es still stehen bleibt. Ein Fehler bei To Do nur einmal, nicht jede
@@ -343,15 +393,18 @@ function stuendlich() {
   let r;
   let t = null;
   let g = null;
+  let b = null;
   try {
     const P = PropertiesService.getScriptProperties();
     t = todoZuerst_(P, Date.now() + 60 * 1000, true);
     g = todoEingangSicher_(P, Date.now() + EINGANG_MS, true);
+    b = bueroMailSicher_(P);
     r = abgleichenSicher_(P, ZEIT_BUDGET_MS);
   } finally {
     lock.releaseLock();
   }
   console.log(zusammenfassung_(r));
+  if (b) console.log(b);
   if (t && t.gelaufen) console.log(todoSatz_(t));
   if (g.gelaufen && (g.angelegt || g.wartet || g.fehler)) console.log(eingangSatz_(g));
   const fehler = [r.fehler, t && t.melden ? t.fehler : null, g.melden ? g.fehler : null].filter(Boolean);
@@ -513,6 +566,12 @@ function annehmen_(e) {
     // liest und die 25 Sekunden damit um sind.
     const t = todoZuerst_(P, Date.now() + TODO_POST_MS, false);
     if (t && t.gelaufen) console.log(todoSatz_(t));
+    // Die Büro-Mail auch hier (seit v285): Kommt die erste Vorschau mit
+    // Büro-Workout an einem Bürotag um neun, soll die Mail nicht bis zur
+    // nächsten halben Stunde warten. Eine je Tag – war sie schon draußen,
+    // kostet das einen Blick in den Speicher.
+    const b = bueroMailSicher_(P);
+    if (b) console.log(b);
     // Bleibt nach dem Warten nichts übrig, gleicht doPost so gut wie nichts an
     // – offen und folge sagen es, und „weiter" macht es in ein paar Minuten.
     const r = abgleichenSicher_(P, budget());
@@ -1241,6 +1300,8 @@ function beschreibungSchreiben_(P, kal, projekt, meta, r) {
   }
   const todo = todoZeile_(P);
   if (todo) z.push(todo);
+  const mail = mailZeile_(P);
+  if (mail) z.push(mail);
   const h = r.fehler || r.hinweis;
   if (h) z.push('Hinweis: ' + h);
   const text = beschreibungText_(projekt, z);
@@ -1570,8 +1631,17 @@ function nutzlastPruefen_(n, optionen) {
       }
     }
   }
+  if (n.buero !== undefined && !bueroPassend_(n)) return 'buero';
   if (n.v === 2) return fernePruefen_(n, kennung);
   return null;
+}
+
+/** Das Büro-Workout je Tag (seit v285, darf fehlen): { bis, tage: { tag: hash } } – passt das Feld? */
+function bueroPassend_(n) {
+  const b = n.buero;
+  if (!b || typeof b !== 'object' || Array.isArray(b) || !ganz_(b.bis, 0, 1440)) return false;
+  if (!b.tage || typeof b.tage !== 'object' || Array.isArray(b.tage)) return false;
+  return Object.entries(b.tage).every(([tag, h]) => TAG.test(tag) && eigen_(n.tage, tag) && typeof h === 'string' && eigen_(n.texte, h));
 }
 
 /** Fassung 2: die Ferne – null oder 'ferne'. */
@@ -2723,6 +2793,142 @@ function eingangSatz_(g) {
   if (g.serie) teile.push(g.serie + (g.serie === 1 ? ' Serientermin bleibt' : ' Serientermine bleiben') + ' liegen');
   if (g.fehler) teile.push('✗ ' + g.fehler);
   return 'Posteingang „' + EINGANG_NAME + '": ' + teile.join(' · ');
+}
+
+/* ------------------------------------------------------------------ *
+ * Büro-Mail: das Büro-Workout morgens an die Arbeitsadresse (seit v285)
+ *
+ * Tobis Firma lässt keine fremde App an sein Arbeitskonto – To Do dort ist
+ * für das Skript zu. Eine Mail kommt an, und eine Regel in seinem Outlook
+ * macht aus ihr eine Aufgabe (Ordner „Workout", Fähnchen für heute). Was
+ * drinsteht, rechnet die App: buero.tage[heute] der Vorschau – der Tag, an
+ * dem sie morgens das Büro-Workout zeigen würde. Das Skript wählt nur den
+ * Tag und die Stunde.
+ *
+ * Eine Mail je Tag, mit dem ersten Lauf zwischen MAIL_AB und buero.bis
+ * (Berlin). Was danach in der App geschieht (eine Übung für heute nach Hause
+ * verlegt, doch alles zu Hause), holt die Mail nicht zurück: Sie zeigt den
+ * Stand des Morgens, die App den von jetzt. Bleibt das Training liegen,
+ * kommt am nächsten Bürotag eine neue Mail – die alte Aufgabe in Outlook
+ * hakt niemand ab außer Tobi.
+ *
+ * Nur an die eine Adresse aus BUERO_MAIL, die „einrichten" übernommen hat.
+ * Eine Sendung der App kann sie nicht setzen: Wer Kennwort und URL kennt,
+ * soll Termine in „Workout" schreiben können, aber keine Mails verschicken.
+ * ------------------------------------------------------------------ */
+
+/**
+ * Von Hand ausführen: stellt die Büro-Mail ab. Die Adresse ist danach aus
+ * den Skript-Eigenschaften gelöscht. Wieder an: die Adresse oben bei
+ * BUERO_MAIL eintragen und „einrichten" ausführen. Steht sie dort noch,
+ * schaltet das nächste „einrichten" die Mail wieder ein – dann auch die
+ * Zeile leeren.
+ */
+function bueroMailAus() {
+  const P = PropertiesService.getScriptProperties();
+  const war = P.getProperty(P_MAIL_AN);
+  P.deleteProperty(P_MAIL_AN);
+  P.deleteProperty(P_MAIL);
+  const z = war
+    ? '✓ Die Büro-Mail ist abgestellt.' + (BUERO_MAIL ? ' Oben steht die Adresse noch bei BUERO_MAIL – die Zeile leeren, sonst stellt das nächste „einrichten" sie wieder an.' : '')
+    : '– Die Büro-Mail war nicht eingerichtet.';
+  console.log(z);
+  return z;
+}
+
+/** „einrichten": die Adresse aus BUERO_MAIL übernehmen, sagen, was gilt, und – ist heute eine fällig – gleich schicken. */
+function mailEinrichten_(P, melde) {
+  const neu = String(BUERO_MAIL || '').trim();
+  if (neu && !MAIL_MUSTER.test(neu)) {
+    melde('✗ Büro-Mail: Was oben bei BUERO_MAIL steht, ist keine Mail-Adresse. Es gilt weiter, was vorher galt.');
+  } else if (neu && neu !== P.getProperty(P_MAIL_AN)) {
+    P.setProperty(P_MAIL_AN, neu);
+  }
+  const an = P.getProperty(P_MAIL_AN);
+  if (!an) {
+    if (!neu) melde('– Büro-Workout als Mail: nicht eingerichtet (oben bei BUERO_MAIL die Arbeitsadresse eintragen, dann „einrichten").');
+    return;
+  }
+  melde('✓ Büro-Workout als Mail: an Bürotagen ab ' + uhrDe_(MAIL_AB) + ' Uhr an ' + an
+    + (neu ? '' : ' (vom letzten Einrichten)') + '. Abstellen: oben „bueroMailAus".');
+  const b = bueroMailSicher_(P);
+  if (b) melde(b);
+}
+
+/**
+ * Die Büro-Mail für heute schicken, wenn eine fällig ist. Wirft nie – auch
+ * nicht in den Kalender hinein. Gibt einen Satz fürs Protokoll zurück, wenn
+ * etwas geschah (gesendet, gescheitert), sonst null.
+ */
+function bueroMailSicher_(P) {
+  try {
+    return bueroMail_(P);
+  } catch (err) {
+    return '✗ Büro-Mail: ' + bereinigt_(err);
+  }
+}
+
+function bueroMail_(P) {
+  const an = P.getProperty(P_MAIL_AN);
+  if (!an) return null;
+  const jetzt = new Date();
+  const heute = tagIn_(jetzt);
+  const st = jsonSanft_(P.getProperty(P_MAIL)) || {};
+  // Schon draußen: der billigste Fall zuerst, ohne die Vorschau zu lesen.
+  if (st.tag === heute) return null;
+  const uhr = Utilities.formatDate(jetzt, ZONE, 'HH:mm').split(':').map(Number);
+  const minute = uhr[0] * 60 + uhr[1];
+  if (minute < MAIL_AB) return null;
+  // Pflegt den Kalender inzwischen ein anderes Projekt, schläft dieses – auch hier.
+  if (kalenderFremd_(P)) return null;
+  const meta = metaLesenSanft_(P);
+  if (!meta || meta.aus) return null;
+  let n;
+  try {
+    n = vorschauLesen_(P, meta);
+  } catch (err) {
+    // Den beschädigten Speicher meldet der Abgleich des Kalenders.
+    return null;
+  }
+  const b = n.buero;
+  if (!b || !eigen_(b.tage, heute) || minute >= b.bis) return null;
+  const text = n.texte[b.tage[heute]];
+  // Ohne das Wort im Betreff griffe die Regel in Outlook nicht, und die Mail
+  // läge im Posteingang. Dann lieber keine.
+  if (text[0].indexOf(MAIL_BETREFF) !== 0) return null;
+  try {
+    MailApp.sendEmail(an, text[0], text[1] + '\n\n'
+      + 'Abhaken und Hinweise zu den Übungen: in der Workout-App. Den Rest des Trainings machst du zu Hause.\n'
+      + 'Diese Mail schickt dein Skript „Workout-Kalender" an Bürotagen – abstellen: dort „bueroMailAus" ausführen.');
+  } catch (err) {
+    const fehler = bereinigt_(err);
+    // Einmal je Fehler ins Protokoll, nicht jede Stunde wieder.
+    const neu = st.fehler !== fehler;
+    P.setProperty(P_MAIL, JSON.stringify({ tag: st.tag || null, um: st.um || null, titel: st.titel || null, fehler: fehler, fehlerUm: Date.now() }));
+    return neu ? '✗ Büro-Mail: nicht gesendet (' + fehler + ') – der nächste Lauf versucht es wieder.' : null;
+  }
+  P.setProperty(P_MAIL, JSON.stringify({ tag: heute, um: Date.now(), titel: text[0] }));
+  return '✓ Büro-Mail gesendet: „' + text[0] + '".';
+}
+
+/** Eine Zeile für die Beschreibung des Kalenders – ohne die Adresse. null: nicht eingerichtet. */
+function mailZeile_(P) {
+  try {
+    if (!P.getProperty(P_MAIL_AN)) return null;
+    const st = jsonSanft_(P.getProperty(P_MAIL)) || {};
+    const zuletzt = Number.isFinite(st.um) ? 'zuletzt gesendet ' + zeitDe_(st.um) + (st.titel ? ' – „' + st.titel + '"' : '') + '.' : 'eingerichtet, noch keine gesendet.';
+    if (typeof st.fehler === 'string' && st.fehler) {
+      return 'Büro-Mail: ✗ ' + zeitDe_(st.fehlerUm) + ' nicht gesendet (' + bereinigt_(st.fehler) + '). Davor ' + zuletzt;
+    }
+    return 'Büro-Mail: ' + zuletzt;
+  } catch (err) {
+    return null;
+  }
+}
+
+/** Minuten nach Mitternacht als Uhrzeit: 360 → „6:00". */
+function uhrDe_(minuten) {
+  return Math.floor(minuten / 60) + ':' + ('0' + (minuten % 60)).slice(-2);
 }
 
 /* ------------------------------------------------------------------ *

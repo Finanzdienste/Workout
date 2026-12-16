@@ -167,13 +167,14 @@ export default [
         Session: 'readonly',
         Utilities: 'readonly',
         UrlFetchApp: 'readonly',
+        MailApp: 'readonly',
         Logger: 'readonly',
         console: 'readonly',
       },
     },
     rules: {
       'no-unused-vars': ['error', {
-        args: 'none', caughtErrors: 'none', varsIgnorePattern: '^(einrichten|stuendlich|abgleichen|weiter|doGet|doPost|todoVerbinden|todoWarten|todoTrennen|todoEingang)$',
+        args: 'none', caughtErrors: 'none', varsIgnorePattern: '^(einrichten|stuendlich|abgleichen|weiter|doGet|doPost|todoVerbinden|todoWarten|todoTrennen|todoEingang|bueroMailAus)$',
       }],
       'no-fallthrough': 'error',
       'consistent-return': 'error',

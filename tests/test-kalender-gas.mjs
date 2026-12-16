@@ -126,6 +126,17 @@
  *      scheitert), nichts verloren (ein Termin, den To Do nicht nimmt, bleibt
  *      liegen und hält die anderen nicht auf – einmal gemeldet), kein fremder
  *      Kalender angefasst, Serientermine bleiben liegen, höchstens 20 je Lauf.
+ *  15. Das Büro-Workout als Mail (v285): „Ich benutz bei der Arbeit ja meinen
+ *      Outlook to Do Liste. Kann man das nicht connecten?" – Tobis Firma lässt
+ *      keine fremde App an sein Arbeitskonto, eine Mail kommt hinein, und eine
+ *      Regel in seinem Outlook macht aus ihr eine Aufgabe. Die App schickt je
+ *      Tag das Büro-Workout mit (`buero`), das Skript schickt es an Bürotagen
+ *      mit dem ersten Lauf ab 6 Uhr an die Adresse aus BUERO_MAIL: genau eine
+ *      Mail je Tag, der Betreff fängt mit „Büro-Workout" an (daran hängt die
+ *      Regel), keine am Wochenende, keine vor 6 und keine ab 16 Uhr, keine,
+ *      wenn die Einheit angefangen ist, keine ohne Adresse – und nie an eine
+ *      Adresse aus einer Sendung. Scheitert das Senden, wirft nichts, der
+ *      Kalender läuft weiter, und die nächste Stunde versucht es wieder.
  */
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -294,6 +305,28 @@ if (!GAS) {
   // v278: dasselbe Training, gleich nach dem letzten Satz geschickt – am Montagabend.
   nutz2('TodoGleich', await rechne2(zT, '2026-10-26T18:25:00+01:00'), 'handy-tobi', 32, '2026-10-26T18:25:00+01:00');
 
+  // Das Büro-Workout als Mail (Abschnitt 15): derselbe Stand mit „Büro +
+  // Zuhause". Workout 9 steht am Mo 26.10. an – am Sonntagabend geschickt
+  // (BueroSo), am Montagmittag (BueroMo), und einmal zu Hause angefangen
+  // (BueroAn: dann steht morgens kein Büro-Workout mehr da).
+  const buero = () => Object.assign(kopie(), { teilen: true, mode: 'db' });
+  nutz2('BueroSo', await rechne2(buero(), '2026-10-25T20:00:00+01:00'), 'handy-tobi', 41, '2026-10-25T20:00:00+01:00');
+  nutz2('BueroMo', await rechne2(buero(), '2026-10-26T12:00:00+01:00'), 'handy-tobi', 43, '2026-10-26T12:00:00+01:00');
+  {
+    const z = buero();
+    z.log[9] = { mode: 'db', db: { [erste(9)]: satz(1) }, bw: {}, startedOn: '2026-10-26', zuletzt: um('2026-10-26T07:40:00+01:00') };
+    nutz2('BueroAn', await rechne2(z, '2026-10-26T07:45:00+01:00'), 'handy-tobi', 42, '2026-10-26T07:45:00+01:00');
+  }
+  // Dieselbe Vorschau im alten Vertrag – so bekäme sie ein Skript der Fassung 1.
+  N.BueroV1 = V.nutzlastBauen(await rechne(buero(), '2026-10-26T12:00:00+01:00'), {
+    token: TOKEN, geraet: 'handy-tobi', seq: 44, gesendet: um('2026-10-26T12:00:00+01:00'), app: 'v285',
+  });
+  check(['BueroSo', 'BueroMo'].every((k) => N2[k].buero && N2[k].buero.bis === 960 && N2[k].buero.tage['2026-10-26'] && !N2[k].buero.tage['2026-10-25']
+    && !N2[k].buero.tage['2026-10-31']) && N.BueroV1.buero && N.BueroV1.v === 1,
+  'Büro: die Vorschau trägt das Büro-Workout für Mo 26.10. (bis 16 Uhr), nicht für So 25.10. und Sa 31.10. – auch im alten Vertrag');
+  check(N2.BueroSo.buero.tage['2026-10-26'] === N2.BueroMo.buero.tage['2026-10-26'] && !N2.BueroAn.buero.tage['2026-10-26'] && !N2.TodoVor.buero,
+    'Büro: Sonntagabend und Montagmittag derselbe Text; zu Hause angefangen steht für heute keiner da; ohne „Büro + Zuhause" fehlt das Feld');
+
   const groessen = Object.entries(N).map(([k, n]) => `${k} ${(V.nutzlastBytes(n) / 1024).toFixed(1)}`);
   zeige(`Nutzlasten (KiB): ${groessen.join(', ')}`);
   zeige(`Fassung 2 (KiB): ${Object.entries(N2).map(([k, n]) => `${k} ${(V.nutzlastBytes(n) / 1024).toFixed(1)}`).join(', ')}`);
@@ -381,6 +414,17 @@ class Welt {
         this.netzAufrufe += 1;
         if (!this.ms) throw new Error(`Diese Prüfung kennt kein Netz: ${url}`);
         return this.ms.fetch(url, o);
+      },
+    };
+    // Mails (Abschnitt 15): was hinausging, und – wenn eine Prüfung es
+    // einstellt – der Fehler, mit dem Google das Senden abweist.
+    this.mails = [];
+    this.mailFehler = null;
+    this.MailApp = {
+      sendEmail: (an, betreff, text, ...rest) => {
+        if (rest.length || typeof an !== 'string' || typeof betreff !== 'string' || typeof text !== 'string') throw new Error('sendEmail: nur (an, betreff, text)');
+        if (this.mailFehler) throw new Error(this.mailFehler);
+        this.mails.push({ an, betreff, text, um: this.jetzt });
       },
     };
     this.haupt = new Kal(this, 'Tobi', { zone: BERLIN });
@@ -695,7 +739,7 @@ function projekt(welt, code = CODE) {
   const laden = (quelle) => {
     const ctx = vm.createContext({
       CalendarApp: welt.CalendarApp, Utilities, PropertiesService: { getScriptProperties: () => store }, LockService, ContentService, ScriptApp,
-      UrlFetchApp: welt.UrlFetchApp,
+      UrlFetchApp: welt.UrlFetchApp, MailApp: welt.MailApp,
       Session: { getScriptTimeZone: () => 'America/Los_Angeles' }, console: konsole, __uhr: () => welt.jetzt,
     });
     // Wie Apps Script: kein Intl, und `new Date()` ist die Uhr der Welt.
@@ -841,7 +885,7 @@ check(!/^[A-Za-z0-9_-]{16,128}$/.test(PLATZHALTER), 'der Platzhalter selbst ist 
   const funktionen = [...VORLAGE.matchAll(/^function (\w+)\(/gm)].map((m) => m[1]);
   const oeffentlich = funktionen.filter((f) => !f.endsWith('_'));
   check(funktionen[0] === 'einrichten', 'Vorlage: „einrichten" ist die erste Funktion – im Editor ist sie damit schon ausgewählt');
-  check(gleich(oeffentlich.sort(), ['abgleichen', 'doGet', 'doPost', 'einrichten', 'stuendlich', 'todoEingang', 'todoTrennen', 'todoVerbinden', 'todoWarten', 'weiter']),
+  check(gleich(oeffentlich.sort(), ['abgleichen', 'bueroMailAus', 'doGet', 'doPost', 'einrichten', 'stuendlich', 'todoEingang', 'todoTrennen', 'todoVerbinden', 'todoWarten', 'weiter']),
     `Vorlage: oben auswählbar nur ${oeffentlich.join(', ')} – alles andere endet auf _`);
 }
 {
@@ -3099,6 +3143,205 @@ class Microsoft {
     const wurf = stuendlichMit(p, '2026-10-26T16:30:00+01:00');
     check(kalAusloeser(p).length === 0 && /Der Kalender „An To Do" bleibt stehen/.test(tr) && !wurf && !t2.weg && ms.aufrufe.length === vorT && !k.weg,
       'getrennt: der Kalender-Auslöser ist weg, der Kalender bleibt, aus einem Termin wird keine Aufgabe – kein Aufruf bei Microsoft');
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 15. Das Büro-Workout als Mail (v285)
+ *
+ *     „Ich benutz bei der Arbeit ja meinen Outlook to Do Liste. Kann man das
+ *      nicht connecten?" – „Mail mit Fähnchen ist doch gut, wir können die
+ *      mails ja bestimmt automatisiert ausblenden oder in nen unterordner
+ *      ablegen"
+ *
+ * Tobis Firma lässt keine fremde App an sein Arbeitskonto (16.12.2026:
+ * „Administratorgenehmigung erforderlich"). Eine Mail kommt hinein, und die
+ * Regel in seinem Outlook – Absender und „Büro-Workout" im Betreff → Ordner,
+ * Fähnchen für heute – macht aus ihr eine Aufgabe. Hier: dass genau die eine
+ * Mail hinausgeht, mit diesem Betreff, an diese Adresse, und sonst keine.
+ * ------------------------------------------------------------------ */
+
+{
+  const ADR = 'buero@firma.example';
+  const ZEILE = "const BUERO_MAIL = '';";
+  check(VORLAGE.split(ZEILE).length === 2 && !/^const BUERO_MAIL = '[^']+';$/m.test(VORLAGE),
+    'Vorlage: BUERO_MAIL steht in einer Zeile für sich und ist leer – keine Adresse im Repository');
+  const mitMail = (code, adr) => code.replace(ZEILE, `const BUERO_MAIL = '${adr}';`);
+  const stunde = (p, jetzt) => {
+    let wurf = null;
+    let r = null;
+    try { r = feuern(p, jetzt); } catch (x) { wurf = x; }
+    return { r, wurf };
+  };
+  const zeileM = (w) => workout(w).beschreibung.split('\n').find((z) => z.startsWith('Büro-Mail')) || null;
+  const h = N2.BueroSo.buero.tage['2026-10-26'];
+  const [titel, liste] = N2.BueroSo.texte[h];
+  check(/^Büro-Workout · \d+ Übung(en)? · \d+ S(atz|ätze)$/.test(titel) && liste.split('\n').length >= 1 && liste.split('\n').every((z) => /^• \d+ × \S+ \S/.test(z)),
+    `der Text, den die App mitschickt: „${titel}" und darunter die Übungen (${liste.split('\n').length})`);
+  /** Sonntagabend eingerichtet, die Vorschau vom Sonntagabend liegt da. */
+  const los = (code = mitMail(CODE, ADR)) => {
+    const w = new Welt('2026-10-25T19:00:00+01:00');
+    const p = mitWelt(w, code);
+    const ein = p.g.einrichten();
+    w.jetzt = um('2026-10-25T20:00:05+01:00');
+    const a = post(p, N2.BueroSo).a;
+    return { w, p, ein, a };
+  };
+
+  {
+    // a) Ohne Adresse: nichts – auch nicht an eine Adresse, die mit der Sendung kommt.
+    const w = new Welt('2026-10-26T11:00:00+01:00');
+    const p = mitWelt(w, CODE);
+    const ein = p.g.einrichten();
+    w.jetzt = um('2026-10-26T12:00:05+01:00');
+    const a = post(p, { ...N2.BueroMo, bueroMail: 'x@angreifer.example', buero: { ...N2.BueroMo.buero, an: 'x@angreifer.example' } }).a;
+    const { wurf } = stunde(p, '2026-10-26T12:30:00+01:00');
+    check(/– Büro-Workout als Mail: nicht eingerichtet/.test(ein) && a.ok && a.code === 'angekommen' && !wurf && w.mails.length === 0
+      && !p.props.has('workout.mail.an') && zeileM(w) === null,
+    'ohne Adresse im Code: „einrichten" sagt es, die Vorschau mit Büro-Workout wird angenommen, und keine Mail geht hinaus – auch nicht an eine Adresse aus der Sendung');
+  }
+
+  {
+    // b) ★ Tobis Woche: Sonntagabend eingerichtet, Montag früh die Mail.
+    const { w, p, ein, a } = los();
+    check(new RegExp(`✓ Büro-Workout als Mail: an Bürotagen ab 6:00 Uhr an ${ADR.replace('.', '\\.')}\\. Abstellen`).test(ein)
+      && p.props.get('workout.mail.an') === ADR && a.ok && w.mails.length === 0,
+    '„einrichten" übernimmt die Adresse aus BUERO_MAIL und sagt es; am Sonntagabend geht keine Mail hinaus (sonntags steht kein Büro-Workout an)');
+    stunde(p, '2026-10-25T23:30:00+01:00');
+    stunde(p, '2026-10-26T05:30:00+01:00');
+    check(w.mails.length === 0 && zeileM(w) === 'Büro-Mail: eingerichtet, noch keine gesendet.',
+      `Montag 5:30: noch keine – vor 6 Uhr geht nichts hinaus („${zeileM(w)}")`);
+    const { r, wurf } = stunde(p, '2026-10-26T06:30:00+01:00');
+    const m = w.mails[0] || {};
+    check(!wurf && r && r.tag === '2026-10-26' && w.mails.length === 1 && m.an === ADR && m.betreff === titel && m.betreff.startsWith('Büro-Workout')
+      && m.text.startsWith(`${liste}\n\n`) && /bueroMailAus/.test(m.text) && uhrB(m.um) === '06:30',
+    `★ Montag 6:30: genau eine Mail an die Adresse – Betreff „${m.betreff}", darin die Übungen und wie man sie abstellt`);
+    check(zeileM(w) === `Büro-Mail: zuletzt gesendet 26.10.2026 06:30 – „${titel}".` && !workout(w).beschreibung.includes('@firma')
+      && p.protokoll.some((z) => z === `✓ Büro-Mail gesendet: „${titel}".`),
+    `im Kalender steht, wann sie hinausging – ohne die Adresse („${zeileM(w)}")`);
+    stunde(p, '2026-10-26T07:30:00+01:00');
+    stunde(p, '2026-10-26T08:30:00+01:00');
+    w.jetzt = um('2026-10-26T12:00:05+01:00');
+    const a2 = post(p, N2.BueroMo);
+    stunde(p, '2026-10-26T12:30:00+01:00');
+    check(w.mails.length === 1 && a2.a.ok && a2.a.code === 'angekommen' && !a2.roh.includes('@'),
+      'die Stunden danach und eine neue Sendung der App am Mittag: keine zweite Mail – eine je Tag; die Antwort an die App nennt keine Adresse');
+    stunde(p, '2026-10-27T05:30:00+01:00');
+    const vorSechs = w.mails.length;
+    stunde(p, '2026-10-27T06:30:00+01:00');
+    check(vorSechs === 1 && w.mails.length === 2 && tagB(w.mails[1].um) === '2026-10-27' && w.mails[1].betreff.startsWith('Büro-Workout'),
+      'Dienstag, das Training blieb liegen: um 6:30 die Mail für den neuen Tag');
+    for (const tag of ['28', '29', '30']) stunde(p, `2026-10-${tag}T06:30:00+01:00`);
+    const freitag = w.mails.length;
+    stunde(p, '2026-10-31T06:30:00+01:00');
+    stunde(p, '2026-10-31T10:30:00+01:00');
+    stunde(p, '2026-11-01T06:30:00+01:00');
+    const wochenende = w.mails.length;
+    stunde(p, '2026-11-02T06:30:00+01:00');
+    check(freitag === 5 && wochenende === 5 && w.mails.length === 6 && tagB(w.mails[5].um) === '2026-11-02'
+      && w.mails.every((x) => x.an === ADR && uhrB(x.um) === '06:30'),
+    'Mittwoch bis Freitag je eine, Samstag und Sonntag keine, Montag wieder – jede um 6:30 an dieselbe Adresse');
+  }
+
+  {
+    // c) Die erste Vorschau kommt erst am Vormittag: sofort – und ab 16 Uhr nicht mehr.
+    const vormittag = () => {
+      const w = new Welt('2026-10-26T09:00:00+01:00');
+      const p = mitWelt(w, mitMail(CODE, ADR));
+      p.g.einrichten();
+      return { w, p };
+    };
+    const { w, p } = vormittag();
+    w.jetzt = um('2026-10-26T12:00:05+01:00');
+    const a = post(p, N2.BueroMo).a;
+    check(a.ok && a.code === 'angekommen' && w.mails.length === 1 && uhrB(w.mails[0].um) === '12:00' && w.mails[0].betreff === titel
+      && /^Büro-Mail: zuletzt gesendet 26\.10\.2026 12:00/.test(zeileM(w) || ''),
+    'die Sendung kommt um 12 Uhr an einem Bürotag: Die Mail geht gleich mit hinaus, nicht erst zur nächsten halben Stunde');
+    const z = vormittag();
+    z.w.jetzt = um('2026-10-26T16:00:05+01:00');
+    const a2 = post(z.p, N2.BueroMo).a;
+    stunde(z.p, '2026-10-26T16:30:00+01:00');
+    stunde(z.p, '2026-10-26T23:30:00+01:00');
+    check(a2.ok && z.w.mails.length === 0, 'dieselbe Sendung um 16 Uhr: keine Mail mehr – dann ist niemand mehr im Büro (buero.bis der App)');
+    stunde(z.p, '2026-10-27T06:30:00+01:00');
+    check(z.w.mails.length === 1, 'und am nächsten Morgen kommt die für Dienstag');
+  }
+
+  {
+    // d) Die Einheit ist schon angefangen (zu Hause, vor der Arbeit): kein Büro-Workout, keine Mail.
+    const w = new Welt('2026-10-26T05:00:00+01:00');
+    const p = mitWelt(w, mitMail(CODE, ADR));
+    p.g.einrichten();
+    w.jetzt = um('2026-10-26T07:45:05+01:00');
+    const a = post(p, N2.BueroAn).a;
+    stunde(p, '2026-10-26T08:30:00+01:00');
+    check(a.ok && w.mails.length === 0, 'die Einheit ist um 7:40 zu Hause angefangen: Für heute steht kein Büro-Workout mehr da, und keine Mail geht hinaus');
+  }
+
+  {
+    // e) Google nimmt die Mail nicht an: nichts wirft, der Kalender läuft, die nächste Stunde versucht es wieder.
+    const { w, p } = los();
+    w.mailFehler = 'Service invoked too many times for one day: email.';
+    const { r, wurf } = stunde(p, '2026-10-26T06:30:00+01:00');
+    const gemeldet = () => p.protokoll.filter((z) => z.startsWith('✗ Büro-Mail')).length;
+    check(!wurf && r && r.tag === '2026-10-26' && !r.fehler && w.mails.length === 0 && gemeldet() === 1
+      && /^Büro-Mail: ✗ 26\.10\.2026 06:30 nicht gesendet \(Service invoked/.test(zeileM(w) || ''),
+    `das Senden scheitert: Der Lauf wirft nicht, der Kalender ist angeglichen, und es steht da („${(zeileM(w) || '').slice(0, 70)}…")`);
+    stunde(p, '2026-10-26T07:30:00+01:00');
+    check(w.mails.length === 0 && gemeldet() === 1, 'die Stunde danach scheitert wieder – im Protokoll steht es nur einmal');
+    w.mailFehler = null;
+    stunde(p, '2026-10-26T08:30:00+01:00');
+    check(w.mails.length === 1 && uhrB(w.mails[0].um) === '08:30' && zeileM(w) === `Büro-Mail: zuletzt gesendet 26.10.2026 08:30 – „${titel}".`,
+      'sobald Google wieder annimmt, geht sie hinaus – einmal – und der Fehler ist aus der Beschreibung');
+  }
+
+  {
+    // f) Neuer Code ohne Adresse: Sie gilt weiter. Abstellen. Und Unsinn in der Zeile.
+    const { w, p } = los();
+    p.ersetzen(CODE);
+    const ein2 = p.g.einrichten();
+    stunde(p, '2026-10-26T06:30:00+01:00');
+    check(new RegExp(`an ${ADR.replace('.', '\\.')} \\(vom letzten Einrichten\\)`).test(ein2) && w.mails.length === 1 && w.mails[0].an === ADR,
+      'neuer Code mit leerer Zeile: Die Adresse vom letzten Einrichten gilt weiter, und die Mail kommt');
+    const aus = p.g.bueroMailAus();
+    stunde(p, '2026-10-27T06:30:00+01:00');
+    check(/✓ Die Büro-Mail ist abgestellt\./.test(aus) && !p.props.has('workout.mail.an') && !p.props.has('workout.mail')
+      && w.mails.length === 1 && zeileM(w) === null && /war nicht eingerichtet/.test(p.g.bueroMailAus()),
+    '„bueroMailAus": die Adresse ist aus dem Speicher, am nächsten Morgen keine Mail, und die Zeile im Kalender ist weg');
+    p.ersetzen(mitMail(CODE, 'kein-at-zeichen'));
+    const ein3 = p.g.einrichten();
+    stunde(p, '2026-10-28T06:30:00+01:00');
+    check(/✗ Büro-Mail: Was oben bei BUERO_MAIL steht, ist keine Mail-Adresse/.test(ein3) && !p.props.has('workout.mail.an') && w.mails.length === 1,
+      'steht in der Zeile keine Adresse („kein-at-zeichen"): „einrichten" sagt es, und nichts geht hinaus');
+    p.ersetzen(mitMail(CODE, ADR));
+    p.g.einrichten();
+    check(w.mails.length === 2 && tagB(w.mails[1].um) === '2026-10-28',
+      'die Adresse wieder eingetragen, an einem Bürotag um halb sieben: „einrichten" schickt die Mail für heute gleich mit');
+  }
+
+  {
+    // g) Der Vertrag: ein Feld, das nicht passt, wird abgewiesen; ein Skript der Fassung 1 nimmt die Sendung trotzdem.
+    const w = new Welt('2026-10-26T11:00:00+01:00');
+    const p = mitWelt(w, mitMail(CODE, ADR));
+    p.g.einrichten();
+    w.jetzt = um('2026-10-26T12:00:05+01:00');
+    const kaputt = [
+      { ...N2.BueroMo.buero, tage: { ...N2.BueroMo.buero.tage, '2030-01-01': h } },
+      { ...N2.BueroMo.buero, tage: { '2026-10-26': 'gibtesnicht' } },
+      { ...N2.BueroMo.buero, bis: 2000 },
+      { bis: 960, tage: [] },
+      'ja',
+    ].map((buero) => post(p, { ...N2.BueroMo, buero }).a);
+    check(kaputt.every((a) => !a.ok && a.code === 'format' && /\(buero\)/.test(a.hinweis || '')) && w.mails.length === 0,
+      'ein Büro-Feld, das nicht passt (ein Tag außerhalb der Vorschau, ein Text, den es nicht gibt, eine Uhrzeit über 24 Uhr): abgewiesen als „format", keine Mail');
+    const w1 = new Welt('2026-10-26T11:00:00+01:00');
+    const p1 = mitWelt(w1, CODE1);
+    p1.fassung1 = true;
+    p1.g.einrichten();
+    w1.jetzt = um('2026-10-26T12:00:05+01:00');
+    const a1 = post(p1, N.BueroV1).a;
+    check(a1.ok && a1.code === 'angekommen' && a1.version === 1 && w1.mails.length === 0,
+      'ein Skript der Fassung 1 nimmt dieselbe Vorschau an und übergeht das Feld – die App muss nicht wissen, welcher Code läuft');
   }
 }
 

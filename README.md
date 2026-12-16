@@ -4665,6 +4665,127 @@ zweites Projekt übernimmt ihn; 503 und gescheitertes Löschen ohne Doppel;
 ein abgelehnter Termin hält die anderen nicht auf und wird einmal gemeldet;
 Serie, 25 auf einmal, Anmeldung weg, getrennt. Gegen v283 rot.
 
+#### Das Büro-Workout als Mail ins Arbeits-Outlook (v285)
+
+> *„Ich benutz bei der Arbeit ja meinen Outlook to Do Liste. Kann man das
+> nicht connecten?"* – *„Ja das Arbeits Workout soll dann bei der Arbeit
+> stehen"* – *„Mail mit Fähnchen ist doch gut, wir können die mails ja
+> bestimmt automatisiert ausblenden oder in nen unterordner ablegen oder iwie
+> sowas sodass ich sie nicht sehe sondern nur die Todos"* (Tobi, 15. und
+> 16.12.2026)
+
+**Was vorher war.** Das Skript trägt das Workout in Tobis privates To Do
+ein. Bei der Arbeit benutzt er das To Do seines Arbeitskontos – ein anderes
+Microsoft-Konto, in einer Firma.
+
+**Was probiert wurde, und warum es nicht geht.** Am 16.12. hat Tobi die
+Microsoft-App „Workout" für Arbeitskonten geöffnet (Manifest,
+`signInAudience`: `AzureADandPersonalMicrosoftAccount` – vorher
+`PersonalMicrosoftAccount`, AADSTS9002346) und sich mit einem Gerätecode
+gegen `/organizations` am Arbeitskonto angemeldet. Antwort von Microsoft:
+*„Administratorgenehmigung erforderlich – Workout, nicht überprüft"*. Seine
+Firma lässt Mitarbeiter keiner fremden App Zugriff geben; ohne die IT kommt
+kein Skript an dieses To Do. Das Manifest steht seitdem so (für das private
+To Do ändert es nichts).
+
+**Was jetzt gilt.** Eine Mail kommt hinein, und Outlook macht aus einer Mail
+mit Fähnchen eine Aufgabe in To Do. Drei Teile:
+
+1. **Die App** rechnet je Tag der Vorschau mit, ob morgens ein Büro-Workout
+   dasteht, und was darin ist – `bueroText()` in `js/kalender-vorschau.js`,
+   mit `bueroVorgabe()` aus `js/plan.js`, derselben Funktion, nach der die
+   Startseite es zeigt. Das geht als Feld `buero` mit in die Sendung:
+   `{ bis: 960, tage: { "2026-12-17": hash } }`, der Text steht wie alle
+   anderen in `texte` („Büro-Workout · 2 Übungen · 5 Sätze", darunter die
+   Übungen). Nur mit *Büro + Zuhause*; sonst fehlt das Feld, und die Sendung
+   ist Byte für Byte die alte. Ein Skript ohne Mail (vor v285, auch
+   Fassung 1) übergeht es – `FASSUNG` bleibt 2.
+2. **Das Skript** (`kalender/workout-kalender.gs`, Abschnitt „Büro-Mail")
+   schickt an einem Tag, der in `buero.tage` steht, mit dem ersten Lauf ab
+   6 Uhr (bei Tobi 6:30) eine Mail an die Arbeitsadresse: Betreff der Titel,
+   Text die Übungen. Eine je Tag (`workout.mail` in den
+   Skript-Eigenschaften), nicht mehr ab `buero.bis` (16 Uhr), auch gleich
+   beim Annehmen einer Sendung und in `einrichten`. Scheitert das Senden,
+   wirft nichts; die nächste Stunde versucht es wieder. Die Beschreibung des
+   Kalenders „Workout" sagt es: *„Büro-Mail: zuletzt gesendet 17.12.2026
+   06:30 – „Büro-Workout · …""* – so lässt es sich über den
+   Kalender-Connector nachsehen.
+3. **Outlook bei der Arbeit** (klassisches Outlook, die Regel läuft nur dort
+   und nur, solange es offen ist – im neuen Outlook und im Browser kann eine
+   Regel kein Fähnchen setzen): Regel „Büro-Workout" – Absender Tobis
+   Gmail-Adresse **und** „Büro-Workout" im Betreff → in den Ordner
+   *Posteingang/Workout* verschieben und zur Nachverfolgung für heute
+   kennzeichnen. Am 16.12. per PowerShell angelegt (Outlook-COM; der
+   Zielordner ließ sich nur über `InvokeMember('Folder', SetProperty, …)`
+   setzen, eine einfache Zuweisung kam bei Outlook nicht an) und mit einer
+   Testmail geprüft: Sie lag mit Fähnchen im Ordner und stand in der
+   Aufgabenliste, fällig am selben Tag.
+
+**Wo die Adresse steht.** Nicht im Repository (es ist öffentlich) und nicht
+in der Sendung der App: Wer Kennwort und URL des Skripts kennt, soll Termine
+in „Workout" schreiben können, aber keine Mails an eine Adresse seiner Wahl
+auslösen. Sie steht einmal im Code in Tobis Google-Konto, in der Zeile
+`const BUERO_MAIL = '';` – `einrichten` übernimmt sie in die
+Skript-Eigenschaften (`workout.mail.an`). Ein späterer Code aus der App hat
+die Zeile wieder leer; dann gilt die gemerkte weiter. Abstellen:
+`bueroMailAus` im Editor ausführen.
+
+**Der Betreff ist ein Vertrag.** Die Regel in Outlook sucht „Büro-Workout" im
+Betreff. `BUERO_TITEL` in `js/kalender-vorschau.js` und `MAIL_BETREFF` im
+Skript halten das Wort fest; fängt ein Titel anders an, schickt das Skript
+ihn nicht – eine Mail ohne Fähnchen läge im Posteingang, und genau das
+wollte Tobi nicht.
+
+**Für heute zählt der Morgen.** `bueroVorgabe()` fragt nach der Uhrzeit (ab
+16 Uhr kein Büro mehr). Die Vorschau fragt für jeden Tag mit 0:05 Uhr, auch
+für heute – sonst fiele der Eintrag um 16 Uhr heraus, und die App schickte
+eine neue Sendung, nur weil es 16 Uhr geworden ist (README „Büro + Zuhause
+von selbst": „So schreibt die Uhrzeit keinen Stand um"). Ob es zu spät ist,
+entscheidet das Skript an `buero.bis`. Ist an dem Tag schon trainiert
+(`store.trainiertAm()`), steht keins da: Die Liste für heute rechnet mit der
+3-Stunden-Regel, die eine liegen gelassene Einheit abschließt, und ohne
+diese Frage stünde dahinter die nächste als Büro-Workout.
+
+**Grenzen, ehrlich.**
+- Abhaken muss Tobi die Aufgabe in Outlook selbst. Das Skript kommt nicht in
+  das Postfach; es weiß nicht, ob die Mail ankam, ob die Regel griff, ob er
+  trainiert hat.
+- Die Mail zeigt den Stand vom Morgen. Verlegt er danach eine Übung nach
+  Hause oder macht alles zu Hause, bleibt die Aufgabe, wie sie ist.
+- Bleibt das Training liegen, kommt am nächsten Bürotag eine neue Mail; die
+  alte Aufgabe steht dann überfällig daneben.
+- Feiertage nur die bundesweiten (`feiertag()` in `js/buero.js`), Urlaub
+  kennt die App nicht – dann kommt die Mail trotzdem.
+- Die Vorschau reicht 42 Tage. Öffnet Tobi die App sechs Wochen nicht mit
+  Netz, kommt keine Mail mehr (wie der Kalender nicht mehr verschiebt).
+- `MailApp` braucht ein neues Recht (`script.send_mail`). Nach dem Einfügen
+  des Codes läuft der stündliche Auslöser erst wieder, wenn `einrichten`
+  einmal ausgeführt und der Zugriff erlaubt ist – wie bei jedem neuen Code.
+- Das Dead-Bug-Stück hinter dem Büro-Workout steht nicht in der Mail (es
+  hängt an den Beschwerden, die `js/app.js` auswertet).
+
+**Tobi muss einmal:** *Mehr → Google Kalender → Code kopieren*, in Apps
+Script alles ersetzen, in der Zeile `const BUERO_MAIL = '';` die
+Arbeitsadresse zwischen die Anführungszeichen schreiben, speichern,
+`einrichten` ausführen (Zugriff erlauben; im Protokoll steht „✓ Büro-Workout
+als Mail: an Bürotagen ab 6:00 Uhr an …"), dann *Neue Version* bereitstellen.
+
+**Geprüft.** `tests/test-kalender-gas.mjs`, Abschnitt 15 (25 Prüfungen, mit
+nachgebautem `MailApp`): ohne Adresse keine Mail, auch nicht an eine Adresse
+aus der Sendung; Sonntagabend eingerichtet → Montag 5:30 keine, 6:30 genau
+eine mit Betreff und Übungen, die Stunden danach und eine neue Sendung am
+Mittag keine zweite; Dienstag bis Freitag je eine, Samstag und Sonntag
+keine; eine Sendung um 12 Uhr schickt sie gleich mit, um 16 Uhr nicht mehr;
+zu Hause angefangen → keine; Google weist das Senden ab → der Lauf wirft
+nicht, der Kalender ist angeglichen, es steht einmal im Protokoll, später
+geht sie hinaus; neuer Code mit leerer Zeile, `bueroMailAus`, Unsinn in der
+Zeile; ein Feld, das nicht passt → „format"; Fassung 1 nimmt die Sendung an.
+`tests/test-kalender-vorschau.mjs`, Abschnitt 8 (15 Prüfungen): Montag bis
+Freitag ja, Wochenende und 25.12./1.1. nein, um 17 Uhr dasselbe wie um 12,
+„Heute zu Hause" nur für heute, heute schon trainiert, ohne *Büro + Zuhause*
+kein Feld, und im Browser zeigt die App an vier Tagen um 8 Uhr genau das
+Büro-Workout der Vorschau. Beide gegen v284 rot.
+
 ## Übungsvorrat
 
 ### Die Langhantel war ein Jahr lang unsichtbar

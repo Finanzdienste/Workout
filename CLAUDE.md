@@ -197,8 +197,33 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   ältere Code. Der stündliche Lauf kommt bei Tobi zur halben Stunde; eine
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
-## Stand (15.12.2026)
-- Workout v284: **Posteingang „An To Do"** im Skript
+## Stand (16.12.2026)
+- Workout v285: **Büro-Workout als Mail ins Arbeits-Outlook.** Die App
+  schickt je Tag der Vorschau das Büro-Workout mit (Feld `buero`,
+  `bueroText()` in `js/kalender-vorschau.js`, nur mit *Büro + Zuhause*), das
+  Skript schickt es an Bürotagen mit dem ersten Lauf ab 6 Uhr an die
+  Arbeitsadresse (`bueroMail_()`, `MailApp`; eine je Tag, nicht ab 16 Uhr,
+  nicht wenn heute schon trainiert ist). In Tobis klassischem Outlook bei der
+  Arbeit legt die Regel „Büro-Workout" (Absender sein Gmail + „Büro-Workout"
+  im Betreff) sie in *Posteingang/Workout* und setzt ein Fähnchen für heute –
+  so steht sie in seinem Arbeits-To-Do (am 16.12. mit einer Testmail
+  gesehen). **Der Betreff muss mit „Büro-Workout" anfangen** (`BUERO_TITEL`,
+  `MAIL_BETREFF`). Die Arbeitsadresse steht nur im Code in seinem
+  Google-Konto (`const BUERO_MAIL = '';`, von `einrichten` in die
+  Skript-Eigenschaften übernommen) – **nie ins Repo oder in Notizen**.
+  Direkt ins Arbeits-To-Do geht nicht: Die Firma verlangt eine
+  Administratorgenehmigung (am 16.12. mit Gerätecode gegen `/organizations`
+  gesehen; die Microsoft-App nimmt seitdem auch Arbeitskonten,
+  `signInAudience` `AzureADandPersonalMicrosoftAccount`). Nachsehen: Die
+  Beschreibung des Kalenders „Workout" hat die Zeile „Büro-Mail: zuletzt
+  gesendet …"; fehlt sie, ist die Adresse nicht eingerichtet oder es läuft
+  älterer Code. `FASSUNG` bleibt 2. README „Das Büro-Workout als Mail ins
+  Arbeits-Outlook", Tests `tests/test-kalender-gas.mjs` Abschnitt 15,
+  `tests/test-kalender-vorschau.mjs` Abschnitt 8. **Noch nicht gesehen:**
+  Tobi muss den Code einspielen, die Adresse eintragen und `einrichten`
+  ausführen (neues Recht zum Mail-Senden); ob die echte Mail morgens kommt
+  und die Regel greift, zeigt der erste Bürotag danach.
+- Davor v284: **Posteingang „An To Do"** im Skript
   (`kalender/workout-kalender.gs`, `todoEingang()`): ein zweiter eigener
   Kalender; ein Termin dort wird zur Aufgabe in To Do (Standardliste
   „Aufgaben") und dann gelöscht – über einen Kalender-Auslöser und in jedem
@@ -210,16 +235,8 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   gesehen:** Tobi muss den Code einspielen und `einrichten` ausführen; ob
   der Kalender-Auslöser bei Google auf einem zweiten Kalender feuert, zeigt
   erst die erste echte Aufgabe (sonst kommt sie zur halben Stunde).
-- **Offen, Arbeits-To-Do:** Tobi will das Büro-Workout in seinem Outlook
-  To Do bei der Arbeit (Arbeitskonto). Die Microsoft-App „Workout" nimmt nur
-  private Konten (`/consumers`, AADSTS9002346 am 15.12. nachgesehen). Plan:
-  Er stellt die Kontoarten in der App-Registrierung um, schreibt „Bin im
-  Büro", der Assistent holt einen Gerätecode gegen `/organizations`
-  (`curl` auf `login.microsoftonline.com` geht aus der Sitzung), Tobi meldet
-  sich am Arbeits-PC an – kommt „Genehmigung erforderlich", blockt die
-  Firma. Erst wenn es durchgeht, das Skript umbauen. Die Aufgabe dazu steht
-  seit dem 15.12. in seinem To Do (fällig 16.12., von Hand über Graph
-  angelegt, vor v284).
+- Den Code von v284 (Posteingang „An To Do") hat Tobi am 16.12. nicht
+  eingespielt („Ne ist egal") – er kommt mit dem Code von v285 mit.
 - Davor v283: **Dead Bug** wieder hinter jedem Training bei „Haltung beim
   Stehen", 2 × 8 je Seite (`careDose`, zurück seit v270; mit einer
   Rückenbeschwerde gilt die volle Dosis 3 × 8), Block „Zum Schluss · Haltung

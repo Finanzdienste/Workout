@@ -44,6 +44,18 @@
  *      alles schont); Größe und Kürzen; der Vertrag der Fassung 2; die Regel
  *      bleibtStehen() am Tag des Rundenwechsels. Im Browser rechnet der
  *      Worker die Ferne wie Node, gemessen mit echter Uhr.
+ *   8. Das Büro-Workout je Tag (v285, für die Mail an die Arbeitsadresse):
+ *
+ *        „Mail mit Fähnchen ist doch gut"
+ *
+ *      Mit „Büro + Zuhause" steht an jedem Montag bis Freitag der Vorschau,
+ *      der kein Feiertag ist, das Büro-Workout dieses Tages – dieselben
+ *      Übungen, die die App an dem Morgen zeigt (im Browser nachgesehen),
+ *      nicht am Wochenende, nicht ohne „Büro + Zuhause", nicht mehr, wenn
+ *      heute schon trainiert ist. Für heute zählt der Morgen: Um 17 Uhr
+ *      gerechnet steht dasselbe da wie um 12 (sonst schickte die App eine
+ *      neue Sendung, nur weil es 16 Uhr geworden ist). „Heute zu Hause"
+ *      nimmt die Übung für heute heraus, morgen ist sie wieder drin.
  *
  * Node mit TZ=Europe/Berlin – der Container läuft auf UTC, die App rechnet in
  * lokalen Tagen. Ohne gesetzte Zeitzone startet sich die Datei selbst damit
@@ -938,6 +950,83 @@ const frischFern = (name, z, ms) => {
 }
 
 /* ------------------------------------------------------------------ *
+ * 8. Das Büro-Workout je Tag (v285)
+ * ------------------------------------------------------------------ */
+
+const bueroZ = (mehr = {}) => Object.assign(kopie(), { teilen: true, mode: 'db' }, mehr);
+Z.Buero = bueroZ();
+const wochentag = (iso) => new Date(`${iso}T12:00:00Z`).getUTCDay();
+const TITEL = /^Büro-Workout · (\d+) Übung(en)? · (\d+) S(atz|ätze)$/;
+{
+  const v = await rechne('Buero', '2026-10-08T12:00:00+02:00', { ferne: FERNE });
+  const tage = Object.keys(v.tage);
+  const b = v.buero || { tage: {} };
+  const werktage = tage.filter((t) => wochentag(t) >= 1 && wochentag(t) <= 5);
+  check(v.buero && b.bis === 16 * 60 && gleich(Object.keys(b.tage), werktage) && werktage.length === 30,
+    `Büro: an jedem Montag bis Freitag der Vorschau steht ein Büro-Workout (${Object.keys(b.tage).length} von ${tage.length} Tagen), am Wochenende keins; bis 16 Uhr`);
+  const texte = [...new Set(Object.values(b.tage))].map((h) => v.texte[h]);
+  check(texte.length >= 1 && texte.every((t) => {
+    const m = TITEL.exec(t[0]);
+    const zeilen = t[1].split('\n');
+    return m && Number(m[1]) === zeilen.length && (m[1] === '1') === !m[2]
+      && Number(m[3]) === zeilen.reduce((x, z) => x + Number((/^• (\d+) × /.exec(z) || [0, NaN])[1]), 0);
+  }), `Büro: jeder Text ist „Büro-Workout · n Übungen · m Sätze" mit genau diesen Übungen darunter (${texte.map((t) => t[0]).join(' | ')})`);
+  const heute = v.texte[b.tage['2026-10-08']];
+  check(heute && heute[0] === 'Büro-Workout · 2 Übungen · 5 Sätze' && heute[1] === '• 3 × 8–20 Liegestütze\n• 2 × 12–20 Vorgebeugtes Band-Reverse-Fly'
+    && V.BUERO_TITEL === 'Büro-Workout',
+  `Büro: Workout 9 am Do 08.10. – Liegestütze statt Floor Press, Reverse Fly am Band; Kreuzheben, Kniebeuge und die Stange bleiben zu Hause („${heute && heute[1].replace('\n', ' ')}")`);
+  const spaet = await V.vorschauRechnen(JSON.stringify(Z.Buero), { jetzt: um('2026-10-08T17:00:00+02:00'), ferne: FERNE });
+  check(gleich(spaet.buero, v.buero) && gleich(spaet.tage, v.tage),
+    'Büro: um 17 Uhr gerechnet steht dasselbe da wie um 12 – für heute zählt der Morgen, und die Sendung ändert sich nicht, nur weil es 16 Uhr geworden ist');
+  check(!('buero' in vA) && !('buero' in await V.vorschauRechnen(JSON.stringify(bueroZ({ mode: 'bw' })), { jetzt: um('2026-10-08T12:00:00+02:00') })),
+    'Büro: ohne „Büro + Zuhause" (und ganz ohne Hanteln) fehlt das Feld – die Sendung sieht aus wie vorher');
+  check(gleich(v.tage, vorschau.A.tage) && Object.keys(vorschau.A.texte).every((h) => gleich(v.texte[h], vorschau.A.texte[h])),
+    'Büro: Termine und ihre Texte sind dieselben wie ohne „Büro + Zuhause" – solange nichts angefangen ist, ist es nur eine Ansicht');
+
+  // „Heute zu Hause": Die Liegestütze macht er heute zu Hause.
+  const verlegt = await V.vorschauRechnen(JSON.stringify(bueroZ({ heimHeute: { 9: { tag: '2026-10-08', ex: ['floor-press'] } } })), { jetzt: um('2026-10-08T12:00:00+02:00') });
+  const vh = verlegt.texte[verlegt.buero.tage['2026-10-08']];
+  const vm = verlegt.texte[verlegt.buero.tage['2026-10-09']];
+  check(vh[0] === 'Büro-Workout · 1 Übung · 2 Sätze' && vh[1] === '• 2 × 12–20 Vorgebeugtes Band-Reverse-Fly' && gleich(vm, heute),
+    `Büro: „Heute zu Hause" für die Liegestütze – heute nur noch „${vh[0]}", morgen wieder beide`);
+
+  // Heute schon trainiert: zu Hause angefangen, im Büro angefangen.
+  const an = (e) => bueroZ({ log: { ...kopie().log, 9: { bw: {}, db: {}, startedOn: '2026-10-08', zuletzt: um('2026-10-08T07:40:00+02:00'), ...e } } });
+  const zuHause = await V.vorschauRechnen(JSON.stringify(an({ mode: 'db', db: { 'rumaenisches-kreuzheben': satz(1) } })), { jetzt: um('2026-10-08T07:45:00+02:00') });
+  const imBuero = await V.vorschauRechnen(JSON.stringify(an({ mode: 'bw', teil: true, bw: { 'floor-press': satz(1) } })), { jetzt: um('2026-10-08T07:45:00+02:00') });
+  check([zuHause, imBuero].every((x) => x.buero && !x.buero.tage['2026-10-08'] && !x.buero.tage['2026-10-09'] && x.buero.tage['2026-10-12']),
+    'Büro: heute schon trainiert (zu Hause angefangen oder im Büro): für heute steht keins mehr da, am Freitag (Ruhetag) keins, am Montag das der nächsten Einheit');
+
+  // Feiertage: über Weihnachten und Neujahr.
+  const winter = await V.vorschauRechnen(JSON.stringify(Z.Buero), { jetzt: um('2026-12-18T12:00:00+01:00') });
+  const frei = ['2026-12-25', '2026-12-26', '2027-01-01'];
+  const wt = Object.keys(winter.tage).filter((t) => wochentag(t) >= 1 && wochentag(t) <= 5 && !frei.includes(t));
+  check(gleich(Object.keys(winter.buero.tage), wt) && frei.every((t) => t in winter.tage && !(t in winter.buero.tage)) && '2026-12-24' in winter.buero.tage,
+    'Büro: am 25.12. und am 1.1. (Freitage) steht keins da – bundesweite Feiertage; Heiligabend ist für die App ein Bürotag');
+
+  // Der Vertrag.
+  const n2 = V.nutzlastBauen(v, { token: TOKEN, geraet: 'handy-tobi', seq: 1, gesendet: 5 });
+  const n1 = V.nutzlastBauen(v, { token: TOKEN, geraet: 'handy-tobi', seq: 1, gesendet: 5, v: 1 });
+  check(n2.v === 2 && gleich(n2.buero, v.buero) && V.nutzlastPruefen(n2) === null && n1.v === 1 && gleich(n1.buero, v.buero) && V.nutzlastPruefen(n1) === null
+    && Object.values(v.buero.tage).every((h) => gleich(n1.texte[h], v.texte[h])),
+  `Büro: die Sendung trägt das Feld in beiden Fassungen und besteht die Prüfung (${(V.nutzlastBytes(n2) / 1024).toFixed(1)} KiB, als v 1 ${(V.nutzlastBytes(n1) / 1024).toFixed(1)} KiB)`);
+  const h0 = Object.values(v.buero.tage)[0];
+  const kaputt = [
+    { ...v.buero, tage: { ...v.buero.tage, '2030-01-01': h0 } },
+    { ...v.buero, tage: { '2026-10-08': 'constructor' } },
+    { ...v.buero, tage: { '2026-10-08': 7 } },
+    { ...v.buero, bis: 1441 },
+    { ...v.buero, bis: '960' },
+    { bis: 960 },
+    { bis: 960, tage: [] },
+    [],
+    null,
+  ];
+  check(kaputt.every((buero) => V.nutzlastPruefen({ ...n2, buero }) === 'buero') && V.nutzlastPruefen({ ...n2, buero: { bis: 0, tage: {} } }) === null,
+    'Büro: ein Tag außerhalb der Vorschau, ein Text, den es nicht gibt, eine Uhrzeit über 24 Uhr, ein fehlendes Stück → „buero"; leer ist erlaubt');
+}
+
+/* ------------------------------------------------------------------ *
  * 2b und 5. Im Browser: die echte App am Tag d, der Worker, das Fenster
  * ------------------------------------------------------------------ */
 
@@ -975,6 +1064,45 @@ for (const [name, tag] of imBrowser) {
   check(gleich(soll, liste) && !fehler.length,
     `${name}, ${tag}: Vorschau = die App an dem Tag um ${new Date(v.zeiten[tag]).toTimeString().slice(0, 5)} (${soll.length} Termine)`
     + `${fehler.length ? ` – Fehler: ${fehler[0]}` : ''}${gleich(soll, liste) ? '' : ` – ${abweichung(soll, liste)}`}`);
+}
+
+// 8. Das Büro-Workout: Was die Vorschau für einen Tag nennt, zeigt die App an dem Morgen.
+for (const tag of ['2026-10-08', '2026-10-10', '2026-10-12', '2026-10-26']) {
+  const v = vorschau.Buero;
+  const ctx = await kontext();
+  const page = await ctx.newPage();
+  const fehler = [];
+  page.on('pageerror', (e) => fehler.push(e.message));
+  const [y, mo, d] = tag.split('-').map(Number);
+  await page.clock.setFixedTime(new Date(y, mo - 1, d, 8, 0));
+  await page.addInitScript((s) => {
+    if (sessionStorage.getItem('gesaet')) return;
+    sessionStorage.setItem('gesaet', '1');
+    localStorage.setItem('workout.state.v1', JSON.stringify(s));
+  }, Z.Buero);
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.waitForTimeout(300);
+  const app = await page.evaluate(async () => {
+    const [plan, data, dates] = await Promise.all([import('./js/plan.js'), import('./js/data.js'), import('./js/dates.js')]);
+    const heute = dates.todayISO();
+    const w = data.PLAN.find((x) => plan.effDate(x) === heute);
+    const t = w ? plan.bueroVorgabe(w.n) : null;
+    return {
+      liste: t ? t.buero.map((it) => plan.resolve(it, 'bw')).map((it) => `• ${it.sets} × ${it.reps} ${it.name}`).join('\n') : null,
+      // Der große Startknopf der Startseite: Steht das Büro-Workout da, startet er es.
+      knopf: !!document.querySelector('.btn-primary[data-act="buero-start"]'),
+      seite: document.querySelector('#app') ? document.querySelector('#app').innerText : document.body.innerText,
+    };
+  });
+  await ctx.close();
+  const h = v.buero.tage[tag];
+  const soll = h ? v.texte[h][1] : null;
+  // Auf der Startseite steht es als „Im Büro · 2 Übungen · 5 Sätze" – die Zahlen des Betreffs.
+  const kopf = h ? v.texte[h][0].replace(V.BUERO_TITEL, 'Im Büro') : null;
+  check(app.liste === soll && app.knopf === !!soll && (kopf ? app.seite.includes(kopf) : !app.seite.includes('Im Büro ·')) && !fehler.length,
+    soll
+      ? `Büro, ${tag}: Die App zeigt um 8 Uhr genau das Büro-Workout der Vorschau – „${kopf}", dieselben Übungen, der große Knopf startet es`
+      : `Büro, ${tag} (Samstag): kein Büro-Workout in der Vorschau, und die App zeigt um 8 Uhr auch keins`);
 }
 
 {

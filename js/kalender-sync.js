@@ -1135,8 +1135,12 @@ async function kalVorbereiten({ zwingen = false } = {}) {
   const kern = {
     minuten: k.minuten, erinnerung: k.erinnerung, ab: vorschau.ab, fenster: vorschau.fenster,
   };
+  // Das Büro-Workout je Tag (v285, Vertrag in js/kalender-vorschau.js) – nur
+  // mit „Büro + Zuhause"; ohne sieht die Sendung aus wie vorher, und der
+  // Fingerabdruck bleibt derselbe.
+  const buero = vorschau.buero || null;
   const hash = kalHash(`${ziel}|${ferne ? 2 : 1}|${JSON.stringify(kern)}|${JSON.stringify(vorschau.texte)}|${JSON.stringify(vorschau.tage)}`
-    + `|${ferne ? JSON.stringify(ferne) : ''}`);
+    + `|${ferne ? JSON.stringify(ferne) : ''}${buero ? `|${JSON.stringify(buero)}` : ''}`);
   const m = kalMeta();
   const schonDa = m.hash === hash && m.ziel === ziel;
   if (!zwingen && (schonDa || kalVersucht.has(hash))) {
@@ -1148,7 +1152,7 @@ async function kalVorbereiten({ zwingen = false } = {}) {
   const nutzlast = {
     v: ferne ? 2 : 1, token: k.token, geraet: kalGeraet(), seq: kalSeq(), gesendet: Date.now(), ...(app ? { app } : {}),
     minuten: kern.minuten, erinnerung: kern.erinnerung, ab: kern.ab, fenster: kern.fenster,
-    stand: vorschau.stand, texte: vorschau.texte, tage: vorschau.tage, ...(ferne ? { ferne } : {}),
+    stand: vorschau.stand, texte: vorschau.texte, tage: vorschau.tage, ...(ferne ? { ferne } : {}), ...(buero ? { buero } : {}),
   };
   const text = JSON.stringify(nutzlast);
   const bytes = kalBytes(text);

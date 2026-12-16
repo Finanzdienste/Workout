@@ -181,6 +181,24 @@
  *               dazu – davon alles mit t nach d bis d + bis, dessen Kennung
  *               nicht schon in tage[d] steht. Die ganze Liste des Tages d ist
  *               tage[d] und dahinter seine Ferne.
+ *   buero       darf fehlen (seit v285, in v 1 und v 2): { bis, tage } – das
+ *               Büro-Workout je Tag, für die Mail an die Arbeitsadresse
+ *               bis     ab dieser Minute nach Mitternacht (Europe/Berlin) ist
+ *                       niemand mehr im Büro: 0–1440, BUERO_BIS in
+ *                       js/buero.js (16 Uhr = 960)
+ *               tage    { "JJJJ-MM-TT": hash } – nur Tage, die auch in `tage`
+ *                       stehen, und nur die, an denen die App morgens ein
+ *                       Büro-Workout zeigen würde (bueroVorgabe() in
+ *                       js/plan.js): „Büro + Zuhause" gewählt, Montag bis
+ *                       Freitag, kein Feiertag, die Einheit des Tages noch
+ *                       nicht angefangen und an dem Tag noch nicht trainiert
+ *                       (store.trainiertAm()). hash zeigt in `texte`: Titel
+ *                       „Büro-Workout · 4 Übungen · 12 Sätze", darunter die
+ *                       Übungen des Büro-Teils. Für heute zählt der Morgen,
+ *                       nicht die Uhrzeit der Sendung – so ändert sich die
+ *                       Sendung nicht, nur weil es 16 Uhr geworden ist; ob
+ *                       es dafür zu spät ist, sagt `bis`
+ *               Ein Skript ohne Mail (vor v285) übergeht das Feld.
  *
  * Zwei Sonderformen, nur mit v, token, geraet, seq, gesendet:
  *   probe: true   „Verbinden": nichts speichern, nur antworten
@@ -300,6 +318,12 @@ export const VORSCHAU_MAX_BYTES_2 = 192 * 1024;
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const ZEICHEN = /^[A-Za-z0-9_-]+$/;
 const MINUTE = 60 * 1000;
+/**
+ * So fängt der Titel des Büro-Workouts an – und damit der Betreff der Mail
+ * (v285). Tobis Outlook-Regel sucht genau dieses Wort im Betreff; wer es
+ * ändert, lässt die Mails im Posteingang liegen, ohne Fähnchen.
+ */
+export const BUERO_TITEL = 'Büro-Workout';
 // Mehr Änderungen an einer Referenzliste als diese lohnen nicht – dann wird
 // die Fernliste des Tages selbst eine neue Referenz.
 const FLICKEN_MAX = 24;
@@ -365,11 +389,11 @@ async function laden(text, zustand) {
     const speicher = speicherErsatz();
     Object.defineProperty(globalThis, 'localStorage', { value: speicher, configurable: true, writable: true });
     speicher.setItem('workout.state.v1', text);
-    const [store, data, plan, dates, tagstart, kalender] = await Promise.all([
+    const [store, data, plan, dates, tagstart, kalender, ics, buero] = await Promise.all([
       import('./store.js'), import('./data.js'), import('./plan.js'), import('./dates.js'),
-      import('./tagstart.js'), import('./kalender.js'),
+      import('./tagstart.js'), import('./kalender.js'), import('./ics.js'), import('./buero.js'),
     ]);
-    geladen = { store, data, plan, dates, tagstart, kalender };
+    geladen = { store, data, plan, dates, tagstart, kalender, ics, buero };
   }
   if (planFuer(geladen.data, zustand) !== geladen.data.FOCUS) {
     const e = new Error('kalender-vorschau: anderer Fokus als beim Laden – neuer Worker nötig');
@@ -547,6 +571,7 @@ async function rechnen(zustand, {
     };
     const aus = {};
     const zeiten = {};
+    const imBuero = {};
     const fern = [];
     // Scheitert die Ferne, bleibt es bei der Nähe – die geht immer.
     let fernFehler = null;
@@ -564,6 +589,8 @@ async function rechnen(zustand, {
       tagstart.tagNachziehen({ art: 'start', wartet: k === 0 ? wartet : null });
       const liste = kalender.kalenderTermine({ von: dates.addDays(tag, -zurueck), bis: dates.addDays(tag, voraus) });
       aus[tag] = liste.map((t) => [t.kennung, t.datum, t.dauer, merke(t), t.fertig ? 1 : 0]);
+      const b = bueroText(m, tag);
+      if (b) imBuero[tag] = merke(b);
       if (weit && !fernFehler) {
         const t0 = EchteUhr.now();
         try {
@@ -580,6 +607,10 @@ async function rechnen(zustand, {
     const v = {
       v: weit ? 2 : 1, ab, fenster: [zurueck, voraus], stand, texte: null, tage: aus, zeiten, ms: 0, fernMs,
     };
+    // Nur, wenn an einem der Tage ein Büro-Workout steht – ohne „Büro +
+    // Zuhause" sieht die Sendung aus wie bis v284.
+    const buero = Object.keys(imBuero).length ? { bis: m.buero.BUERO_BIS * 60, tage: imBuero } : null;
+    if (buero) v.buero = buero;
     // Kodieren, messen – und wenn es zu groß wird, die Ferne kürzen statt die
     // Sendung scheitern zu lassen: jedes Mal ein Viertel weniger, zuletzt
     // gar keine (dann ist es die Nähe allein, wie in Fassung 1).
@@ -588,8 +619,8 @@ async function rechnen(zustand, {
       try {
         for (;;) {
           v.ferne = ferneBauen(fern, bis, voraus);
-          v.texte = texteFuer(pool, aus, v.ferne);
-          const bytes = new TextEncoder().encode(JSON.stringify({ texte: v.texte, tage: aus, ferne: v.ferne })).length + RESERVE_BYTES;
+          v.texte = texteFuer(pool, aus, v.ferne, buero);
+          const bytes = new TextEncoder().encode(JSON.stringify({ texte: v.texte, tage: aus, ferne: v.ferne, buero })).length + RESERVE_BYTES;
           if (bytes <= maxBytes || bis <= voraus) break;
           bis = Math.max(voraus, Math.floor(bis * 0.75));
         }
@@ -602,7 +633,7 @@ async function rechnen(zustand, {
       // nimmt sie an, gleicht die Nähe an und lässt das Jahr dahinter stehen.
       v.v = 1;
       delete v.ferne;
-      v.texte = texteFuer(pool, aus, null);
+      v.texte = texteFuer(pool, aus, null, buero);
       if (fernFehler) v.fernFehler = fernFehler;
       v.ms = EchteUhr.now() - start;
       return v;
@@ -613,6 +644,47 @@ async function rechnen(zustand, {
   } finally {
     uhrZurueck();
   }
+}
+
+/**
+ * Das Büro-Workout eines Tages (v285) – { titel, beschreibung } oder null.
+ *
+ *     „Ich benutz bei der Arbeit ja meinen Outlook to Do Liste. Kann man das
+ *      nicht connecten?" – „Mail mit Fähnchen ist doch gut"
+ *
+ * Tobis Firma lässt keine fremde App an sein Arbeitskonto. Eine Mail kommt
+ * hinein: Das Skript schickt das Büro-Workout morgens an die Arbeitsadresse,
+ * eine Outlook-Regel legt sie mit Fähnchen ab, und so steht sie in To Do.
+ * Was drinsteht, rechnet die App – hier, mit bueroVorgabe() aus js/plan.js,
+ * derselben Funktion, nach der die Startseite morgens das Büro-Workout zeigt.
+ * Läuft im frisch gesäten Zustand des Tages, nach tagNachziehen().
+ *
+ * Gefragt wird für den Morgen des Tages (0:05), auch für heute: Ob es für
+ * das Büro schon zu spät ist, entscheidet das Skript an `buero.bis`. Mit der
+ * echten Uhrzeit fiele der Eintrag um 16 Uhr heraus, und die App schickte
+ * eine neue Sendung, nur weil es 16 Uhr geworden ist.
+ */
+function bueroText({ store, data, plan, ics }, tag) {
+  // Heute schon trainiert – zu Hause angefangen, im Büro gewesen, fertig:
+  // Dann steht kein Büro-Workout mehr an. Ohne diese Frage käme eins: Die
+  // Liste für heute rechnet mit der 3-Stunden-Regel (oben „Zu welcher
+  // Uhrzeit"), die eine liegen gelassene Einheit abschließt, und dahinter
+  // stünde die nächste unberührt da. An einem späteren Tag ist nie trainiert.
+  if (Object.keys(store.getState().log || {}).some((k) => store.trainiertAm(k, tag))) return null;
+  const morgens = new Date(amTag(tag, 0, 5));
+  for (const w of data.PLAN) {
+    if (plan.effDate(w) !== tag) continue;
+    const t = plan.bueroVorgabe(w.n, morgens);
+    if (!t) continue;
+    const liste = t.buero.map((it) => plan.resolve(it, 'bw'));
+    const saetze = liste.reduce((x, it) => x + it.sets, 0);
+    // Der Büro-Teil ist oft klein – „1 Übungen" stünde sonst jeden zweiten Tag da.
+    return {
+      titel: `${BUERO_TITEL} · ${liste.length} ${liste.length === 1 ? 'Übung' : 'Übungen'} · ${saetze} ${saetze === 1 ? 'Satz' : 'Sätze'}`,
+      beschreibung: ics.terminText(BUERO_TITEL, liste).beschreibung,
+    };
+  }
+  return null;
 }
 
 /**
@@ -735,8 +807,8 @@ function flicken(ist, soll) {
   return { weg, dazu };
 }
 
-/** Die Texte, auf die etwas zeigt – Nähe und Ferne. */
-function texteFuer(pool, tage, ferne) {
+/** Die Texte, auf die etwas zeigt – Nähe, Ferne und das Büro-Workout je Tag. */
+function texteFuer(pool, tage, ferne, buero = null) {
   const texte = Object.create(null);
   const nimm = (h) => { texte[h] = pool[h]; };
   Object.values(tage).forEach((l) => l.forEach((e) => nimm(e[3])));
@@ -744,6 +816,7 @@ function texteFuer(pool, tage, ferne) {
     ferne.listen.forEach((l) => l.forEach((e) => nimm(e[3])));
     ferne.tage.forEach((s) => (s[3] || []).forEach((e) => nimm(e[3])));
   }
+  if (buero) Object.values(buero.tage).forEach(nimm);
   return texte;
 }
 
@@ -766,17 +839,19 @@ export function nutzlastBauen(vorschau, {
 } = {}) {
   const { ab, fenster, stand, tage } = vorschau;
   const fassung = v || (vorschau.ferne ? 2 : 1);
+  const buero = vorschau.buero ? { buero: vorschau.buero } : {};
   if (fassung < 2) {
     const texte = {};
     Object.values(tage).forEach((l) => l.forEach((e) => { texte[e[3]] = vorschau.texte[e[3]]; }));
+    if (vorschau.buero) Object.values(vorschau.buero.tage).forEach((h) => { texte[h] = vorschau.texte[h]; });
     return {
-      v: 1, token, geraet, seq, gesendet, ...(app ? { app } : {}), minuten, erinnerung, ab, fenster, stand, texte, tage,
+      v: 1, token, geraet, seq, gesendet, ...(app ? { app } : {}), minuten, erinnerung, ab, fenster, stand, texte, tage, ...buero,
     };
   }
   const ferne = vorschau.ferne || { bis: fenster[1], listen: [[]], tage: Object.keys(tage).map(() => [0, 0]) };
   return {
     v: 2, token, geraet, seq, gesendet, ...(app ? { app } : {}), minuten, erinnerung, ab, fenster, stand,
-    texte: vorschau.texte, tage, ferne,
+    texte: vorschau.texte, tage, ferne, ...buero,
   };
 }
 
@@ -840,8 +915,17 @@ export function nutzlastPruefen(n, { kennung = KENNUNG_MUSTER } = {}) {
       }
     }
   }
+  if (n.buero !== undefined && !bueroPassend(n)) return 'buero';
   if (n.v === 2) return fernePruefen(n, kennung);
   return null;
+}
+
+/** Das Büro-Workout je Tag (seit v285, siehe Vertrag): passt das Feld? */
+function bueroPassend(n) {
+  const b = n.buero;
+  if (!b || typeof b !== 'object' || Array.isArray(b) || !ganz(b.bis, 0, 1440)) return false;
+  if (!b.tage || typeof b.tage !== 'object' || Array.isArray(b.tage)) return false;
+  return Object.entries(b.tage).every(([tag, h]) => TAG.test(tag) && eigen(n.tage, tag) && typeof h === 'string' && eigen(n.texte, h));
 }
 
 /** Fassung 2: die Ferne (siehe Vertrag) – null oder 'ferne'. */
