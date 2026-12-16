@@ -207,8 +207,14 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   tun:** neuen Code in Apps Script (einfügen, Kennwort und Arbeitsadresse
   übernehmen, `einrichten`, „Neue Version" bereitstellen) und den neuen
   PowerShell-Block am PC. README „Die Aufgabe im Büro zieht nach", Tests
-  Abschnitt 15 k und `kalender/outlook-nachbau.ps1` h, i. **Noch nicht
-  gesehen:** beides bei Tobi.
+  Abschnitt 15 k und `kalender/outlook-nachbau.ps1` h, i. **Gesehen am
+  16.12.:** der PowerShell-Block am PC („1 ok", „Keine Mail vom Workout");
+  `einrichten` um 14:48 mit dem Code von v290: „✓ Büro-Mail neu gesendet
+  (geändert): „Büro-Workout · 2 Übungen · 7 Sätze"", die Arbeitsadresse „vom
+  letzten Einrichten", und der Auslöser „todoEingang" für „An To Do" ließ
+  sich diesmal anlegen. Die Web-App lief da noch auf „Version 9" (Code von
+  v286) – **noch nicht gesehen:** „Neue Version" bereitgestellt, und dass
+  die Aufgabe in Outlook den neuen Titel trägt.
 - Davor v289: **Kein Unterordner im Arbeits-Outlook mehr** – nur
   `kalender/outlook-haken.ps1` (die App und der Code in Google sind
   unverändert): Die beiden Regeln löschen die Mails („Gelöschte Elemente"),
