@@ -198,7 +198,14 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (16.12.2026)
-- Workout v287: **Abgleich zwischen Geräten.** Geräte mit demselben
+- Workout v288: Verlangt das Gerät reduzierte Bewegung (Tobis Arbeits-PC:
+  „Die Animationen bewegen sich am PC nicht"), steht die Figur weiter still,
+  hat aber den Knopf *▶ Bewegung zeigen* / *⏸ Anhalten*; die Wahl bleibt auf
+  dem Gerät (`workout.figur.bewegung`, nicht im Stand). `steht()`,
+  `bewegungSetzen()` in `js/figure.js`, Test `tests/test-figur-bewegung.mjs`.
+  **Noch nicht gesehen:** ob es am Arbeits-PC wirklich an reduzierter Bewegung
+  lag – erscheint dort kein Knopf, ist die Ursache eine andere.
+- Davor v287: **Abgleich zwischen Geräten.** Geräte mit demselben
   Sicherungsschlüssel teilen sich einen Stand (Handy + Browser bei der
   Arbeit). Verbinden: *Mehr → Daten → Zweites Gerät verbinden* gibt den Link
   `#verbinden=<Schlüssel>`, das zweite Gerät fragt mit Prüfzahl

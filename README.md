@@ -400,7 +400,25 @@ Karten bekommen eine Figur, und **gezeichnet wird nur, was im Bild ist** – ein
 acht offenen Karten und gedrosselter CPU fiel sonst jede zehnte Bildwiedergabe
 aus, für Figuren, die gerade niemand sah. Alle Figuren teilen sich eine einzige
 `requestAnimationFrame`-Schleife, die pausiert, sobald der Tab in den
-Hintergrund geht oder das System reduzierte Bewegung verlangt.
+Hintergrund geht oder das System reduzierte Bewegung verlangt (seit v288 mit
+Knopf, siehe unten).
+
+**Reduzierte Bewegung: Die Figur steht, ein Knopf lässt sie laufen (v288).**
+Tobi, 16.12.2026, am Arbeits-PC: „Die Animationen bewegen sich am PC nicht".
+Der Rechner verlangt reduzierte Bewegung (`prefers-reduced-motion`; bei
+Windows „Animationseffekte" aus, auf Firmenrechnern oft so voreingestellt und
+für ihn nicht zu ändern – gesehen ist das nicht, es ist aber der einzige Weg im
+Code, auf dem die Figur auf einem Gerät steht und auf dem anderen läuft).
+Vorher stand die Figur dann in einer mittleren Stellung, ohne Ausweg: richtig
+für Zierde, aber die Figur ist die Erklärung der Übung. Jetzt steht sie dort
+weiter von selbst still – wer reduzierte Bewegung braucht, bekommt sie –, hat
+aber unten links den Knopf *▶ Bewegung zeigen*; danach heißt er *⏸ Anhalten*.
+Die Wahl gilt für alle Figuren und bleibt auf dem Gerät
+(`workout.figur.bewegung` im `localStorage`, bewusst nicht im Stand: Über den
+Abgleich soll das Handy sie nicht erben). Die kleinen Figuren unter *Verletzt*
+(`no-hint`) bekommen keinen Knopf, und ohne reduzierte Bewegung gibt es ihn
+nicht (`steht()`, `bewegungSetzen()` in `js/figure.js`). Geprüft in
+`tests/test-figur-bewegung.mjs`.
 
 **Ein Bild beim Stütz kostet auch gedrosselt unter 4 ms.** Liegestütz, Füße erhöht und
 Pike suchen je Bild die Stellung, in der Hände und Füße stehen bleiben – und

@@ -1147,6 +1147,22 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px)); }
 }
 .fig-hint.gone { opacity: 0; }
 
+/* Nur bei reduzierter Bewegung (js/figure.js): die Figur steht, der Knopf
+   lässt sie laufen. */
+.fig-play {
+  position: absolute;
+  left: 10px;
+  bottom: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
 /* Gliedmaßen sind Flächen, keine Striche: nur so lassen sie sich zum Gelenk
    hin verjüngen und je nach Tiefe abdunkeln. Die Trennlinie in Hintergrundfarbe
    hält sie auseinander – in der tiefen Hocke lag sonst alles als ein Klumpen

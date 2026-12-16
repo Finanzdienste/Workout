@@ -2227,6 +2227,23 @@ export function mountFigure(host, pattern, weight, equip, marks = []) {
   hint.setAttribute('aria-hidden', 'true');   // Drehen geht nur mit dem Finger
   if (!host.classList.contains('no-hint')) host.appendChild(hint);
 
+  // Verlangt das System reduzierte Bewegung, steht die Figur – und zeigt dann
+  // nicht mehr, wie die Übung geht. Ein Knopf lässt sie trotzdem laufen
+  // (siehe bewegungAn() unten). Nicht in den kleinen Verletzungskarten.
+  if (reduceMotion.matches && !host.classList.contains('no-hint')) {
+    const knopf = document.createElement('button');
+    knopf.type = 'button';
+    knopf.className = 'fig-play';
+    knopfText(knopf);
+    // Der Kasten dreht bei pointerdown – ein Tipp auf den Knopf soll das nicht.
+    knopf.addEventListener('pointerdown', (e) => e.stopPropagation());
+    knopf.addEventListener('click', (e) => {
+      e.stopPropagation();
+      bewegungSetzen(!bewegungAn());
+    });
+    host.appendChild(knopf);
+  }
+
   // Dreiviertelansicht steht der stehenden Figur am besten. Eine liegende ist
   // von der Seite dagegen zwangsläufig ein Strich – Rumpf, Arme und Beine
   // liegen in einer Linie. Dort schaut die Kamera von schräg oben auf den
@@ -3624,7 +3641,7 @@ export function mountFigure(host, pattern, weight, equip, marks = []) {
   }
   // Bei ausgeschalteter Bewegung eine mittlere Stellung zeigen statt der
   // Ausgangsstellung – sonst sieht man von der Übung nichts.
-  draw(reduceMotion.matches ? 0.55 : 0);
+  draw(steht() ? STILL : 0);
   active.add(entry);
   return {
     draw,
@@ -3693,8 +3710,47 @@ const reduceMotion = typeof window !== 'undefined' && window.matchMedia
   ? window.matchMedia('(prefers-reduced-motion: reduce)')
   : { matches: false };
 
+/*
+ * Reduzierte Bewegung – und trotzdem sehen, wie die Übung geht.
+ *
+ *     „Die Animationen bewegen sich am PC nicht" (Tobi, 16.12.2026)
+ *
+ * Sein Arbeits-PC verlangt reduzierte Bewegung (bei Windows „Animations-
+ * effekte" aus, auf Firmenrechnern oft so voreingestellt und für ihn nicht zu
+ * ändern). Die Figur stand deshalb in einer mittleren Stellung – richtig für
+ * alles, was nur Zierde ist, aber die Figur ist die Erklärung der Übung.
+ * Jetzt steht sie dort weiter von selbst still, hat aber einen Knopf
+ * „▶ Bewegung zeigen"; das Gerät merkt sich die Wahl (eigener Schlüssel, nicht
+ * im Stand: Das Handy soll davon nichts erben).
+ */
+const BEWEGUNG_KEY = 'workout.figur.bewegung';
+const STILL = 0.55;      // mittlere Stellung, wenn die Figur steht
+let bewegungWahl = null;
+function bewegungAn() {
+  if (bewegungWahl === null) {
+    try { bewegungWahl = localStorage.getItem(BEWEGUNG_KEY) === '1'; } catch { bewegungWahl = false; }
+  }
+  return bewegungWahl;
+}
+/** Steht die Figur? Nur bei reduzierter Bewegung, und nur ohne die eigene Wahl. */
+function steht() { return reduceMotion.matches && !bewegungAn(); }
+function knopfText(knopf) {
+  const an = bewegungAn();
+  knopf.textContent = an ? '⏸ Anhalten' : '▶ Bewegung zeigen';
+  knopf.setAttribute('aria-pressed', an ? 'true' : 'false');
+}
+function bewegungSetzen(an) {
+  bewegungWahl = !!an;
+  try {
+    if (bewegungWahl) localStorage.setItem(BEWEGUNG_KEY, '1');
+    else localStorage.removeItem(BEWEGUNG_KEY);
+  } catch { /* voller oder gesperrter Speicher: gilt dann bis zum Neuladen */ }
+  document.querySelectorAll('.fig-play').forEach(knopfText);
+  if (steht()) active.forEach((f) => f.draw(STILL));
+}
+
 function frame(now) {
-  if (document.visibilityState === 'visible' && active.size && !reduceMotion.matches) {
+  if (document.visibilityState === 'visible' && active.size && !steht()) {
     const u = (now % CYCLE_MS) / CYCLE_MS;
     active.forEach((f) => { if (f.sichtbar) f.draw(tempo(u, f.effortAt1)); });
   }
