@@ -212,9 +212,10 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   `einrichten` um 14:48 mit dem Code von v290: „✓ Büro-Mail neu gesendet
   (geändert): „Büro-Workout · 2 Übungen · 7 Sätze"", die Arbeitsadresse „vom
   letzten Einrichten", und der Auslöser „todoEingang" für „An To Do" ließ
-  sich diesmal anlegen. Die Web-App lief da noch auf „Version 9" (Code von
-  v286) – **noch nicht gesehen:** „Neue Version" bereitgestellt, und dass
-  die Aufgabe in Outlook den neuen Titel trägt.
+  sich diesmal anlegen. Danach hat Tobi „Neue Version" bereitgestellt („okay habs
+  gemacht"; vorher lief die Web-App auf „Version 9", dem Code von v286).
+  **Noch nicht gesehen:** dass die Aufgabe in Outlook den neuen Titel trägt
+  und dass eine Änderung aus der App sofort ankommt.
 - Davor v289: **Kein Unterordner im Arbeits-Outlook mehr** – nur
   `kalender/outlook-haken.ps1` (die App und der Code in Google sind
   unverändert): Die beiden Regeln löschen die Mails („Gelöschte Elemente"),
