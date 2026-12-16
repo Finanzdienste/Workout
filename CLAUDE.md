@@ -213,8 +213,12 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   In Tobis Outlook gibt es seit dem 16.12. die Ansicht „Heute + offen"
   (per PowerShell gebaut: offen und fällig bis heute oder ohne Datum, dazu
   heute Erledigtes; Spalten Kästchen, Betreff, Fälligkeitsdatum).
-  **Noch nicht gesehen:** ob Tobi den neuen Block eingefügt hat und die
-  Regel „löschen" bei seiner Firma speichert; ob morgens die Aufgabe kommt.
+  **Gesehen am 16.12.:** Tobis Einrichtung lief durch (1, 2, 3 und 5 „ok",
+  die Regel „löschen" ließ sich speichern, der Unterordner ist weg; Schritt 4
+  „0 Aufgabe(n) angelegt, 1 Mail(s) dazu geloescht" – die Aufgabe hatte der
+  Lauf der geplanten Aufgabe kurz davor angelegt). **Noch nicht gesehen:**
+  ob am nächsten Bürotag morgens die Aufgabe von selbst kommt und ob sie
+  sich nach dem Training abhakt (`haken.log` dort).
 - Davor v288: Verlangt das Gerät reduzierte Bewegung (Tobis Arbeits-PC:
   „Die Animationen bewegen sich am PC nicht"), steht die Figur weiter still,
   hat aber den Knopf *▶ Bewegung zeigen* / *⏸ Anhalten*; die Wahl bleibt auf
