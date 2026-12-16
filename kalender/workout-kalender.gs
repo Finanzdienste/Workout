@@ -2949,8 +2949,20 @@ function bueroMail_(P) {
   }
   // Dann die Mail für heute: eine je Tag, zwischen MAIL_AB und buero.bis,
   // und nicht mehr, wenn das Büro-Workout für heute schon durch ist.
-  if (st.tag !== heute && minute >= MAIL_AB && minute < b.bis && eigen_(b.tage, heute) && b.durch !== heute) {
-    const text = n.texte[b.tage[heute]];
+  //
+  // Und noch einmal, wenn sich das Büro-Workout von heute geändert hat (seit
+  // v290) – Tobi, 16.12.2026: „Hab Band Seitheben ja grad von Büro nach Hause
+  // verschoben. Im ToDo steht aber noch „Drei Übungen"". Die App schickt nach
+  // dem Verlegen einen anderen Text für heute; solange die Aufgabe offen ist,
+  // geht er als neue Mail hinaus, und das Skript am Arbeits-PC schreibt die
+  // Aufgabe von heute um, statt eine zweite anzulegen. Welcher Text draußen
+  // ist, merkt sich `hash`; der Stand von vor v290 hat nur den Titel.
+  const hash = eigen_(b.tage, heute) ? b.tage[heute] : null;
+  const text = hash ? n.texte[hash] : null;
+  const frisch = st.tag !== heute;
+  const geaendert = !frisch && st.offen === true && !!text
+    && (typeof st.hash === 'string' ? st.hash !== hash : st.titel !== text[0]);
+  if ((frisch || geaendert) && minute >= MAIL_AB && minute < b.bis && text && b.durch !== heute) {
     // Ohne das Wort im Betreff griffe die Regel in Outlook nicht, und die
     // Mail läge im Posteingang. Dann lieber keine.
     if (text[0].indexOf(MAIL_BETREFF) === 0 && schicken(text[0], text[1] + '\n\n'
@@ -2959,9 +2971,10 @@ function bueroMail_(P) {
       st.tag = heute;
       st.um = Date.now();
       st.titel = text[0];
+      st.hash = hash;
       st.offen = true;
       merken();
-      saetze.push('✓ Büro-Mail gesendet: „' + text[0] + '".');
+      saetze.push((geaendert ? '✓ Büro-Mail neu gesendet (geändert): „' : '✓ Büro-Mail gesendet: „') + text[0] + '".');
     }
   }
   return saetze.join(' ') || null;

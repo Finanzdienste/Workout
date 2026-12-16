@@ -24,7 +24,9 @@
 #   - Liegt eine Mail "Büro-Workout ..." von einer deiner Adressen in
 #     "Geloeschte Elemente" (oder im Posteingang), legt es fuer die von heute
 #     eine Aufgabe an (Ordner "Aufgaben", faellig heute, der Text der Mail als
-#     Notiz) - hoechstens eine je Tag - und loescht die Mail endgueltig. Mails
+#     Notiz) - hoechstens eine je Tag - und loescht die Mail endgueltig. Kommt
+#     fuer heute noch eine (das Buero-Workout hat sich geaendert, v290),
+#     schreibt es die offene Aufgabe um, statt eine zweite anzulegen. Mails
 #     von frueheren Tagen loescht es nur: Wer nicht am PC war, findet danach
 #     keinen Stapel alter Aufgaben.
 #   - Liegt dort "Workout erledigt ...", hakt es jede offene Aufgabe
@@ -96,26 +98,42 @@ try {
       }
     }
   }
-  # 1. Aus der Mail von heute wird eine Aufgabe - hoechstens eine je Tag, die
-  #    neueste Mail zuerst. Jede Mail verschwindet danach.
+  # 1. Aus der Mail von heute wird eine Aufgabe - hoechstens eine je Tag. Nur
+  #    die neueste Mail von heute zaehlt: Gibt es die Aufgabe schon und ist sie
+  #    noch offen, wird sie umgeschrieben (seit v290 schickt das Skript in
+  #    Google eine neue Mail, wenn sich das Buero-Workout von heute aendert -
+  #    eine Uebung nach Hause verlegt). Jede Mail verschwindet danach.
   $neu = 0
+  $um = 0
   $weg = 0
+  $ersteHeute = $true
   foreach ($m in @(Mails $fBuero $buero | Sort-Object ReceivedTime -Descending)) {
-    if ($m.ReceivedTime.Date -eq $heute) {
-      $da = $false
+    if ($m.ReceivedTime.Date -eq $heute -and $ersteHeute) {
+      $ersteHeute = $false
+      $da = $null
       foreach ($t in @($aufgaben.Items.Restrict($fBuero))) {
-        if (([string]$t.Subject).StartsWith($buero) -and $t.DueDate.Date -eq $heute) { $da = $true }
+        if (([string]$t.Subject).StartsWith($buero) -and $t.DueDate.Date -eq $heute) { $da = $t }
       }
+      # Die erste Zeile setzt die Firma davor ("Achtung! Diese Nachricht ...").
+      $text = ([string]$m.Body) -replace '^\s*Achtung![^\r\n]*\s*', ''
       if (-not $da) {
         $t = $ol.CreateItem(3)
         $t.Subject = $m.Subject
-        # Die erste Zeile setzt die Firma davor ("Achtung! Diese Nachricht ...").
-        $t.Body = ([string]$m.Body) -replace '^\s*Achtung![^\r\n]*\s*', ''
+        $t.Body = $text
         $t.StartDate = $heute
         $t.DueDate = $heute
         $t.ReminderSet = $false
         $t.Save()
         $neu++
+      } elseif (-not $da.Complete) {
+        # Verglichen ohne Leerraum: Outlook setzt Zeilenenden um.
+        $gleich = ([string]$da.Subject) -eq ([string]$m.Subject) -and (([string]$da.Body) -replace '\s', '') -eq ($text -replace '\s', '')
+        if (-not $gleich) {
+          $da.Subject = $m.Subject
+          $da.Body = $text
+          $da.Save()
+          $um++
+        }
       }
     }
     $m.Delete()
@@ -145,7 +163,7 @@ try {
     foreach ($m in $meldungen) { $m.Delete() }
   }
   if ($weg -eq 0 -and $meldungen.Count -eq 0) { 'Keine Mail vom Workout - nichts zu tun.'; return }
-  $satz = $neu.ToString() + ' Aufgabe(n) angelegt, ' + $weg + ' Mail(s) dazu geloescht'
+  $satz = $neu.ToString() + ' Aufgabe(n) angelegt, ' + $um + ' umgeschrieben, ' + $weg + ' Mail(s) dazu geloescht'
   if ($meldungen.Count -gt 0) { $satz += '; erledigt bis ' + $bis.ToString('yyyy-MM-dd') + ': ' + $n + ' Aufgabe(n) abgehakt, ' + $meldungen.Count + ' Meldung(en) geloescht' }
   $satz += '.'
   Schreib $satz

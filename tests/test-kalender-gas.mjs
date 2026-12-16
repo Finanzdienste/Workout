@@ -323,6 +323,9 @@ if (!GAS) {
     z.log[9] = { mode: 'db', db: { [erste(9)]: satz(1) }, bw: {}, startedOn: '2026-10-26', zuletzt: um('2026-10-26T07:40:00+01:00') };
     nutz2('BueroAn', await rechne2(z, '2026-10-26T07:45:00+01:00'), 'handy-tobi', 42, '2026-10-26T07:45:00+01:00');
   }
+  // Geändert (v290): Mittags verlegt Tobi das Reverse Fly nach Hause („Heute zu
+  // Hause machen", heimHeute im Stand) – das Büro-Workout von heute wird kleiner.
+  nutz2('BueroVerlegt', await rechne2(Object.assign(buero(), { heimHeute: { 9: { tag: '2026-10-26', ex: ['reverse-fly'] } } }), '2026-10-26T12:05:00+01:00'), 'handy-tobi', 47, '2026-10-26T12:05:00+01:00');
   // Abhaken (v286): mitten im Büro-Workout (die Liegestütze sind gemacht,
   // das Reverse Fly fehlt), dann durch – und einmal am Dienstagabend zu Hause
   // ganz gemacht, nachdem es am Montag liegen blieb.
@@ -3429,7 +3432,9 @@ class Microsoft {
     check(ps.includes('$rule.Actions.Delete.Enabled = $true') && !/MoveToFolder|MarkAsTask/.test(ps)
       && helfer.includes('$ns.GetDefaultFolder(3)') && helfer.includes('$ns.GetDefaultFolder(13)')
       && helfer.includes('$ol.CreateItem(3)') && helfer.includes('$t.DueDate = $heute') && helfer.includes('$t.MarkComplete()')
-      && helfer.includes('if ($m.ReceivedTime.Date -eq $heute)') && helfer.includes("[System.Threading.Mutex]::new($false, 'WorkoutHaken')"),
+      && helfer.includes('if ($m.ReceivedTime.Date -eq $heute -and $ersteHeute)') && helfer.includes("[System.Threading.Mutex]::new($false, 'WorkoutHaken')")
+      // v290: Kommt für heute eine geänderte Mail, wird die offene Aufgabe umgeschrieben statt verdoppelt.
+      && helfer.includes('} elseif (-not $da.Complete) {') && helfer.includes('$da.Subject = $m.Subject') && helfer.includes('$da.Body = $text'),
     'Arbeits-PC: kein Unterordner – die Regeln löschen die Mails, haken.ps1 legt für die von heute eine echte Aufgabe an und hakt sie ab');
     check(ps.split('<<ABSENDER>>').length === 2 && !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(ps)
       && ![...helfer].some((c) => c.charCodeAt(0) > 127) && helfer.includes('Get-Process -Name OUTLOOK') && !/Start-Process/.test(ps)
@@ -3438,9 +3443,75 @@ class Microsoft {
     'Arbeits-PC: keine Adresse im Repository (nur der Platzhalter), der Teil, der dort als Datei liegt, ist reines ASCII, und Outlook startet es nie selbst');
     // Der Nachbau (kalender/outlook-nachbau.ps1) lässt haken.ps1 gegen Attrappen laufen – hier nur: Er gehört dazu und nennt keine echte Adresse.
     const nachbau = readFileSync(path.join(ROOT, 'kalender', 'outlook-nachbau.ps1'), 'utf8');
-    check(nachbau.includes('kalender/outlook-haken.ps1') && (nachbau.match(/^Check /gm) || []).length >= 15
+    check(nachbau.includes('kalender/outlook-haken.ps1') && (nachbau.match(/^Check /gm) || []).length >= 22
       && [...nachbau.matchAll(/[\w.+-]+@([\w-]+\.[a-z.]{2,})/gi)].every((m) => /example(\.org)?$/.test(m[1])),
-    'Arbeits-PC: der Nachbau mit Attrappen liegt bei (mindestens 15 Prüfungen, nur Beispiel-Adressen)');
+    'Arbeits-PC: der Nachbau mit Attrappen liegt bei (mindestens 22 Prüfungen, nur Beispiel-Adressen)');
+  }
+
+  {
+    // k) Geändert (v290): Tobi verlegt mittags eine Übung nach Hause – „Im ToDo steht aber noch „Drei Übungen"".
+    const w = new Welt('2026-10-26T05:00:00+01:00');
+    const p = mitWelt(w, mitMail(CODE, ADR));
+    p.g.einrichten();
+    w.jetzt = um('2026-10-25T20:00:05+01:00');
+    post(p, N2.BueroSo);
+    stunde(p, '2026-10-26T06:30:00+01:00');
+    const vorher = w.mails.length;
+    const erster = (w.mails[0] || {}).betreff;
+    w.jetzt = um('2026-10-26T12:05:05+01:00');
+    const a = post(p, N2.BueroVerlegt).a;
+    const m = w.mails[1] || {};
+    const hV = N2.BueroVerlegt.buero.tage['2026-10-26'];
+    check(hV && hV !== N2.BueroMo.buero.tage['2026-10-26'] && N2.BueroVerlegt.texte[hV][0] !== erster
+      && !N2.BueroVerlegt.texte[hV][1].includes('Reverse') && N2.BueroMo.texte[N2.BueroMo.buero.tage['2026-10-26']][1].includes('Reverse'),
+    `die App: Nach „Heute zu Hause machen" hat das Büro-Workout von heute einen anderen Text („${N2.BueroVerlegt.texte[hV][0]}")`);
+    check(a.ok && vorher === 1 && w.mails.length === 2 && m.betreff === N2.BueroVerlegt.texte[hV][0] && m.betreff.startsWith('Büro-Workout')
+      && uhrB(m.um) === '12:05' && !m.text.includes('Reverse') && p.protokoll.some((z) => z === `✓ Büro-Mail neu gesendet (geändert): „${m.betreff}".`),
+    `★ die geänderte Sendung um 12:05: gleich eine zweite Mail für heute mit dem neuen Betreff („${m.betreff}")`);
+    check(zeileM(w) === `Büro-Mail: zuletzt gesendet 26.10.2026 12:05 – „${m.betreff}".`, `im Kalender steht die neue („${zeileM(w)}")`);
+    stunde(p, '2026-10-26T12:30:00+01:00');
+    w.jetzt = um('2026-10-26T13:00:05+01:00');
+    post(p, { ...N2.BueroVerlegt, seq: N2.BueroVerlegt.seq + 1, gesendet: um('2026-10-26T13:00:00+01:00') });
+    stunde(p, '2026-10-26T13:30:00+01:00');
+    check(w.mails.length === 2, 'dieselbe Fassung noch einmal und die Stunden danach: keine dritte Mail');
+    w.jetzt = um('2026-10-26T14:00:05+01:00');
+    post(p, { ...N2.BueroMo, seq: N2.BueroVerlegt.seq + 2, gesendet: um('2026-10-26T14:00:00+01:00') });
+    check(w.mails.length === 3 && w.mails[2].betreff === erster, 'zurückgeholt: wieder eine Mail, mit dem ersten Betreff');
+    // Nach 16 Uhr ändert sich im Büro nichts mehr; und ist es durch, kommt „erledigt", keine Änderung.
+    w.jetzt = um('2026-10-26T16:10:05+01:00');
+    post(p, { ...N2.BueroVerlegt, seq: N2.BueroVerlegt.seq + 3, gesendet: um('2026-10-26T16:10:00+01:00') });
+    check(w.mails.length === 3, 'eine Änderung nach 16 Uhr: keine Mail mehr');
+    // Der Stand von vor v290 kennt nur den Titel: Auch dann geht die geänderte Fassung hinaus.
+    const w2 = new Welt('2026-10-26T05:00:00+01:00');
+    const p2 = mitWelt(w2, mitMail(CODE, ADR));
+    p2.g.einrichten();
+    w2.jetzt = um('2026-10-25T20:00:05+01:00');
+    post(p2, N2.BueroSo);
+    stunde(p2, '2026-10-26T06:30:00+01:00');
+    const st = JSON.parse(p2.props.get('workout.mail'));
+    const hatte = typeof st.hash === 'string' && st.hash === N2.BueroSo.buero.tage['2026-10-26'];
+    delete st.hash;
+    p2.props.set('workout.mail', JSON.stringify(st));
+    stunde(p2, '2026-10-26T07:30:00+01:00');
+    const still = w2.mails.length;
+    w2.jetzt = um('2026-10-26T12:05:05+01:00');
+    post(p2, N2.BueroVerlegt);
+    check(hatte && still === 1 && w2.mails.length === 2 && w2.mails[1].betreff === N2.BueroVerlegt.texte[hV][0]
+      && JSON.parse(p2.props.get('workout.mail')).hash === hV,
+    'der Stand von vor v290 (nur der Titel gemerkt): unverändert keine Mail, geändert schon – und danach ist der Fingerabdruck gemerkt');
+    // Schon abgehakt („Workout erledigt" ist draußen): Eine Änderung danach schickt nichts mehr.
+    const w3 = new Welt('2026-10-26T05:00:00+01:00');
+    const p3 = mitWelt(w3, mitMail(CODE, ADR));
+    p3.g.einrichten();
+    w3.jetzt = um('2026-10-25T20:00:05+01:00');
+    post(p3, N2.BueroSo);
+    stunde(p3, '2026-10-26T06:30:00+01:00');
+    w3.jetzt = um('2026-10-26T09:15:05+01:00');
+    post(p3, N2.BueroDurch);
+    const nachDurch = w3.mails.length;
+    w3.jetzt = um('2026-10-26T12:05:05+01:00');
+    post(p3, { ...N2.BueroVerlegt, seq: 99 });
+    check(nachDurch === 2 && w3.mails.length === 2, 'nach „Workout erledigt": eine geänderte Sendung schickt keine Büro-Mail mehr');
   }
 
   {

@@ -198,7 +198,18 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (16.12.2026)
-- Workout v289: **Kein Unterordner im Arbeits-Outlook mehr** – nur
+- Workout v290: **Die Aufgabe im Arbeits-Outlook zieht nach**, wenn sich das
+  Büro-Workout von heute ändert (Tobi verlegte Band-Seitheben nach Hause: „Im
+  ToDo steht aber noch „Drei Übungen""). Skript: `bueroMail_()` merkt sich
+  `hash` und schickt bei anderem Text für heute noch eine Mail (offen, vor
+  16 Uhr, nicht durch); Arbeits-PC: `haken.ps1` schreibt die offene Aufgabe
+  von heute um, statt eine zweite anzulegen. **Zwei Dinge muss Tobi dafür
+  tun:** neuen Code in Apps Script (einfügen, Kennwort und Arbeitsadresse
+  übernehmen, `einrichten`, „Neue Version" bereitstellen) und den neuen
+  PowerShell-Block am PC. README „Die Aufgabe im Büro zieht nach", Tests
+  Abschnitt 15 k und `kalender/outlook-nachbau.ps1` h, i. **Noch nicht
+  gesehen:** beides bei Tobi.
+- Davor v289: **Kein Unterordner im Arbeits-Outlook mehr** – nur
   `kalender/outlook-haken.ps1` (die App und der Code in Google sind
   unverändert): Die beiden Regeln löschen die Mails („Gelöschte Elemente"),
   `haken.ps1` macht aus der Mail von heute eine echte Aufgabe (Ordner

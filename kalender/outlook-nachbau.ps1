@@ -1,7 +1,7 @@
 # Outlook nachgestellt: laesst haken.ps1 (den Teil von kalender/outlook-haken.ps1,
 # der an Tobis Arbeits-PC als Datei liegt) wirklich laufen - gegen ein Outlook
 # aus Attrappen. Hier gibt es kein Windows mit Outlook; so ist wenigstens
-# geprueft, was das Skript mit Mails und Aufgaben tut (v289).
+# geprueft, was das Skript mit Mails und Aufgaben tut (v289, v290).
 #
 # Aufruf mit PowerShell 7, auf jedem System (unter Linux ohne ICU mit
 # DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1):
@@ -125,6 +125,37 @@ $W.Aufgaben.Liste[0].Complete = $true
 $null = Mail $W $W.Weg "$B · 2 Übungen · 6 Sätze" 'ich@gmail.example' $frueh.AddHours(1) 'Text'
 $null = Lauf
 Check ($W.Aufgaben.Liste.Count -eq 1) 'f eine abgehakte Aufgabe von heute zaehlt: keine zweite'
+
+# h) Geaendert (v290): Die Aufgabe von heute steht, dann kommt eine neue Mail fuer heute - die Aufgabe wird umgeschrieben, keine zweite.
+$script:W = Welt; $W.AltDa = $false
+$null = Mail $W $W.Weg "$B · 3 Übungen · 10 Sätze" 'ich@alt.example' $frueh "• Liegestütze`r`n• Band-Seitheben`r`n• Wadenheben"
+$null = Lauf
+$null = Mail $W $W.Weg "$B · 2 Übungen · 7 Sätze" 'ich@alt.example' $heute.AddHours(12).AddMinutes(35) "Achtung! Von aussen.`r`n`r`n• Liegestütze`r`n• Wadenheben"
+$rh = Lauf
+$th = $W.Aufgaben.Liste[0]
+Check ($W.Aufgaben.Liste.Count -eq 1 -and $th.Subject -eq "$B · 2 Übungen · 7 Sätze" -and -not $th.Body.Contains('Band') -and $th.Body.StartsWith('•') -and $th.DueDate -eq $heute -and -not $th.Complete) "h die Aufgabe von heute traegt den neuen Betreff und die neue Notiz ($rh)"
+Check ($rh -match '0 Aufgabe\(n\) angelegt, 1 umgeschrieben' -and $W.Weg.Liste.Count -eq 0) 'h ... steht so im Satz, die Mail ist weg'
+# Beide Mails im selben Lauf (PC war aus): die neueste gewinnt, die aeltere wird nur geloescht.
+$script:W = Welt; $W.AltDa = $false
+$null = Mail $W $W.Weg "$B · 3 Übungen · 10 Sätze" 'ich@alt.example' $frueh 'alt'
+$null = Mail $W $W.Weg "$B · 2 Übungen · 7 Sätze" 'ich@alt.example' $heute.AddHours(12).AddMinutes(35) 'neu'
+$rh2 = Lauf
+Check ($W.Aufgaben.Liste.Count -eq 1 -and $W.Aufgaben.Liste[0].Subject -eq "$B · 2 Übungen · 7 Sätze" -and $W.Aufgaben.Liste[0].Body -eq 'neu' -and $W.Weg.Liste.Count -eq 0) "h beide im selben Lauf: eine Aufgabe, aus der neuesten ($rh2)"
+# Dieselbe Mail ein zweites Mal gesehen (ohne Regel: erst Posteingang, dann Papierkorb): nichts wird umgeschrieben.
+$script:W = Welt; $W.AltDa = $false
+$null = Mail $W $W.Inbox "$B · 2 Übungen · 7 Sätze" 'ich@alt.example' $frueh "• Liegestütze`r`n• Wadenheben"
+$null = Lauf
+$W.Aufgaben.Liste[0].Body = "• Liegestütze`n• Wadenheben`n"
+$rh3 = Lauf
+Check ($rh3 -match '0 Aufgabe\(n\) angelegt, 0 umgeschrieben, 1 Mail' -and $W.Aufgaben.Liste.Count -eq 1) "h dieselbe Mail noch einmal, Zeilenenden von Outlook umgesetzt: nichts umgeschrieben ($rh3)"
+# i) Schon abgehakt: Eine geaenderte Mail fasst die Aufgabe nicht mehr an.
+$script:W = Welt; $W.AltDa = $false
+$null = Mail $W $W.Weg "$B · 3 Übungen · 10 Sätze" 'ich@alt.example' $frueh 'alt'
+$null = Lauf
+$W.Aufgaben.Liste[0].Complete = $true
+$null = Mail $W $W.Weg "$B · 2 Übungen · 7 Sätze" 'ich@alt.example' $heute.AddHours(12) 'neu'
+$ri = Lauf
+Check ($W.Aufgaben.Liste.Count -eq 1 -and $W.Aufgaben.Liste[0].Subject -eq "$B · 3 Übungen · 10 Sätze" -and $W.Aufgaben.Liste[0].Complete -and $W.Weg.Liste.Count -eq 0) "i abgehakt bleibt abgehakt und unveraendert ($ri)"
 
 # g) Outlook zu: nichts wird angefasst.
 $script:W = Welt

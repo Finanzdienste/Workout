@@ -4948,6 +4948,46 @@ Aufgabe und alles, was echtes Outlook anders macht. `tests/test-kalender-gas.mjs
 Abschnitt 15 j, hält fest, was das Skript enthalten muss (kein `MoveToFolder`,
 kein `MarkAsTask`, Aufgabe über `CreateItem(3)`), und ist gegen v288 rot.
 
+### Die Aufgabe im Büro zieht nach, wenn sich das Büro-Workout ändert (v290)
+
+Tobi, 16.12.2026: „Hab Band Seitheben ja grad von Büro nach Hause verschoben.
+Im ToDo steht aber noch „Drei Übungen"".
+
+**Ursache.** Die Aufgabe im Arbeits-Outlook ist ein Abbild der Mail vom
+Morgen, und das Skript schickte genau eine Büro-Mail je Tag. Die App hatte
+nach dem Verlegen längst den neuen Text geschickt (die Vorschau rechnet das
+Büro-Workout über `teilung()`, die „Heute zu Hause" kennt) – er blieb im
+Skript liegen.
+
+**Jetzt.**
+- Skript (`bueroMail_()`): Es merkt sich den Fingerabdruck des Textes, der
+  heute hinausging (`hash` in `workout.mail`). Schickt die App für heute
+  einen anderen, geht er als weitere Mail hinaus – solange die Aufgabe offen
+  ist (kein „Workout erledigt"), vor `buero.bis` (16 Uhr) und das
+  Büro-Workout nicht durch ist. Protokoll: „✓ Büro-Mail neu gesendet
+  (geändert): …". Ein Stand von vor v290 kennt nur den Titel; dann zählt ein
+  anderer Titel als Änderung.
+- Arbeits-PC (`haken.ps1`): Nur die neueste Mail von heute zählt. Gibt es
+  die Aufgabe von heute schon und ist sie offen, werden Betreff und Notiz
+  umgeschrieben (verglichen ohne Leerraum, weil Outlook Zeilenenden
+  umsetzt); eine abgehakte bleibt, wie sie ist. Der Satz im Protokoll nennt
+  es: „0 Aufgabe(n) angelegt, 1 umgeschrieben, …".
+
+**Grenzen.** Verlegt er alle Büro-Übungen nach Hause, gibt es für heute
+keinen Büro-Text mehr und damit keine neue Mail – die Aufgabe bleibt mit dem
+alten Stand stehen, bis das Training sie abhakt. Bis die Aufgabe nachzieht,
+vergehen die Sendung der App (Sekunden), die Mail und bis zu fünf Minuten am
+PC.
+
+**Geprüft.** `tests/test-kalender-gas.mjs`, Abschnitt 15 k (8 Prüfungen):
+nach „Heute zu Hause machen" hat die Vorschau einen anderen Büro-Text; die
+geänderte Sendung um 12:05 schickt gleich die zweite Mail; dieselbe Fassung
+und die Stunden danach keine dritte; zurückgeholt → wieder eine; nach 16 Uhr
+und nach „Workout erledigt" keine; der Stand von vor v290. Gegen v289 rot.
+`kalender/outlook-nachbau.ps1`, h und i (5 Prüfungen): umgeschrieben statt
+verdoppelt, beide Mails im selben Lauf, dieselbe Mail zweimal gesehen,
+abgehakt bleibt.
+
 ## Übungsvorrat
 
 ### Die Langhantel war ein Jahr lang unsichtbar
