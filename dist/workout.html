@@ -17715,7 +17715,8 @@ function duration(items) {
 function terminText(name, items) {
   const saetze = items.reduce((a, it) => a + it.sets, 0);
   return {
-    titel: `${name} · ${items.length} Übungen · ${saetze} Sätze`,
+    // „1 Übung", „1 Satz": Seit v291 steht bei „Büro + Zuhause" im Kalender nur der Heimteil – und der ist manchmal eine Übung.
+    titel: `${name} · ${items.length} ${items.length === 1 ? 'Übung' : 'Übungen'} · ${saetze} ${saetze === 1 ? 'Satz' : 'Sätze'}`,
     beschreibung: items.map((it) => `• ${it.sets} × ${it.reps} ${it.name}`).join('\n'),
     dauer: duration(items),
   };
@@ -25306,6 +25307,44 @@ function posten(n, zusatz) {
 }
 
 /**
+ * Was von dieser Einheit zu Hause zu machen ist – oder null, wenn sie nicht
+ * zwischen Büro und Zuhause geteilt ist (dann gilt posten()).
+ *
+ *     „So und aufm handy will ich nur die Workouts todos sehen die ich
+ *      zuhause machen muss aber das soll sich auch immer aktualisieren, also
+ *      hier sollten ja dann jetzt 3 Übungen stehen" (Tobi, 16.12.2026)
+ *
+ * Bis v290 stand im Kalender „Workout" und in To Do die ganze Einheit, Büro-
+ * und Heimteil zusammen („Workout · 5 Übungen · 15 Sätze") – obwohl der
+ * Büro-Teil seit v285 als eigene Aufgabe im Arbeits-Outlook steht. Jetzt
+ * steht hier nur, was zu Hause dran ist:
+ *
+ *   - noch nicht angefangen und als Büro-Workout vorgesehen (bueroVorgabe():
+ *     Büro-Tag, heute nur vor 16 Uhr) → der Heimteil. Nach 16 Uhr ist niemand
+ *     mehr im Büro, dann ist es wieder die ganze Einheit – wie auf der
+ *     Startseite.
+ *   - mitten im Büro-Workout → weiter der Heimteil (nicht nach jeder fertigen
+ *     Übung ein anderer Titel).
+ *   - Büro-Teil beendet, oder ganz fertig → alles außer dem, was im Büro
+ *     fertig wurde (heimSicht): Was dort liegen blieb, kommt zu Hause dazu.
+ *
+ * Eine Übung, die „heute zu Hause" verlegt ist, zählt in teilung() schon zum
+ * Heimteil. Bliebe zu Hause nichts übrig, gilt die ganze Einheit – ein Tag
+ * ohne Termin sähe aus wie ein Ruhetag.
+ */
+function zuHause(n) {
+  let heim = null;
+  if (store.istGeteilt(n)) {
+    const t = teilung(n);
+    if (t) heim = store.workoutMode(n) === 'bw' ? t.heim : t.heimSicht;
+  } else {
+    const t = bueroVorgabe(n);
+    if (t) heim = t.heim;
+  }
+  return heim && heim.length ? heim.map((it) => resolve(it, 'db')) : null;
+}
+
+/**
  * Alle Einheiten der laufenden Runde mit Tag und Übungen: [{ n, datum, posten }].
  * Die Grundlage der Kalenderdatei – sie nimmt jede Einheit, auch erledigte.
  */
@@ -25355,7 +25394,8 @@ function kalenderTermine({ von = null, bis = null, zusatz = true, runde = null }
   PLAN.forEach((w) => {
     const datum = effDate(w);
     if (!drin(datum)) return;
-    const liste = posten(w.n, zusatz);
+    // Seit v291 bei „Büro + Zuhause" nur, was zu Hause dran ist (zuHause()).
+    const liste = (zusatz && zuHause(w.n)) || posten(w.n, zusatz);
     if (liste.length) termin(`${vorn}-${w.n}`, w.n, datum, 'Workout', liste);
   });
   if (zusatz) {

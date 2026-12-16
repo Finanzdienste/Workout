@@ -198,7 +198,20 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (16.12.2026)
-- Workout v290: **Die Aufgabe im Arbeits-Outlook zieht nach**, wenn sich das
+- Workout v291: **Im Kalender „Workout" und in To Do (Handy) steht bei „Büro
+  + Zuhause" nur, was zu Hause dran ist** (`zuHause()` in `js/kalender.js`,
+  nur `kalenderTermine()`): vor dem Training an einem Bürotag der Heimteil,
+  heute ab 16 Uhr ohne Training wieder die ganze Einheit, mitten im Büro der
+  Heimteil, nach dem Büro alles außer dem dort Fertigen, „Heute zu Hause"
+  zählt dazu, gleich zu Hause angefangen die ganze. Tobi: „aufm handy will
+  ich nur die Workouts todos sehen die ich zuhause machen muss … hier
+  sollten ja dann jetzt 3 Übungen stehen". Damit gilt „ein Eintrag je Tag
+  mit der ganzen Einheit" (v279/v281 unten) nicht mehr. Kein neuer Code für
+  Apps Script. README „Im Kalender und in To Do steht nur, was zu Hause
+  dran ist", Tests `tests/test-kalender-vorschau.mjs` Abschnitt 8,
+  `tests/test-buero.mjs`. **Noch nicht gesehen:** dass Tobis To-Do-Widget
+  nach dem Öffnen der App (v291) den Heimteil zeigt.
+- Davor v290: **Die Aufgabe im Arbeits-Outlook zieht nach**, wenn sich das
   Büro-Workout von heute ändert (Tobi verlegte Band-Seitheben nach Hause: „Im
   ToDo steht aber noch „Drei Übungen""). Skript: `bueroMail_()` merkt sich
   `hash` und schickt bei anderem Text für heute noch eine Mail (offen, vor

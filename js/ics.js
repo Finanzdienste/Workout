@@ -105,7 +105,8 @@ export function duration(items) {
 export function terminText(name, items) {
   const saetze = items.reduce((a, it) => a + it.sets, 0);
   return {
-    titel: `${name} · ${items.length} Übungen · ${saetze} Sätze`,
+    // „1 Übung", „1 Satz": Seit v291 steht bei „Büro + Zuhause" im Kalender nur der Heimteil – und der ist manchmal eine Übung.
+    titel: `${name} · ${items.length} ${items.length === 1 ? 'Übung' : 'Übungen'} · ${saetze} ${saetze === 1 ? 'Satz' : 'Sätze'}`,
     beschreibung: items.map((it) => `• ${it.sets} × ${it.reps} ${it.name}`).join('\n'),
     dauer: duration(items),
   };

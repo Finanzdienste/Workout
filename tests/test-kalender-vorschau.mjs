@@ -979,12 +979,49 @@ const TITEL = /^Büro-Workout · (\d+) Übung(en)? · (\d+) S(atz|ätze)$/;
     && V.BUERO_TITEL === 'Büro-Workout',
   `Büro: Workout 9 am Do 08.10. – Liegestütze statt Floor Press, Reverse Fly am Band; Kreuzheben, Kniebeuge und die Stange bleiben zu Hause („${heute && heute[1].replace('\n', ' ')}")`);
   const spaet = await V.vorschauRechnen(JSON.stringify(Z.Buero), { jetzt: um('2026-10-08T17:00:00+02:00'), ferne: FERNE });
-  check(gleich(spaet.buero, v.buero) && gleich(spaet.tage, v.tage),
-    'Büro: um 17 Uhr gerechnet steht dasselbe da wie um 12 – für heute zählt der Morgen, und die Sendung ändert sich nicht, nur weil es 16 Uhr geworden ist');
+  check(gleich(spaet.buero, v.buero),
+    'Büro: um 17 Uhr gerechnet steht dasselbe Büro-Workout da wie um 12 – für die Mail zählt der Morgen (ob es zu spät ist, entscheidet das Skript)');
   check(!('buero' in vA) && !('buero' in await V.vorschauRechnen(JSON.stringify(bueroZ({ mode: 'bw' })), { jetzt: um('2026-10-08T12:00:00+02:00') })),
     'Büro: ohne „Büro + Zuhause" (und ganz ohne Hanteln) fehlt das Feld – die Sendung sieht aus wie vorher');
-  check(gleich(v.tage, vorschau.A.tage) && Object.keys(vorschau.A.texte).every((h) => gleich(v.texte[h], vorschau.A.texte[h])),
-    'Büro: Termine und ihre Texte sind dieselben wie ohne „Büro + Zuhause" – solange nichts angefangen ist, ist es nur eine Ansicht');
+  // Kalender „Workout" und To Do (v291): an einem Bürotag nur, was zu Hause dran ist –
+  // „aufm handy will ich nur die Workouts todos sehen die ich zuhause machen muss".
+  {
+    const zahl = (t) => Number((/· (\d+) Übung/.exec(t[0]) || [0, NaN])[1]);
+    const saetze = (t) => Number((/· (\d+) S(atz|ätze)$/.exec(t[0]) || [0, NaN])[1]);
+    const eintrag = (x, tag = '2026-10-08') => {
+      const e = x.tage['2026-10-08'].find((y) => y[1] === tag);
+      return e ? { e, t: x.texte[e[3]] } : null;
+    };
+    const mit = v.tage['2026-10-08'];
+    const ohne = vorschau.A.tage['2026-10-08'];
+    // Dieselben Termine an denselben Tagen. Jeder ist entweder derselbe wie ohne „Büro + Zuhause" (Wochenende,
+    // erledigt, eine Einheit ohne Übung fürs Büro) oder – offen, Montag bis Freitag – der Heimteil: weniger Übungen,
+    // weniger Sätze, nicht länger (30 Minuten sind die Untergrenze). Für heute ergeben Büro-Workout (die Mail) und Heimteil zusammen die ganze Einheit.
+    let geteilt = 0;
+    const passt = mit.length === ohne.length && mit.every((e, i) => {
+      const o = ohne[i];
+      if (e[0] !== o[0] || e[1] !== o[1] || e[4] !== o[4]) return false;
+      const tM = v.texte[e[3]];
+      const tO = vorschau.A.texte[o[3]];
+      if (gleich(tM, tO) && e[2] === o[2]) return true;
+      geteilt++;
+      return !e[4] && wochentag(e[1]) >= 1 && wochentag(e[1]) <= 5 && /^Workout · (1 Übung|\d\d+ Übungen|[2-9] Übungen) · \d+ Sätze$/.test(tM[0])
+        && zahl(tM) === tM[1].split('\n').length && zahl(tM) < zahl(tO) && saetze(tM) < saetze(tO) && e[2] <= o[2]
+        && (e[1] !== '2026-10-08' || zahl(tM) + zahl(v.texte[b.tage[e[1]]]) === zahl(tO));
+    });
+    const einzeln = mit.map((e) => v.texte[e[3]][0]).filter((t) => / 1 Übung/.test(t));
+    check(passt && geteilt >= 2 && einzeln.length >= 1 && einzeln.every((t) => / 1 Übung · /.test(t)),
+      `Büro: dieselben Termine wie ohne „Büro + Zuhause"; ${geteilt} davon (offen, Montag bis Freitag) zeigen nur den Heimteil – weniger Übungen, nicht länger, „1 Übung" statt „1 Übungen", und heute zusammen mit dem Büro-Workout die ganze Einheit; alle anderen sind unverändert`);
+    const h12 = eintrag(v);
+    const ganz = eintrag(vorschau.A);
+    check(h12 && zahl(h12.t) === zahl(ganz.t) - 2 && saetze(h12.t) === saetze(ganz.t) - 6 && !/Liegest|Floor Press|Reverse/.test(h12.t[1])
+      && /Kreuzheben/.test(h12.t[1]) && /Floor Press/.test(ganz.t[1]) && /Reverse Fly/.test(ganz.t[1]),
+    `★ Büro: Workout 9 um 12 Uhr – im Kalender und in To Do steht „${h12 && h12.t[0]}" statt „${ganz.t[0]}" (Liegestütze und Reverse Fly sind im Büro dran)`);
+    const h17 = eintrag(spaet);
+    check(h17 && gleich(h17.t, ganz.t) && h17.e[2] === ganz.e[2],
+      `Büro: um 17 Uhr, noch nichts gemacht – niemand ist mehr im Büro, zu Hause ist die ganze Einheit dran („${h17 && h17.t[0]}"); morgen steht wieder der Heimteil da`);
+    check(gleich(spaet.tage['2026-10-09'], v.tage['2026-10-09']), 'Büro: die Tage danach sind um 17 Uhr dieselben wie um 12');
+  }
 
   // „Heute zu Hause": Die Liegestütze macht er heute zu Hause.
   const verlegt = await V.vorschauRechnen(JSON.stringify(bueroZ({ heimHeute: { 9: { tag: '2026-10-08', ex: ['floor-press'] } } })), { jetzt: um('2026-10-08T12:00:00+02:00') });
@@ -992,6 +1029,15 @@ const TITEL = /^Büro-Workout · (\d+) Übung(en)? · (\d+) S(atz|ätze)$/;
   const vm = verlegt.texte[verlegt.buero.tage['2026-10-09']];
   check(vh[0] === 'Büro-Workout · 1 Übung · 2 Sätze' && vh[1] === '• 2 × 12–20 Vorgebeugtes Band-Reverse-Fly' && gleich(vm, heute),
     `Büro: „Heute zu Hause" für die Liegestütze – heute nur noch „${vh[0]}", morgen wieder beide`);
+  {
+    // … und im Kalender/To Do eine Übung mehr für zu Hause (v291) – „hier sollten ja dann jetzt 3 Übungen stehen".
+    const e = verlegt.tage['2026-10-08'].find((y) => y[1] === '2026-10-08');
+    const t = verlegt.texte[e[3]];
+    const o = vorschau.A.tage['2026-10-08'].find((y) => y[1] === '2026-10-08');
+    const zahl = (x) => Number((/· (\d+) Übung/.exec(x[0]) || [0, NaN])[1]);
+    check(zahl(t) === zahl(vorschau.A.texte[o[3]]) - 1 && /Floor Press/.test(t[1]) && !/Reverse|Liegest/.test(t[1]),
+      `Büro: „Heute zu Hause" – der Termin von heute nennt die verlegte Übung mit, in der Hantel-Fassung („${t[0]}")`);
+  }
 
   // Heute schon trainiert: zu Hause angefangen, im Büro angefangen.
   const an = (e) => bueroZ({ log: { ...kopie().log, 9: { bw: {}, db: {}, startedOn: '2026-10-08', zuletzt: um('2026-10-08T07:40:00+02:00'), ...e } } });
@@ -999,6 +1045,26 @@ const TITEL = /^Büro-Workout · (\d+) Übung(en)? · (\d+) S(atz|ätze)$/;
   const imBuero = await V.vorschauRechnen(JSON.stringify(an({ mode: 'bw', teil: true, bw: { 'floor-press': satz(1) } })), { jetzt: um('2026-10-08T07:45:00+02:00') });
   check([zuHause, imBuero].every((x) => x.buero && !x.buero.tage['2026-10-08'] && !x.buero.tage['2026-10-09'] && x.buero.tage['2026-10-12']),
     'Büro: heute schon trainiert (zu Hause angefangen oder im Büro): für heute steht keins mehr da, am Freitag (Ruhetag) keins, am Montag das der nächsten Einheit');
+
+  // Kalender/To Do im Lauf des Tages (v291): mitten im Büro-Workout, Büro-Teil gemacht, vorzeitig beendet, gleich zu Hause.
+  {
+    const frueh = { jetzt: um('2026-10-08T08:45:00+02:00') };
+    const titel = async (z) => {
+      const x = await V.vorschauRechnen(JSON.stringify(z), frueh);
+      const e = x.tage['2026-10-08'].find((y) => y[1] === '2026-10-08');
+      return e ? x.texte[e[3]] : null;
+    };
+    const mitten = await titel(an({ mode: 'bw', teil: true, bw: { 'floor-press': satz(3) } }));
+    const gemacht = await titel(an({ mode: 'db', teil: true, bw: { 'floor-press': satz(3), 'reverse-fly': satz(2) } }));
+    const beendet = await titel(an({ mode: 'db', teil: true, bw: { 'floor-press': satz(3) } }));
+    const daheim = await titel(an({ mode: 'db', db: { 'rumaenisches-kreuzheben': satz(1) } }));
+    check(mitten && mitten[0] === 'Workout · 3 Übungen · 9 Sätze' && gemacht && gleich(gemacht, mitten),
+      `Büro: mitten im Büro-Workout und danach steht weiter der Heimteil da („${mitten && mitten[0]}") – nicht nach jeder fertigen Übung ein anderer Titel`);
+    check(beendet && beendet[0] === 'Workout · 4 Übungen · 12 Sätze' && /Reverse/.test(beendet[1]) && !/Floor Press|Liegest/.test(beendet[1]),
+      `Büro: vorzeitig beendet – was im Büro liegen blieb (das Reverse Fly), kommt zu Hause dazu („${beendet && beendet[0]}")`);
+    check(daheim && daheim[0] === 'Workout · 5 Übungen · 15 Sätze',
+      `Büro: gleich zu Hause angefangen – die ganze Einheit („${daheim && daheim[0]}")`);
+  }
 
   // `durch` (v286): Wann ist das Büro-Workout für heute durch?
   {

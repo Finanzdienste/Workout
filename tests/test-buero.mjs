@@ -306,7 +306,16 @@ for (const fokus of ['cut', 'standard']) {
         const { kalenderTermine } = await import('./js/kalender.js');
         return JSON.stringify(kalenderTermine().find((y) => y.n === x));
       }, k);
-      check(k === n && kalSpaet === kalFrueh, 'im Kalender „Workout" steht um 9 und um 17:30 Uhr dasselbe – die Uhrzeit schreibt nichts um');
+      // Seit v291 steht im Kalender und in To Do nur, was zu Hause dran ist: morgens der Heimteil, ab 16 Uhr die ganze
+      // Einheit (niemand ist mehr im Büro) – wie auf der Startseite. Bis v290 stand zu beiden Zeiten die ganze da.
+      const f = JSON.parse(kalFrueh);
+      const sp = JSON.parse(kalSpaet);
+      const zahl = (x) => Number((/· (\d+) Übung/.exec(x.titel) || [0, NaN])[1]);
+      check(k === n && zahl(f) === t.heim.length && t.heim.every((x) => f.beschreibung.includes(x.name))
+        && !t.buero.some((x) => f.beschreibung.includes(x.name)),
+      `im Kalender „Workout" steht um 9 Uhr nur, was zu Hause dran ist (${f.titel})`);
+      check(zahl(sp) === t.buero.length + t.heim.length && sp.dauer >= f.dauer && !sp.fertig,
+        `… und um 17:30 Uhr die ganze Einheit – zu Hause ist dann alles dran (${sp.titel})`);
     }
     await a.ctx.close();
   }
@@ -363,9 +372,9 @@ for (const fokus of ['cut', 'standard']) {
     return e ? { titel: e.titel, text: e.beschreibung, fertig: e.fertig } : null;
   }, n);
   console.log('     Kalender:', kal && kal.titel);
-  check(!!kal && kal.titel.includes(`${t.buero.length + t.heim.length} Übungen · ${gesamt} Sätze`)
-    && [...t.buero, ...t.heim].every((x) => kal.text.includes(x.name)) && !kal.fertig,
-  'im Kalender steht der ganze Tag, jede Übung in ihrer Fassung, offen');
+  check(!!kal && kal.titel.includes(`· ${t.heim.length} Übung`) && t.heim.every((x) => kal.text.includes(x.name))
+    && !t.buero.some((x) => kal.text.includes(x.name)) && !kal.fertig,
+  'im Kalender steht, was zu Hause dran ist (v291) – das Büro-Workout hat seine eigene Aufgabe im Büro –, offen');
 
   // 6. Ohne Netz weiter: Der Server ist ab hier für die Seite nicht mehr da.
   await ctx.route('**/*', (r) => r.abort());
@@ -690,8 +699,8 @@ const verlegen = async (page, id) => {
     const e = kalenderTermine().find((x) => x.n === k);
     return e ? { titel: e.titel, text: e.beschreibung } : null;
   }, n);
-  check(!!kal && kal.titel.includes(`${t.buero.length + t.heim.length} Übungen`) && kal.text.includes(name),
-    `im Kalender bleibt es ein Tag mit allen Übungen (${kal && kal.titel})`);
+  check(!!kal && kal.titel.includes(`· ${t.heim.length + 1} Übung`) && kal.text.includes(name),
+    `im Kalender und in To Do steht eine Übung mehr für zu Hause (v291: nur der Heimteil – ${kal && kal.titel})`);
   await page.click('[data-act="hide-list"]');
   await page.waitForTimeout(150);
   const sub = await page.locator('.ov .hero-sub').allInnerTexts();

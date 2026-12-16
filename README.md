@@ -4988,6 +4988,50 @@ und nach „Workout erledigt" keine; der Stand von vor v290. Gegen v289 rot.
 verdoppelt, beide Mails im selben Lauf, dieselbe Mail zweimal gesehen,
 abgehakt bleibt.
 
+### Im Kalender und in To Do steht nur, was zu Hause dran ist (v291)
+
+Tobi, 16.12.2026, mit einem Bildschirmfoto seines To-Do-Widgets („Workout ·
+5 Übungen · 15 Sätze"): „So und aufm handy will ich nur die Workouts todos
+sehen die ich zuhause machen muss aber das soll sich auch immer
+aktualisieren, also hier sollten ja dann jetzt 3 Übungen stehen".
+
+**Vorher.** Mit „Büro + Zuhause" blieb der Termin im Kalender „Workout" und
+die Aufgabe in To Do die ganze Einheit, Büro- und Heimteil zusammen (v279:
+„ein Eintrag je Tag"). Seit v285 steht der Büro-Teil aber als eigene Aufgabe
+im Arbeits-Outlook – auf dem Handy war er damit doppelt.
+
+**Jetzt** (`zuHause()` in `js/kalender.js`, nur in `kalenderTermine()`, also
+im Kalender „Workout" und in To Do; die Kalenderdatei nimmt weiter die ganze
+Einheit):
+- noch nicht angefangen und als Büro-Workout vorgesehen (`bueroVorgabe()`:
+  Büro-Tag, heute nur vor 16 Uhr) → der Heimteil, mit Hanteln.
+- **heute ab 16 Uhr, nichts gemacht** → wieder die ganze Einheit, wie auf
+  der Startseite: Zu Hause ist dann alles dran. Das ändert den Text um 16
+  Uhr; hinaus geht er, sobald die App das nächste Mal rechnet (beim Öffnen).
+  Für die Büro-Mail zählt weiter der Morgen (v285).
+- mitten im Büro-Workout → weiter der Heimteil, nicht nach jeder fertigen
+  Übung ein anderer Titel.
+- Büro-Teil beendet oder alles fertig → alles außer dem, was im Büro fertig
+  wurde (`heimSicht`): Was dort liegen blieb, kommt zu Hause dazu.
+- „Heute zu Hause machen" verlegt eine Übung in den Heimteil – die Aufgabe
+  wächst um sie (Tobis Fall: 2 im Büro, 3 zu Hause).
+- gleich zu Hause angefangen („Alles zu Hause") → die ganze Einheit.
+- Bliebe zu Hause nichts, gilt die ganze Einheit (kein Tag ohne Termin).
+- Der Termin ist entsprechend kürzer (`dauer`); „1 Übung" und „1 Satz"
+  statt „1 Übungen" (`terminText()` in `js/ics.js`).
+
+Kein neuer Code für Apps Script: Das Skript gleicht Titel, Notiz und Dauer
+an, wie die App sie schickt. Aktuell wird es mit jeder Sendung der App –
+also wenn sich am Stand etwas ändert und die App offen ist oder wieder
+geöffnet wird.
+
+**Geprüft.** `tests/test-kalender-vorschau.mjs`, Abschnitt 8 (9 Prüfungen
+neu oder geändert): dieselben Termine wie ohne „Büro + Zuhause", an
+Bürotagen der Heimteil; um 12 Uhr zwei Übungen weniger als die ganze
+Einheit, um 17 Uhr die ganze; verlegt, mitten im Büro, danach, vorzeitig
+beendet, gleich zu Hause. `tests/test-buero.mjs` (drei Prüfungen, die bis
+v290 „der ganze Tag" verlangten). Gegen v290 rot.
+
 ## Übungsvorrat
 
 ### Die Langhantel war ein Jahr lang unsichtbar

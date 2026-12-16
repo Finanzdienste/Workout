@@ -43,7 +43,7 @@
  */
 import * as store from './store.js';
 import { PLAN } from './data.js';
-import { ZUSATZ_NAME, completedMode, effDate, exOf, resolve, teilung, workoutByNo } from './plan.js';
+import { ZUSATZ_NAME, bueroVorgabe, completedMode, effDate, exOf, resolve, teilung, workoutByNo } from './plan.js';
 import { todayISO } from './dates.js';
 import { terminText } from './ics.js';
 import { naechsteEinheit } from './tagstart.js';
@@ -72,6 +72,44 @@ function posten(n, zusatz) {
   }
   const w = workoutByNo(n, mode);
   return (zusatz ? w.ex : exOf(w, mode)).map((it) => resolve(it, mode));
+}
+
+/**
+ * Was von dieser Einheit zu Hause zu machen ist – oder null, wenn sie nicht
+ * zwischen Büro und Zuhause geteilt ist (dann gilt posten()).
+ *
+ *     „So und aufm handy will ich nur die Workouts todos sehen die ich
+ *      zuhause machen muss aber das soll sich auch immer aktualisieren, also
+ *      hier sollten ja dann jetzt 3 Übungen stehen" (Tobi, 16.12.2026)
+ *
+ * Bis v290 stand im Kalender „Workout" und in To Do die ganze Einheit, Büro-
+ * und Heimteil zusammen („Workout · 5 Übungen · 15 Sätze") – obwohl der
+ * Büro-Teil seit v285 als eigene Aufgabe im Arbeits-Outlook steht. Jetzt
+ * steht hier nur, was zu Hause dran ist:
+ *
+ *   - noch nicht angefangen und als Büro-Workout vorgesehen (bueroVorgabe():
+ *     Büro-Tag, heute nur vor 16 Uhr) → der Heimteil. Nach 16 Uhr ist niemand
+ *     mehr im Büro, dann ist es wieder die ganze Einheit – wie auf der
+ *     Startseite.
+ *   - mitten im Büro-Workout → weiter der Heimteil (nicht nach jeder fertigen
+ *     Übung ein anderer Titel).
+ *   - Büro-Teil beendet, oder ganz fertig → alles außer dem, was im Büro
+ *     fertig wurde (heimSicht): Was dort liegen blieb, kommt zu Hause dazu.
+ *
+ * Eine Übung, die „heute zu Hause" verlegt ist, zählt in teilung() schon zum
+ * Heimteil. Bliebe zu Hause nichts übrig, gilt die ganze Einheit – ein Tag
+ * ohne Termin sähe aus wie ein Ruhetag.
+ */
+function zuHause(n) {
+  let heim = null;
+  if (store.istGeteilt(n)) {
+    const t = teilung(n);
+    if (t) heim = store.workoutMode(n) === 'bw' ? t.heim : t.heimSicht;
+  } else {
+    const t = bueroVorgabe(n);
+    if (t) heim = t.heim;
+  }
+  return heim && heim.length ? heim.map((it) => resolve(it, 'db')) : null;
 }
 
 /**
@@ -124,7 +162,8 @@ export function kalenderTermine({ von = null, bis = null, zusatz = true, runde =
   PLAN.forEach((w) => {
     const datum = effDate(w);
     if (!drin(datum)) return;
-    const liste = posten(w.n, zusatz);
+    // Seit v291 bei „Büro + Zuhause" nur, was zu Hause dran ist (zuHause()).
+    const liste = (zusatz && zuHause(w.n)) || posten(w.n, zusatz);
     if (liste.length) termin(`${vorn}-${w.n}`, w.n, datum, 'Workout', liste);
   });
   if (zusatz) {
