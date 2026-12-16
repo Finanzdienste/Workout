@@ -198,7 +198,23 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (16.12.2026)
-- Workout v285: **Büro-Workout als Mail ins Arbeits-Outlook.** Die App
+- Workout v286: **Die Aufgabe im Arbeits-Outlook hakt sich von selbst ab.**
+  Die App meldet `buero.durch` (heute trainiert, im Büro nichts mehr offen –
+  `bueroDurch()` in `js/kalender-vorschau.js`), das Skript schickt daraufhin
+  einmal „Workout erledigt · JJJJ-MM-TT" (`MAIL_ERLEDIGT`, ohne
+  „Büro-Workout" im Betreff), und an Tobis Arbeits-PC hakt
+  `kalender/outlook-haken.ps1` (geplante Aufgabe „WorkoutHaken", alle 5
+  Minuten, nur bei offenem Outlook) alle offenen „Büro-Workout"-Mails bis zu
+  diesem Tag ab und löscht die Meldung. Das PowerShell-Skript ist hier nur
+  auf Syntax geprüft (kein Windows) – Fehlermeldungen von Tobi wie am 16.12.
+  Schritt für Schritt abarbeiten; sein Protokoll liegt dort in
+  `%LOCALAPPDATA%\WorkoutHaken\haken.log`. Im Repo steht für den Absender
+  nur `<<GMAIL-ABSENDER>>`. README „Die Aufgabe im Arbeits-Outlook hakt sich
+  von selbst ab", Tests Abschnitt 15 h–j und Abschnitt 8. Am 16.12. ging der
+  Code (Apps Script mit eingetragener Arbeitsadresse, PowerShell mit
+  Absender) per Mail an Tobis Arbeitsadresse; das Kennwort (`TOKEN`) muss er
+  aus dem alten Code übernehmen – die Vorlage hat nur den Platzhalter.
+- Davor v285: **Büro-Workout als Mail ins Arbeits-Outlook.** Die App
   schickt je Tag der Vorschau das Büro-Workout mit (Feld `buero`,
   `bueroText()` in `js/kalender-vorschau.js`, nur mit *Büro + Zuhause*), das
   Skript schickt es an Bürotagen mit dem ersten Lauf ab 6 Uhr an die

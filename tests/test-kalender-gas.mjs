@@ -137,6 +137,12 @@
  *      wenn die Einheit angefangen ist, keine ohne Adresse – und nie an eine
  *      Adresse aus einer Sendung. Scheitert das Senden, wirft nichts, der
  *      Kalender läuft weiter, und die nächste Stunde versucht es wieder.
+ *      Abhaken (v286): „Kann mans nicht automatisch abhaken wenn ich in der
+ *      Workout app das Training beendet hab?" – meldet die App `buero.durch`,
+ *      geht einmal „Workout erledigt · JJJJ-MM-TT" hinterher (darauf hakt ein
+ *      Skript an Tobis Arbeits-PC die Aufgabe ab): gleich mit der Sendung,
+ *      auch abends, nicht mitten im Büro-Workout, nicht ohne offene Mail,
+ *      nicht ein zweites Mal für denselben Tag.
  */
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -316,6 +322,22 @@ if (!GAS) {
     const z = buero();
     z.log[9] = { mode: 'db', db: { [erste(9)]: satz(1) }, bw: {}, startedOn: '2026-10-26', zuletzt: um('2026-10-26T07:40:00+01:00') };
     nutz2('BueroAn', await rechne2(z, '2026-10-26T07:45:00+01:00'), 'handy-tobi', 42, '2026-10-26T07:45:00+01:00');
+  }
+  // Abhaken (v286): mitten im Büro-Workout (die Liegestütze sind gemacht,
+  // das Reverse Fly fehlt), dann durch – und einmal am Dienstagabend zu Hause
+  // ganz gemacht, nachdem es am Montag liegen blieb.
+  {
+    const im = (bw, mode, zuletzt, tag = '2026-10-26') => {
+      const z = buero();
+      z.log[9] = { mode, teil: true, bw, db: {}, startedOn: tag, zuletzt: um(zuletzt) };
+      return z;
+    };
+    nutz2('BueroMitten', await rechne2(im({ 'floor-press': satz(3) }, 'bw', '2026-10-26T08:45:00+01:00'), '2026-10-26T08:50:00+01:00'), 'handy-tobi', 44, '2026-10-26T08:50:00+01:00');
+    nutz2('BueroDurch', await rechne2(im({ 'floor-press': satz(3), 'reverse-fly': satz(2) }, 'db', '2026-10-26T09:10:00+01:00'), '2026-10-26T09:15:00+01:00'), 'handy-tobi', 45, '2026-10-26T09:15:00+01:00');
+    nutz2('BueroDiAbend', await rechne2(gemacht(buero(), 9, '2026-10-27', '2026-10-27T18:20:00+01:00'), '2026-10-27T18:25:00+01:00'), 'handy-tobi', 46, '2026-10-27T18:25:00+01:00');
+    check(!N2.BueroMitten.buero.durch && !N2.BueroMitten.buero.tage['2026-10-26'] && N2.BueroDurch.buero.durch === '2026-10-26'
+      && N2.BueroDiAbend.buero.durch === '2026-10-27' && !N2.BueroSo.buero.durch && !N2.BueroMo.buero.durch,
+    'Büro: mitten im Büro-Workout ist es nicht durch; nach dem Büro-Teil und nach dem ganzen Training zu Hause schon (`durch` = der Tag)');
   }
   // Dieselbe Vorschau im alten Vertrag – so bekäme sie ein Skript der Fassung 1.
   N.BueroV1 = V.nutzlastBauen(await rechne(buero(), '2026-10-26T12:00:00+01:00'), {
@@ -3320,6 +3342,86 @@ class Microsoft {
   }
 
   {
+    // h) ★ Abhaken: Tobi trainiert am Montagvormittag im Büro.
+    const erledigt = (w) => w.mails.filter((x) => x.betreff.startsWith('Workout erledigt'));
+    const { w, p } = los();
+    stunde(p, '2026-10-26T06:30:00+01:00');
+    w.jetzt = um('2026-10-26T08:50:05+01:00');
+    const a1 = post(p, N2.BueroMitten).a;
+    stunde(p, '2026-10-26T09:00:00+01:00');
+    check(a1.ok && a1.code === 'angekommen' && w.mails.length === 1 && erledigt(w).length === 0,
+      'mitten im Büro-Workout (die Liegestütze sind gemacht, ein Satz fehlt noch): keine Meldung – die Aufgabe bleibt offen');
+    w.jetzt = um('2026-10-26T09:15:05+01:00');
+    const a2 = post(p, N2.BueroDurch);
+    const e = erledigt(w)[0] || {};
+    check(a2.a.ok && w.mails.length === 2 && erledigt(w).length === 1 && e.an === ADR && e.betreff === 'Workout erledigt · 2026-10-26'
+      && !e.betreff.includes('Büro-Workout') && uhrB(e.um) === '09:15' && !a2.roh.includes('@'),
+    `★ das Büro-Workout ist durch: Mit der Sendung geht gleich „${e.betreff}" hinaus – ohne „Büro-Workout" im Betreff, also ohne Fähnchen`);
+    check(zeileM(w) === `Büro-Mail: zuletzt gesendet 26.10.2026 06:30 – „${titel}". Erledigt gemeldet 26.10.2026 09:15.`
+      && p.protokoll.some((z) => z.includes('✓ Büro-Mail: „Workout erledigt" für 26.10.2026 gesendet.')),
+    `im Kalender steht beides („${zeileM(w)}")`);
+    for (const t of ['2026-10-26T09:30:00+01:00', '2026-10-26T12:30:00+01:00', '2026-10-26T18:30:00+01:00', '2026-10-27T05:30:00+01:00']) stunde(p, t);
+    check(w.mails.length === 2, 'die Stunden danach, bis in den nächsten Morgen: keine weitere Mail – nicht noch einmal „erledigt", kein zweites Büro-Workout für Montag');
+    // In diesem Stand rückt die nächste Einheit auf den Dienstag (der Plan hängt seit Wochen zurück).
+    stunde(p, '2026-10-27T06:30:00+01:00');
+    stunde(p, '2026-10-27T07:30:00+01:00');
+    stunde(p, '2026-10-27T12:30:00+01:00');
+    const neuer = N2.BueroDurch.texte[N2.BueroDurch.buero.tage['2026-10-27']][0];
+    check(w.mails.length === 3 && w.mails[2].betreff === neuer && neuer !== titel && tagB(w.mails[2].um) === '2026-10-27' && erledigt(w).length === 1
+      && zeileM(w) === `Büro-Mail: zuletzt gesendet 27.10.2026 06:30 – „${neuer}".`,
+    `Dienstag, die nächste Einheit: wieder eine Mail („${neuer}") – und das „erledigt" vom Montag gilt für sie nicht (kein zweites, die Aufgabe bleibt offen)`);
+  }
+
+  {
+    // i) Liegen geblieben, am Dienstagabend zu Hause nachgeholt: auch dann, auch nach 16 Uhr.
+    const erledigt = (w) => w.mails.filter((x) => x.betreff.startsWith('Workout erledigt'));
+    const { w, p } = los();
+    stunde(p, '2026-10-26T06:30:00+01:00');
+    stunde(p, '2026-10-27T06:30:00+01:00');
+    w.jetzt = um('2026-10-27T18:25:05+01:00');
+    const a = post(p, N2.BueroDiAbend).a;
+    check(a.ok && w.mails.length === 3 && erledigt(w).length === 1 && erledigt(w)[0].betreff === 'Workout erledigt · 2026-10-27' && uhrB(erledigt(w)[0].um) === '18:25',
+      'Montag liegen geblieben, Dienstagabend zu Hause gemacht: „Workout erledigt · 2026-10-27" geht um 18:25 hinaus – beide offenen Aufgaben sind damit gemeint');
+
+    // Ohne offene Mail gibt es nichts abzuhaken – und für heute auch kein Büro-Workout mehr.
+    const w2 = new Welt('2026-10-26T09:00:00+01:00');
+    const p2 = mitWelt(w2, mitMail(CODE, ADR));
+    p2.g.einrichten();
+    w2.jetzt = um('2026-10-26T09:15:05+01:00');
+    const b = post(p2, N2.BueroDurch).a;
+    stunde(p2, '2026-10-26T09:30:00+01:00');
+    check(b.ok && w2.mails.length === 0, 'erst nach dem Büro-Workout eingerichtet: keine Mail – nichts abzuhaken, und für heute steht keins mehr an');
+
+    // Google nimmt die Meldung nicht an: Die nächste Stunde schickt sie nach, einmal.
+    const z = los();
+    stunde(z.p, '2026-10-26T06:30:00+01:00');
+    z.w.mailFehler = 'Service error: Mail';
+    z.w.jetzt = um('2026-10-26T09:15:05+01:00');
+    const c = post(z.p, N2.BueroDurch).a;
+    const gemeldet = () => z.p.protokoll.filter((x) => x.includes('✗ Büro-Mail: das Abhaken nicht gesendet')).length;
+    const vorher = { mails: z.w.mails.length, gemeldet: gemeldet(), ok: c.ok };
+    z.w.mailFehler = null;
+    stunde(z.p, '2026-10-26T09:30:00+01:00');
+    stunde(z.p, '2026-10-26T10:30:00+01:00');
+    check(vorher.ok && vorher.mails === 1 && vorher.gemeldet === 1 && z.w.mails.length === 2 && erledigt(z.w).length === 1 && uhrB(erledigt(z.w)[0].um) === '09:30',
+      'das Senden der Meldung scheitert: Die Sendung der App ist trotzdem angenommen, es steht im Protokoll, und die nächste Stunde schickt sie nach – einmal');
+  }
+
+  {
+    // j) Das Skript für Tobis Arbeits-PC (kalender/outlook-haken.ps1): Es sucht genau die Betreffs, die dieses Skript schickt.
+    const ps = readFileSync(path.join(ROOT, 'kalender', 'outlook-haken.ps1'), 'utf8');
+    const helfer = (/@'\r?\n([\s\S]*?)\r?\n'@/.exec(ps) || [])[1] || '';
+    const erledigt = (/^const MAIL_ERLEDIGT = '([^']+)';$/m.exec(VORLAGE) || [])[1];
+    const betreff = (/^const MAIL_BETREFF = '([^']+)';$/m.exec(VORLAGE) || [])[1];
+    check(erledigt === 'Workout erledigt' && betreff === 'Büro-Workout' && !erledigt.includes(betreff)
+      && helfer.includes(`LIKE ''${erledigt}%'''`) && helfer.includes("'B' + [char]0x00FC + 'ro-Workout'") && ps.includes(`$name = '${erledigt}'`),
+    'Arbeits-PC: das Skript dort sucht „Workout erledigt…" und hakt „Büro-Workout…" ab – dieselben Anfänge, die dieses Skript schickt');
+    check(ps.split('<<GMAIL-ABSENDER>>').length === 2 && !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(ps)
+      && ![...helfer].some((c) => c.charCodeAt(0) > 127) && helfer.includes('Get-Process -Name OUTLOOK') && !/Start-Process/.test(ps),
+    'Arbeits-PC: keine Adresse im Repository (nur der Platzhalter), der Teil, der dort als Datei liegt, ist reines ASCII, und Outlook startet es nie selbst');
+  }
+
+  {
     // g) Der Vertrag: ein Feld, das nicht passt, wird abgewiesen; ein Skript der Fassung 1 nimmt die Sendung trotzdem.
     const w = new Welt('2026-10-26T11:00:00+01:00');
     const p = mitWelt(w, mitMail(CODE, ADR));
@@ -3329,6 +3431,8 @@ class Microsoft {
       { ...N2.BueroMo.buero, tage: { ...N2.BueroMo.buero.tage, '2030-01-01': h } },
       { ...N2.BueroMo.buero, tage: { '2026-10-26': 'gibtesnicht' } },
       { ...N2.BueroMo.buero, bis: 2000 },
+      { ...N2.BueroMo.buero, durch: '2030-01-01' },
+      { ...N2.BueroMo.buero, durch: true },
       { bis: 960, tage: [] },
       'ja',
     ].map((buero) => post(p, { ...N2.BueroMo, buero }).a);

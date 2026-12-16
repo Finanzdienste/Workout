@@ -4747,9 +4747,10 @@ entscheidet das Skript an `buero.bis`. Ist an dem Tag schon trainiert
 diese Frage stünde dahinter die nächste als Büro-Workout.
 
 **Grenzen, ehrlich.**
-- Abhaken muss Tobi die Aufgabe in Outlook selbst. Das Skript kommt nicht in
-  das Postfach; es weiß nicht, ob die Mail ankam, ob die Regel griff, ob er
-  trainiert hat.
+- Das Skript kommt nicht in das Postfach; es weiß nicht, ob die Mail ankam
+  und ob die Regel griff. Abhaken ging in v285 nur von Hand – seit v286 von
+  selbst, über eine zweite Mail und ein Skript am Arbeits-PC (nächster
+  Abschnitt).
 - Die Mail zeigt den Stand vom Morgen. Verlegt er danach eine Übung nach
   Hause oder macht alles zu Hause, bleibt die Aufgabe, wie sie ist.
 - Bleibt das Training liegen, kommt am nächsten Bürotag eine neue Mail; die
@@ -4785,6 +4786,82 @@ Freitag ja, Wochenende und 25.12./1.1. nein, um 17 Uhr dasselbe wie um 12,
 „Heute zu Hause" nur für heute, heute schon trainiert, ohne *Büro + Zuhause*
 kein Feld, und im Browser zeigt die App an vier Tagen um 8 Uhr genau das
 Büro-Workout der Vorschau. Beide gegen v284 rot.
+
+#### Die Aufgabe im Arbeits-Outlook hakt sich von selbst ab (v286)
+
+> *„Wieso? Kann mans nicht automatisch abhaken wenn ich in der Workout app
+> das Training beendet hab?"* – *„Ja bau das mit dem automatischen abhaken"*
+> (Tobi, 16.12.2026)
+
+**Was vorher war (v285).** Die Mail kam, die Aufgabe stand im
+Arbeits-To-Do – und blieb dort, bis Tobi sie von Hand abhakte. Blieb das
+Training liegen, stand am nächsten Bürotag eine zweite daneben.
+
+**Warum nicht einfach.** Der Haken sitzt im Arbeitspostfach, und dort kommt
+nur eine Mail hinein. Also eine zweite Mail – und etwas an Tobis Arbeits-PC,
+das auf sie hin den Haken setzt. Drei Teile:
+
+1. **Die App** meldet, dass das Büro-Workout für heute durch ist:
+   `buero.durch = "JJJJ-MM-TT"` (`bueroDurch()` in
+   `js/kalender-vorschau.js`). Durch heißt: Heute ist in einer Planeinheit
+   trainiert, und im Büro steht nichts mehr offen – der Büro-Teil ist
+   gemacht oder beendet (die Einheit steht auf „zu Hause"), sie wurde gleich
+   zu Hause angefangen, oder sie ist fertig. Nicht mitten im Büro-Workout
+   (geteilt, Modus `bw`, im Büro noch etwas offen) – sonst hakte sich die
+   Aufgabe nach dem ersten Satz ab. Auch am Wochenende: Wer das liegen
+   gebliebene Training am Samstag zu Hause macht, hat die Aufgabe vom
+   Freitag erledigt. Gefragt wird am Stand von jetzt, vor `tagNachziehen()`
+   – die 3-Stunden-Regel schlösse ein laufendes Büro-Workout sonst schon ab.
+2. **Das Skript** schickt daraufhin „Workout erledigt · JJJJ-MM-TT" an die
+   Arbeitsadresse (`bueroMail_()`, `MAIL_ERLEDIGT`): gleich mit der Sendung
+   der App, auch abends; einmal je Büro-Mail (`offen` in `workout.mail`),
+   nur für einen Tag, der nicht vor der letzten Büro-Mail liegt (ein
+   „erledigt" von Montag hakt die Mail von Dienstag nicht ab), und vor der
+   neuen Mail des Tages. Ohne „Büro-Workout" im Betreff – die erste Regel in
+   Outlook soll ihr kein Fähnchen geben. Die Beschreibung des Kalenders:
+   *„… Erledigt gemeldet 17.12.2026 09:15."*
+3. **Am Arbeits-PC** läuft `kalender/outlook-haken.ps1` – einmal in Windows
+   PowerShell eingefügt, während Outlook offen ist. Es legt
+   `%LOCALAPPDATA%\WorkoutHaken\haken.ps1` an, eine zweite Outlook-Regel
+   („Workout erledigt" + Absender → Ordner *Workout*, damit die Meldung nie
+   im Posteingang steht) und die geplante Aufgabe „WorkoutHaken": alle fünf
+   Minuten, ohne Fenster (`conhost --headless`, sonst `wscript`), nur solange
+   Tobi angemeldet ist – und prüft selbst nach, dass sie läuft
+   (`zuletzt.txt`). `haken.ps1` tut genau eines: Ist Outlook offen und liegt
+   eine Mail von Tobis Adresse mit „Workout erledigt" im Posteingang oder im
+   Ordner *Workout*, kennzeichnet es jede Mail „Büro-Workout…" dort, die ein
+   offenes Fähnchen hat und bis zu dem Tag im Betreff ankam, als erledigt
+   (`MarkAsTask(5)`), und löscht die Meldung. Outlook startet es nie selbst.
+   Was es getan hat, steht in `haken.log`.
+
+**Warum der Tag im Betreff steht.** Zwei Mails, die das Skript im selben
+Lauf schickt (das nachgeholte „erledigt" von gestern und das Büro-Workout
+von heute), kommen in derselben Sekunde an. Am Zeitpunkt des Eingangs ließe
+sich nicht sagen, welche zuerst war; am Datum schon.
+
+**Grenzen, ehrlich.**
+- Es hakt nur ab, solange der PC an, Tobi angemeldet und Outlook offen ist.
+  Kommt die Meldung abends, hakt es am nächsten Morgen ab – die Aufgabe von
+  heute (nach dem Datum im Betreff angekommen) bleibt dabei offen.
+- Auf dem PC nicht ausprobiert, bevor Tobi es einfügte: Hier gibt es kein
+  Windows mit Outlook. Geprüft ist die Syntax (PowerShell 7 auf Linux) und,
+  dass es dieselben Betreffs sucht, die das Skript schickt.
+- Eine geplante Aufgabe, die alle fünf Minuten PowerShell ohne Fenster
+  startet, ist auf einem Firmen-PC etwas, das die IT sehen kann. Weg damit:
+  `Unregister-ScheduledTask -TaskName WorkoutHaken -Confirm:$false` und den
+  Ordner `%LOCALAPPDATA%\WorkoutHaken` löschen.
+- Die Absenderadresse steht im Repository nicht (Platzhalter
+  `<<GMAIL-ABSENDER>>`); wer das Skript weitergibt, setzt sie ein.
+
+**Geprüft.** `tests/test-kalender-gas.mjs`, Abschnitt 15 h–j (11 Prüfungen):
+mitten im Büro-Workout keine Meldung; durch → gleich mit der Sendung
+„Workout erledigt · 2026-10-26", ohne „Büro-Workout" im Betreff, einmal;
+die nächste Büro-Mail bleibt davon unberührt; liegen geblieben und am
+Dienstagabend zu Hause gemacht → um 18:25; ohne offene Mail nichts;
+gescheitertes Senden wird nachgeholt; `durch` außerhalb der Vorschau →
+„format"; das PowerShell-Skript sucht dieselben Betreffs und enthält keine
+Adresse. `tests/test-kalender-vorschau.mjs`, Abschnitt 8 (4 Prüfungen zu
+`durch`). Beide gegen v285 rot.
 
 ## Übungsvorrat
 

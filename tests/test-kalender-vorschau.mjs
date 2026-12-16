@@ -56,6 +56,9 @@
  *      gerechnet steht dasselbe da wie um 12 (sonst schickte die App eine
  *      neue Sendung, nur weil es 16 Uhr geworden ist). „Heute zu Hause"
  *      nimmt die Übung für heute heraus, morgen ist sie wieder drin.
+ *      Und `durch` (v286, für das Abhaken in Outlook): gesetzt, sobald heute
+ *      trainiert ist und im Büro nichts mehr offen steht – nicht mitten im
+ *      Büro-Workout, auch am Samstag zu Hause, nie ohne „Büro + Zuhause".
  *
  * Node mit TZ=Europe/Berlin – der Container läuft auf UTC, die App rechnet in
  * lokalen Tagen. Ohne gesetzte Zeitzone startet sich die Datei selbst damit
@@ -996,6 +999,31 @@ const TITEL = /^Büro-Workout · (\d+) Übung(en)? · (\d+) S(atz|ätze)$/;
   const imBuero = await V.vorschauRechnen(JSON.stringify(an({ mode: 'bw', teil: true, bw: { 'floor-press': satz(1) } })), { jetzt: um('2026-10-08T07:45:00+02:00') });
   check([zuHause, imBuero].every((x) => x.buero && !x.buero.tage['2026-10-08'] && !x.buero.tage['2026-10-09'] && x.buero.tage['2026-10-12']),
     'Büro: heute schon trainiert (zu Hause angefangen oder im Büro): für heute steht keins mehr da, am Freitag (Ruhetag) keins, am Montag das der nächsten Einheit');
+
+  // `durch` (v286): Wann ist das Büro-Workout für heute durch?
+  {
+    const frueh = { jetzt: um('2026-10-08T08:45:00+02:00') };
+    const d = async (z, o = frueh) => ((await V.vorschauRechnen(JSON.stringify(z), o)).buero || {}).durch || null;
+    const mitten = await d(an({ mode: 'bw', teil: true, bw: { 'floor-press': satz(3) } }));
+    const fertigNochBuero = await d(an({ mode: 'bw', teil: true, bw: { 'floor-press': satz(3), 'reverse-fly': satz(2) } }));
+    const fertig = await d(an({ mode: 'db', teil: true, bw: { 'floor-press': satz(3), 'reverse-fly': satz(2) } }));
+    const beendet = await d(an({ mode: 'db', teil: true, bw: { 'floor-press': satz(3) } }));
+    const daheim = await d(an({ mode: 'db', db: { 'rumaenisches-kreuzheben': satz(1) } }));
+    check((await d(Z.Buero)) === null && mitten === null,
+      'Büro, durch: unberührt nicht, und mitten im Büro-Workout nicht (die Liegestütze gemacht, das Reverse Fly offen) – sonst hakte sich die Aufgabe nach dem ersten Satz ab');
+    check([fertigNochBuero, fertig, beendet, daheim].every((x) => x === '2026-10-08'),
+      'Büro, durch: der Büro-Teil ist gemacht, vorzeitig beendet (zu Hause weiter) oder die Einheit gleich zu Hause angefangen → durch, mit dem Tag von heute');
+    // Am Samstag zu Hause ganz gemacht – kein Bürotag, aber die Aufgabe vom Freitag ist damit erledigt.
+    const sa = bueroZ({ log: { ...kopie().log, 9: { mode: 'db', db: { 'rumaenisches-kreuzheben': satz(3) }, bw: {}, startedOn: '2026-10-10', done: 'db', zuletzt: um('2026-10-10T11:00:00+02:00') } } });
+    const samstag = await V.vorschauRechnen(JSON.stringify(sa), { jetzt: um('2026-10-10T11:05:00+02:00') });
+    const ohne = await d(Object.assign(an({ mode: 'db', db: { 'rumaenisches-kreuzheben': satz(1) } }), { teilen: false }));
+    check(samstag.buero && samstag.buero.durch === '2026-10-10' && !samstag.buero.tage['2026-10-10'] && ohne === null,
+      'Büro, durch: auch am Samstag zu Hause gemacht (kein Büro-Workout an dem Tag, aber durch); ohne „Büro + Zuhause" nie');
+    const n = V.nutzlastBauen(samstag, { token: TOKEN, geraet: 'handy-tobi', seq: 1, gesendet: 5 });
+    check(n.buero.durch === '2026-10-10' && V.nutzlastPruefen(n) === null
+      && ['2030-01-01', '10.10.2026', 7, null].every((x) => V.nutzlastPruefen({ ...n, buero: { ...n.buero, durch: x } }) === 'buero'),
+    'Büro, durch: geht mit in die Sendung und besteht die Prüfung; ein Tag außerhalb der Vorschau oder kein Tag → „buero"');
+  }
 
   // Feiertage: über Weihnachten und Neujahr.
   const winter = await V.vorschauRechnen(JSON.stringify(Z.Buero), { jetzt: um('2026-12-18T12:00:00+01:00') });

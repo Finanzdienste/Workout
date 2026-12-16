@@ -198,7 +198,17 @@
  *                       nicht die Uhrzeit der Sendung – so ändert sich die
  *                       Sendung nicht, nur weil es 16 Uhr geworden ist; ob
  *                       es dafür zu spät ist, sagt `bis`
- *               Ein Skript ohne Mail (vor v285) übergeht das Feld.
+ *               durch   darf fehlen (seit v286): "JJJJ-MM-TT", der erste Tag
+ *                       der Vorschau (heute) – das Büro-Workout ist für heute
+ *                       durch: Heute ist trainiert, und es steht im Büro
+ *                       nichts mehr offen (der Büro-Teil ist gemacht, es
+ *                       geht zu Hause weiter, oder die Einheit ist fertig).
+ *                       Daraufhin schickt das Skript die Mail „Workout
+ *                       erledigt", auf die ein kleines Skript an Tobis
+ *                       Arbeits-PC die Aufgabe in Outlook abhakt. Fehlt,
+ *                       solange er mitten im Büro-Workout ist.
+ *               Ein Skript ohne Mail (vor v285) übergeht das Feld; eins von
+ *               v285 übergeht `durch`.
  *
  * Zwei Sonderformen, nur mit v, token, geraet, seq, gesendet:
  *   probe: true   „Verbinden": nichts speichern, nur antworten
@@ -572,6 +582,7 @@ async function rechnen(zustand, {
     const aus = {};
     const zeiten = {};
     const imBuero = {};
+    let durch = null;
     const fern = [];
     // Scheitert die Ferne, bleibt es bei der Nähe – die geht immer.
     let fernFehler = null;
@@ -586,6 +597,9 @@ async function rechnen(zustand, {
       zeiten[tag] = Math.min(Math.max(frueh, liegtAb), Math.max(frueh, amTag(tag, 23, 59)));
       uhrStellen(zeiten[tag]);
       store.importJSON(text);
+      // Vor dem Nachziehen, am Stand von jetzt: Die 3-Stunden-Regel schlösse
+      // ein Büro-Workout, das noch läuft, hier schon ab.
+      if (k === 0 && bueroDurch(m, tag)) durch = tag;
       tagstart.tagNachziehen({ art: 'start', wartet: k === 0 ? wartet : null });
       const liste = kalender.kalenderTermine({ von: dates.addDays(tag, -zurueck), bis: dates.addDays(tag, voraus) });
       aus[tag] = liste.map((t) => [t.kennung, t.datum, t.dauer, merke(t), t.fertig ? 1 : 0]);
@@ -609,7 +623,8 @@ async function rechnen(zustand, {
     };
     // Nur, wenn an einem der Tage ein Büro-Workout steht – ohne „Büro +
     // Zuhause" sieht die Sendung aus wie bis v284.
-    const buero = Object.keys(imBuero).length ? { bis: m.buero.BUERO_BIS * 60, tage: imBuero } : null;
+    const buero = Object.keys(imBuero).length || durch
+      ? { bis: m.buero.BUERO_BIS * 60, tage: imBuero, ...(durch ? { durch } : {}) } : null;
     if (buero) v.buero = buero;
     // Kodieren, messen – und wenn es zu groß wird, die Ferne kürzen statt die
     // Sendung scheitern zu lassen: jedes Mal ein Viertel weniger, zuletzt
@@ -685,6 +700,33 @@ function bueroText({ store, data, plan, ics }, tag) {
     };
   }
   return null;
+}
+
+/**
+ * Ist das Büro-Workout für heute durch (v286)?
+ *
+ *     „Wieso? Kann mans nicht automatisch abhaken wenn ich in der Workout app
+ *      das Training beendet hab?"
+ *
+ * Ja: sobald heute in einer Planeinheit trainiert ist und im Büro nichts mehr
+ * offen steht – der Büro-Teil ist gemacht oder beendet (dann steht die
+ * Einheit auf „zu Hause", heimWeiter() in js/store.js), sie wurde gleich zu
+ * Hause angefangen, oder sie ist fertig. Nein, solange er mitten im
+ * Büro-Workout ist (geteilt, Modus 'bw', im Büro noch etwas offen) – sonst
+ * hakte sich die Aufgabe nach dem ersten Satz ab. Auch am Wochenende: Wer das
+ * liegen gebliebene Training am Samstag zu Hause macht, hat die Aufgabe vom
+ * Freitag erledigt. Nur mit „Büro + Zuhause".
+ */
+function bueroDurch({ store, plan, buero }, tag) {
+  if (!buero.bueroAn()) return false;
+  const log = store.getState().log || {};
+  return Object.keys(log).some((k) => {
+    if (!/^\d+$/.test(k) || !store.trainiertAm(k, tag)) return false;
+    const n = Number(k);
+    if (log[k].done || !store.istGeteilt(n) || store.workoutMode(n) !== 'bw') return true;
+    const t = plan.teilung(n);
+    return !t || t.fertig.length >= t.buero.length;
+  });
 }
 
 /**
@@ -925,6 +967,7 @@ function bueroPassend(n) {
   const b = n.buero;
   if (!b || typeof b !== 'object' || Array.isArray(b) || !ganz(b.bis, 0, 1440)) return false;
   if (!b.tage || typeof b.tage !== 'object' || Array.isArray(b.tage)) return false;
+  if (b.durch !== undefined && (typeof b.durch !== 'string' || !TAG.test(b.durch) || !eigen(n.tage, b.durch))) return false;
   return Object.entries(b.tage).every(([tag, h]) => TAG.test(tag) && eigen(n.tage, tag) && typeof h === 'string' && eigen(n.texte, h));
 }
 

@@ -113,8 +113,13 @@
  *   die Übungen. Eine Regel im Outlook dort (Absender und „Büro-Workout" im
  *   Betreff → Ordner, Fähnchen für heute) macht daraus eine Aufgabe in To Do.
  *   Eine Mail je Tag, keine am Wochenende, keine, wenn die Einheit schon
- *   angefangen ist. Abhaken musst du sie dort selbst – das Skript kommt nicht
- *   in das Postfach, nur die Mail. Die Adresse merkt sich das Skript in
+ *   angefangen ist. In das Postfach kommt das Skript nicht, nur die Mail.
+ *   Abhaken geht deshalb über eine zweite (seit v286): Meldet die App, dass
+ *   das Büro-Workout durch ist, schickt das Skript „Workout erledigt ·
+ *   JJJJ-MM-TT" hinterher, und ein kleines Skript an deinem Arbeits-PC
+ *   (kalender/outlook-haken.ps1 der Workout-App, alle fünf Minuten) hakt
+ *   daraufhin die Aufgabe ab und räumt die Mail weg. Ohne das bleibt das
+ *   Abhaken bei dir. Die Adresse merkt sich das Skript in
  *   seinen Eigenschaften; nach einem neuen Code musst du sie nicht wieder
  *   eintragen. Abstellen: oben „bueroMailAus" wählen und ausführen.
  *
@@ -286,6 +291,11 @@ const MAIL_AB = 6 * 60;
 // hängt die Regel in Tobis Outlook; ein Titel, der anders anfängt, geht nicht
 // hinaus.
 const MAIL_BETREFF = 'Büro-Workout';
+// Der Betreff der zweiten Mail (seit v286), dahinter „ · JJJJ-MM-TT": Das
+// Büro-Workout dieses Tages ist durch. Ohne „Büro-Workout" darin – die Regel
+// in Outlook soll ihr kein Fähnchen geben. Das Skript an Tobis Arbeits-PC
+// (kalender/outlook-haken.ps1) sucht genau diesen Anfang.
+const MAIL_ERLEDIGT = 'Workout erledigt';
 const MAIL_MUSTER = /^[^\s@<>(),;:"']{1,64}@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,180}[A-Za-z0-9])?\.[A-Za-z]{2,24}$/;
 
 // Zeit und Kontingent schonen. Ein Lauf darf bei Google sechs Minuten; nach
@@ -1636,11 +1646,12 @@ function nutzlastPruefen_(n, optionen) {
   return null;
 }
 
-/** Das Büro-Workout je Tag (seit v285, darf fehlen): { bis, tage: { tag: hash } } – passt das Feld? */
+/** Das Büro-Workout je Tag (seit v285, darf fehlen): { bis, tage: { tag: hash }, durch? } – passt das Feld? */
 function bueroPassend_(n) {
   const b = n.buero;
   if (!b || typeof b !== 'object' || Array.isArray(b) || !ganz_(b.bis, 0, 1440)) return false;
   if (!b.tage || typeof b.tage !== 'object' || Array.isArray(b.tage)) return false;
+  if (b.durch !== undefined && (typeof b.durch !== 'string' || !TAG.test(b.durch) || !eigen_(n.tage, b.durch))) return false;
   return Object.entries(b.tage).every(([tag, h]) => TAG.test(tag) && eigen_(n.tage, tag) && typeof h === 'string' && eigen_(n.texte, h));
 }
 
@@ -2809,8 +2820,18 @@ function eingangSatz_(g) {
  * (Berlin). Was danach in der App geschieht (eine Übung für heute nach Hause
  * verlegt, doch alles zu Hause), holt die Mail nicht zurück: Sie zeigt den
  * Stand des Morgens, die App den von jetzt. Bleibt das Training liegen,
- * kommt am nächsten Bürotag eine neue Mail – die alte Aufgabe in Outlook
- * hakt niemand ab außer Tobi.
+ * kommt am nächsten Bürotag eine neue Mail – die alte Aufgabe steht dann
+ * überfällig daneben, bis trainiert ist.
+ *
+ * Abhaken (seit v286): „Wieso? Kann mans nicht automatisch abhaken wenn ich
+ * in der Workout app das Training beendet hab?" Das Skript kommt nicht ins
+ * Postfach, aber eine zweite Mail schon. Meldet die App buero.durch – heute
+ * ist trainiert, im Büro steht nichts mehr offen –, geht „Workout erledigt ·
+ * JJJJ-MM-TT" hinaus, einmal je Büro-Mail, auch abends und am Wochenende.
+ * Den Haken setzt ein kleines Skript an Tobis Arbeits-PC, das alle fünf
+ * Minuten in Outlook nachsieht (kalender/outlook-haken.ps1): alle offenen
+ * „Büro-Workout"-Mails bis zu diesem Tag als erledigt kennzeichnen, die
+ * Meldung löschen.
  *
  * Nur an die eine Adresse aus BUERO_MAIL, die „einrichten" übernommen hat.
  * Eine Sendung der App kann sie nicht setzen: Wer Kennwort und URL kennt,
@@ -2874,11 +2895,11 @@ function bueroMail_(P) {
   const jetzt = new Date();
   const heute = tagIn_(jetzt);
   const st = jsonSanft_(P.getProperty(P_MAIL)) || {};
-  // Schon draußen: der billigste Fall zuerst, ohne die Vorschau zu lesen.
-  if (st.tag === heute) return null;
   const uhr = Utilities.formatDate(jetzt, ZONE, 'HH:mm').split(':').map(Number);
   const minute = uhr[0] * 60 + uhr[1];
-  if (minute < MAIL_AB) return null;
+  // Nichts zu tun, ohne die Vorschau zu lesen: Die Mail für heute ist
+  // draußen (oder es ist noch zu früh), und keine Aufgabe wartet aufs Abhaken.
+  if (!st.offen && (st.tag === heute || minute < MAIL_AB)) return null;
   // Pflegt den Kalender inzwischen ein anderes Projekt, schläft dieses – auch hier.
   if (kalenderFremd_(P)) return null;
   const meta = metaLesenSanft_(P);
@@ -2891,24 +2912,59 @@ function bueroMail_(P) {
     return null;
   }
   const b = n.buero;
-  if (!b || !eigen_(b.tage, heute) || minute >= b.bis) return null;
-  const text = n.texte[b.tage[heute]];
-  // Ohne das Wort im Betreff griffe die Regel in Outlook nicht, und die Mail
-  // läge im Posteingang. Dann lieber keine.
-  if (text[0].indexOf(MAIL_BETREFF) !== 0) return null;
-  try {
-    MailApp.sendEmail(an, text[0], text[1] + '\n\n'
-      + 'Abhaken und Hinweise zu den Übungen: in der Workout-App. Den Rest des Trainings machst du zu Hause.\n'
-      + 'Diese Mail schickt dein Skript „Workout-Kalender" an Bürotagen – abstellen: dort „bueroMailAus" ausführen.');
-  } catch (err) {
-    const fehler = bereinigt_(err);
-    // Einmal je Fehler ins Protokoll, nicht jede Stunde wieder.
-    const neu = st.fehler !== fehler;
-    P.setProperty(P_MAIL, JSON.stringify({ tag: st.tag || null, um: st.um || null, titel: st.titel || null, fehler: fehler, fehlerUm: Date.now() }));
-    return neu ? '✗ Büro-Mail: nicht gesendet (' + fehler + ') – der nächste Lauf versucht es wieder.' : null;
+  if (!b) return null;
+  const saetze = [];
+  const merken = () => P.setProperty(P_MAIL, JSON.stringify(st));
+  const schicken = (betreff, text, was) => {
+    try {
+      MailApp.sendEmail(an, betreff, text);
+    } catch (err) {
+      const fehler = bereinigt_(err);
+      // Einmal je Fehler ins Protokoll, nicht jede Stunde wieder.
+      if (st.fehler !== fehler) saetze.push('✗ Büro-Mail: ' + was + ' nicht gesendet (' + fehler + ') – der nächste Lauf versucht es wieder.');
+      st.fehler = fehler;
+      st.fehlerUm = Date.now();
+      merken();
+      return false;
+    }
+    delete st.fehler;
+    delete st.fehlerUm;
+    return true;
+  };
+  // Zuerst das Abhaken (seit v286): Die App meldet, dass das Büro-Workout
+  // durch ist – für einen Tag, der nicht vor der letzten Mail liegt. Vor der
+  // neuen Mail, damit „erledigt" nie die von heute Morgen trifft, wenn es um
+  // das Training von gestern geht; das Datum im Betreff sagt es dem
+  // Arbeits-PC ohnehin (kalender/outlook-haken.ps1).
+  if (st.offen && typeof b.durch === 'string' && typeof st.tag === 'string' && b.durch >= st.tag && b.durch <= heute) {
+    if (!schicken(MAIL_ERLEDIGT + ' · ' + b.durch,
+      'Das Büro-Workout ist für den ' + datumDe_(b.durch) + ' erledigt. Das kleine Skript an deinem Arbeits-PC hakt daraufhin die Aufgabe in Outlook ab '
+      + 'und räumt diese Mail weg (kalender/outlook-haken.ps1 der Workout-App).\n'
+      + 'Diese Mail schickt dein Skript „Workout-Kalender" – abstellen: dort „bueroMailAus" ausführen.', 'das Abhaken')) return saetze.join(' ') || null;
+    st.offen = false;
+    st.durch = b.durch;
+    st.durchUm = Date.now();
+    merken();
+    saetze.push('✓ Büro-Mail: „' + MAIL_ERLEDIGT + '" für ' + datumDe_(b.durch) + ' gesendet.');
   }
-  P.setProperty(P_MAIL, JSON.stringify({ tag: heute, um: Date.now(), titel: text[0] }));
-  return '✓ Büro-Mail gesendet: „' + text[0] + '".';
+  // Dann die Mail für heute: eine je Tag, zwischen MAIL_AB und buero.bis,
+  // und nicht mehr, wenn das Büro-Workout für heute schon durch ist.
+  if (st.tag !== heute && minute >= MAIL_AB && minute < b.bis && eigen_(b.tage, heute) && b.durch !== heute) {
+    const text = n.texte[b.tage[heute]];
+    // Ohne das Wort im Betreff griffe die Regel in Outlook nicht, und die
+    // Mail läge im Posteingang. Dann lieber keine.
+    if (text[0].indexOf(MAIL_BETREFF) === 0 && schicken(text[0], text[1] + '\n\n'
+      + 'Abhaken und Hinweise zu den Übungen: in der Workout-App. Den Rest des Trainings machst du zu Hause.\n'
+      + 'Diese Mail schickt dein Skript „Workout-Kalender" an Bürotagen – abstellen: dort „bueroMailAus" ausführen.', 'das Büro-Workout')) {
+      st.tag = heute;
+      st.um = Date.now();
+      st.titel = text[0];
+      st.offen = true;
+      merken();
+      saetze.push('✓ Büro-Mail gesendet: „' + text[0] + '".');
+    }
+  }
+  return saetze.join(' ') || null;
 }
 
 /** Eine Zeile für die Beschreibung des Kalenders – ohne die Adresse. null: nicht eingerichtet. */
@@ -2916,7 +2972,10 @@ function mailZeile_(P) {
   try {
     if (!P.getProperty(P_MAIL_AN)) return null;
     const st = jsonSanft_(P.getProperty(P_MAIL)) || {};
-    const zuletzt = Number.isFinite(st.um) ? 'zuletzt gesendet ' + zeitDe_(st.um) + (st.titel ? ' – „' + st.titel + '"' : '') + '.' : 'eingerichtet, noch keine gesendet.';
+    const zuletzt = Number.isFinite(st.um)
+      ? 'zuletzt gesendet ' + zeitDe_(st.um) + (st.titel ? ' – „' + st.titel + '"' : '') + '.'
+        + (st.offen === false && Number.isFinite(st.durchUm) && st.durchUm >= st.um ? ' Erledigt gemeldet ' + zeitDe_(st.durchUm) + '.' : '')
+      : 'eingerichtet, noch keine gesendet.';
     if (typeof st.fehler === 'string' && st.fehler) {
       return 'Büro-Mail: ✗ ' + zeitDe_(st.fehlerUm) + ' nicht gesendet (' + bereinigt_(st.fehler) + '). Davor ' + zuletzt;
     }
