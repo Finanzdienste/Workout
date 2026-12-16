@@ -220,7 +220,11 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   `weiter` um 16:27 nahm es mit). **Offen:** In Tobis Ausführungen scheitert
   seit mindestens 15.12. jede Stunde um :40:51 ein `stuendlich` nach unter
   einer Sekunde, neben dem eigenen um :16/:30 – vermutlich ein zweites,
-  altes Projekt; die Fehlermeldung hat er noch nicht geschickt.
+  altes Projekt. Fehlermeldung (16.12.): „TypeError: Cannot read properties
+  of null (reading 'setDescription') at stuendlich(Code:18:34)" – Zeile 18
+  ist im echten Skript Kommentar, also das alte Projekt der Probe (sein
+  Kalender „Workout-Probe" ist weggeräumt, der Auslöser blieb). Tobi soll ihn
+  unter script.google.com → Trigger (Fehlerquote 100 %) löschen.
 - Davor v291: **Im Kalender „Workout" und in To Do (Handy) steht bei „Büro
   + Zuhause" nur, was zu Hause dran ist** (`zuHause()` in `js/kalender.js`,
   nur `kalenderTermine()`): vor dem Training an einem Bürotag der Heimteil,
