@@ -213,8 +213,14 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   `kalender/workout-kalender.gs`; neuer Code für Apps Script, `FASSUNG`
   bleibt 2. Tobi: „Workout Arbeits to do testen können wir ja abhaken" – „ja
   mach". README „Der Assistent kann Aufgaben in To Do auch abhaken", Test
-  Abschnitt 14 h. **Noch nicht gesehen:** Tobi muss den Code einspielen
-  (`einrichten`, „Neue Version"); der erste echte Haken.
+  Abschnitt 14 h. **Gesehen am 16.12.:** Code eingespielt (`einrichten`
+  16:19, lief 280 s), erster echter Haken: „Zuletzt abgehakt: 16.12.2026
+  16:27 – „Workout: Arbeits-To-Do testen"" (der Kalender-Auslöser feuerte
+  um 16:21 zweimal, beide warteten auf die Sperre von `einrichten`; der Lauf
+  `weiter` um 16:27 nahm es mit). **Offen:** In Tobis Ausführungen scheitert
+  seit mindestens 15.12. jede Stunde um :40:51 ein `stuendlich` nach unter
+  einer Sekunde, neben dem eigenen um :16/:30 – vermutlich ein zweites,
+  altes Projekt; die Fehlermeldung hat er noch nicht geschickt.
 - Davor v291: **Im Kalender „Workout" und in To Do (Handy) steht bei „Büro
   + Zuhause" nur, was zu Hause dran ist** (`zuHause()` in `js/kalender.js`,
   nur `kalenderTermine()`): vor dem Training an einem Bürotag der Heimteil,
@@ -226,8 +232,11 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   mit der ganzen Einheit" (v279/v281 unten) nicht mehr. Kein neuer Code für
   Apps Script. README „Im Kalender und in To Do steht nur, was zu Hause
   dran ist", Tests `tests/test-kalender-vorschau.mjs` Abschnitt 8,
-  `tests/test-buero.mjs`. **Noch nicht gesehen:** dass Tobis To-Do-Widget
-  nach dem Öffnen der App (v291) den Heimteil zeigt.
+  `tests/test-buero.mjs`. **Gesehen am 16.12.:** Nach der Sendung um 16:18
+  (v292) stehen im Kalender „Workout" Fr 18.12. „3 Übungen · 9 Sätze" und
+  Mo 21.12. „2 Übungen · 6 Sätze" (Heimteil), Sa 19.12. die ganze Einheit,
+  heute (nach 16 Uhr, nichts gemacht) die ganze. **Noch nicht gesehen:** ein
+  Bürotag morgens im To-Do-Widget.
 - Davor v290: **Die Aufgabe im Arbeits-Outlook zieht nach**, wenn sich das
   Büro-Workout von heute ändert (Tobi verlegte Band-Seitheben nach Hause: „Im
   ToDo steht aber noch „Drei Übungen""). Skript: `bueroMail_()` merkt sich
