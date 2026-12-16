@@ -203,8 +203,8 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   hat aber den Knopf *▶ Bewegung zeigen* / *⏸ Anhalten*; die Wahl bleibt auf
   dem Gerät (`workout.figur.bewegung`, nicht im Stand). `steht()`,
   `bewegungSetzen()` in `js/figure.js`, Test `tests/test-figur-bewegung.mjs`.
-  **Noch nicht gesehen:** ob es am Arbeits-PC wirklich an reduzierter Bewegung
-  lag – erscheint dort kein Knopf, ist die Ursache eine andere.
+  **Gesehen am 16.12.:** Am Arbeits-PC erschien der Knopf, die Figur läuft
+  („Okay hat geklappt, bewegt sich jetzt") – es lag an reduzierter Bewegung.
 - Davor v287: **Abgleich zwischen Geräten.** Geräte mit demselben
   Sicherungsschlüssel teilen sich einen Stand (Handy + Browser bei der
   Arbeit). Verbinden: *Mehr → Daten → Zweites Gerät verbinden* gibt den Link
