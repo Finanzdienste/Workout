@@ -3414,23 +3414,33 @@ class Microsoft {
     const erledigt = (/^const MAIL_ERLEDIGT = '([^']+)';$/m.exec(VORLAGE) || [])[1];
     const betreff = (/^const MAIL_BETREFF = '([^']+)';$/m.exec(VORLAGE) || [])[1];
     check(erledigt === 'Workout erledigt' && betreff === 'Büro-Workout' && !erledigt.includes(betreff)
-      && helfer.includes(`LIKE ''${erledigt}%'''`) && helfer.includes("'B' + [char]0x00FC + 'ro-Workout'") && ps.includes(`foreach ($name in @($bueroName, '${erledigt}'))`),
-    'Arbeits-PC: das Skript dort sucht „Workout erledigt…" und hakt „Büro-Workout…" ab – dieselben Anfänge, die dieses Skript schickt');
+      && helfer.includes(`LIKE ''${erledigt}%'''`) && helfer.includes(`$erledigt = '${erledigt}'`)
+      && helfer.includes("'B' + [char]0x00FC + 'ro-Workout'") && ps.includes(`foreach ($name in @($bueroName, '${erledigt}'))`),
+    'Arbeits-PC: das Skript dort sucht „Workout erledigt…" und „Büro-Workout…" – dieselben Anfänge, die dieses Skript schickt');
     // Mehrere Absender (v288): Das Skript schickt von der Adresse seines Google-Kontos – bei Tobi nicht die Gmail-Adresse
     // der Testmail; die erste echte Mail blieb deshalb ohne Fähnchen im Posteingang.
     check(ps.includes("$absender = @('<<ABSENDER>>')") && helfer.includes('$absender = @(__ABSENDER__)')
-      && helfer.includes('$absender -contains $m.SenderEmailAddress') && helfer.includes('$absender -notcontains $m.SenderEmailAddress')
+      && helfer.includes('$absender -contains $m.SenderEmailAddress')
       && !/SenderEmailAddress -(eq|ne) \$absender/.test(ps) && ps.includes('.Address = [object[]]$absender')
       && ps.includes(`.Replace('__ABSENDER__', "'" + ($absender -join "', '") + "'")`),
     'Arbeits-PC: Regeln und haken.ps1 nehmen eine Liste von Absendern, nicht nur eine Adresse');
-    check(ps.includes('$rule.Actions.MarkAsTask.MarkInterval = 0') && ps.includes('if ($name -eq $bueroName)')
-      && ps.includes('$rules.Item($bueroName).Execute($false, $inbox)'),
-    'Arbeits-PC: dieselbe Einrichtung legt auch die Regel „Büro-Workout" an (Ordner + Fähnchen für heute) und wendet sie auf den Posteingang an');
+    // Kein Unterordner mehr (v289): Die Regeln legen beide Mails in „Gelöschte Elemente", haken.ps1 macht aus der von
+    // heute eine echte Aufgabe (Ordner 13) und hakt sie später ab. Ein Fähnchen zählt im Papierkorb nicht als Aufgabe.
+    check(ps.includes('$rule.Actions.Delete.Enabled = $true') && !/MoveToFolder|MarkAsTask/.test(ps)
+      && helfer.includes('$ns.GetDefaultFolder(3)') && helfer.includes('$ns.GetDefaultFolder(13)')
+      && helfer.includes('$ol.CreateItem(3)') && helfer.includes('$t.DueDate = $heute') && helfer.includes('$t.MarkComplete()')
+      && helfer.includes('if ($m.ReceivedTime.Date -eq $heute)') && helfer.includes("[System.Threading.Mutex]::new($false, 'WorkoutHaken')"),
+    'Arbeits-PC: kein Unterordner – die Regeln löschen die Mails, haken.ps1 legt für die von heute eine echte Aufgabe an und hakt sie ab');
     check(ps.split('<<ABSENDER>>').length === 2 && !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(ps)
       && ![...helfer].some((c) => c.charCodeAt(0) > 127) && helfer.includes('Get-Process -Name OUTLOOK') && !/Start-Process/.test(ps)
-      // Der Zielordner der Regel kommt über .Item(), nie aus der Pipeline – sonst scheitert InvokeMember (16.12.2026 bei Tobi).
+      // Ordner kommen über .Item(), nie aus der Pipeline (16.12.2026 bei Tobi: „Fehler beim Ausführen der Operation").
       && !/Folders \| /.test(ps) && ps.includes("$inbox.Folders.Item('Workout')"),
     'Arbeits-PC: keine Adresse im Repository (nur der Platzhalter), der Teil, der dort als Datei liegt, ist reines ASCII, und Outlook startet es nie selbst');
+    // Der Nachbau (kalender/outlook-nachbau.ps1) lässt haken.ps1 gegen Attrappen laufen – hier nur: Er gehört dazu und nennt keine echte Adresse.
+    const nachbau = readFileSync(path.join(ROOT, 'kalender', 'outlook-nachbau.ps1'), 'utf8');
+    check(nachbau.includes('kalender/outlook-haken.ps1') && (nachbau.match(/^Check /gm) || []).length >= 15
+      && [...nachbau.matchAll(/[\w.+-]+@([\w-]+\.[a-z.]{2,})/gi)].every((m) => /example(\.org)?$/.test(m[1])),
+    'Arbeits-PC: der Nachbau mit Attrappen liegt bei (mindestens 15 Prüfungen, nur Beispiel-Adressen)');
   }
 
   {

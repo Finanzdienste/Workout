@@ -198,7 +198,24 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (16.12.2026)
-- Workout v288: Verlangt das Gerät reduzierte Bewegung (Tobis Arbeits-PC:
+- Workout v289: **Kein Unterordner im Arbeits-Outlook mehr** – nur
+  `kalender/outlook-haken.ps1` (die App und der Code in Google sind
+  unverändert): Die beiden Regeln löschen die Mails („Gelöschte Elemente"),
+  `haken.ps1` macht aus der Mail von heute eine echte Aufgabe (Ordner
+  *Aufgaben*, höchstens eine je Tag), löscht die Mail endgültig und hakt die
+  Aufgabe bei „Workout erledigt" ab; alte Mails löscht es nur. Tobi: „Will
+  aber nicht wirklich nen Unterordner Workout haben". Was v285/v286 unten
+  über Fähnchen und *Posteingang/Workout* sagen, gilt nicht mehr. Geprüft
+  mit `kalender/outlook-nachbau.ps1` (Outlook aus Attrappen, PowerShell 7 –
+  liegt in der Sitzung nicht vor: von
+  github.com/PowerShell/PowerShell/releases laden, unter Linux
+  `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`), README „Kein Unterordner".
+  In Tobis Outlook gibt es seit dem 16.12. die Ansicht „Heute + offen"
+  (per PowerShell gebaut: offen und fällig bis heute oder ohne Datum, dazu
+  heute Erledigtes; Spalten Kästchen, Betreff, Fälligkeitsdatum).
+  **Noch nicht gesehen:** ob Tobi den neuen Block eingefügt hat und die
+  Regel „löschen" bei seiner Firma speichert; ob morgens die Aufgabe kommt.
+- Davor v288: Verlangt das Gerät reduzierte Bewegung (Tobis Arbeits-PC:
   „Die Animationen bewegen sich am PC nicht"), steht die Figur weiter still,
   hat aber den Knopf *▶ Bewegung zeigen* / *⏸ Anhalten*; die Wahl bleibt auf
   dem Gerät (`workout.figur.bewegung`, nicht im Stand). `steht()`,

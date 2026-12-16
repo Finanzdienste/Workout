@@ -4838,7 +4838,8 @@ das auf sie hin den Haken setzt. Drei Teile:
    neuen Mail des Tages. Ohne „Büro-Workout" im Betreff – die erste Regel in
    Outlook soll ihr kein Fähnchen geben. Die Beschreibung des Kalenders:
    *„… Erledigt gemeldet 17.12.2026 09:15."*
-3. **Am Arbeits-PC** läuft `kalender/outlook-haken.ps1` – einmal in Windows
+3. **Am Arbeits-PC** (so bis v288; seit v289 ohne Unterordner und mit einer
+   echten Aufgabe, siehe den nächsten Abschnitt) läuft `kalender/outlook-haken.ps1` – einmal in Windows
    PowerShell eingefügt, während Outlook offen ist. Es legt
    `%LOCALAPPDATA%\WorkoutHaken\haken.ps1` an, die beiden Outlook-Regeln
    („Büro-Workout" + Absender → Ordner *Workout* mit Fähnchen; „Workout
@@ -4895,6 +4896,57 @@ gescheitertes Senden wird nachgeholt; `durch` außerhalb der Vorschau →
 „format"; das PowerShell-Skript sucht dieselben Betreffs und enthält keine
 Adresse. `tests/test-kalender-vorschau.mjs`, Abschnitt 8 (4 Prüfungen zu
 `durch`). Beide gegen v285 rot.
+
+### Kein Unterordner: eine echte Aufgabe statt der Mail mit Fähnchen (v289)
+
+Tobi, 16.12.2026, nachdem Regel, Fähnchen und seine Outlook-Ansicht liefen:
+„okay ist alles super. Will aber nicht wirklich nen Unterordner Workout
+haben. Kann man die mails nicht iwie verstecken oder löschen oder so?"
+
+**Vorher (v285–v288).** Die Mail war die Aufgabe: Eine Regel legte sie mit
+Fähnchen nach *Posteingang/Workout*, `haken.ps1` setzte das Fähnchen später
+auf „erledigt". Dafür musste die Mail irgendwo sichtbar liegen bleiben – in
+„Gelöschte Elemente" zählt ein Fähnchen nicht als Aufgabe.
+
+**Jetzt.** `kalender/outlook-haken.ps1` richtet es so ein:
+- Beide Regeln („Büro-Workout", „Workout erledigt"; Betreff + Absender)
+  haben nur noch die Aktion *löschen*: Die Mails wandern auf dem Server in
+  „Gelöschte Elemente", im Posteingang und am Handy sieht man sie nie.
+- `haken.ps1` (alle fünf Minuten, nur bei offenem Outlook) holt sie dort
+  ab: Für die Mail **von heute** legt es eine echte Aufgabe an (Ordner
+  *Aufgaben*, fällig heute, ohne Erinnerung, der Text der Mail als Notiz –
+  ohne die Zeile „Achtung! Diese Nachricht wurde von außerhalb …", die die
+  Firma davorsetzt) und löscht die Mail endgültig. Höchstens eine Aufgabe
+  je Tag, die neueste Mail zuerst; eine von Hand abgehakte zählt mit.
+- Mails von früheren Tagen löscht es nur. Wer ein paar Tage nicht am PC
+  war, findet keinen Stapel überfälliger Aufgaben – anders als mit den
+  Fähnchen.
+- „Workout erledigt · JJJJ-MM-TT": Jede offene Aufgabe „Büro-Workout…",
+  die bis zu diesem Tag fällig war, wird abgehakt (`MarkComplete`), die
+  Meldung gelöscht.
+- Nie zwei Läufe zugleich (Mutex „WorkoutHaken") – sonst legten der Lauf
+  der geplanten Aufgabe und der Probelauf der Einrichtung dieselbe Aufgabe
+  doppelt an.
+- Die Einrichtung räumt den alten Unterordner weg, wenn er leer ist; was
+  dort noch lag (die Mail vom 16.12.), nimmt `haken.ps1` vorher mit.
+
+**Grenzen.** Die Aufgabe erscheint erst, wenn Outlook offen ist – bis zu
+fünf Minuten nach dem Start. Leert jemand „Gelöschte Elemente", bevor
+`haken.ps1` lief, gibt es an dem Tag keine Aufgabe. Das Skript am Arbeits-PC
+(nicht die App) ist die einzige Stelle, die davon weiß: Der Code in Google
+schickt dieselben zwei Mails wie seit v286.
+
+**Geprüft.** Hier gibt es kein Windows mit Outlook. `kalender/outlook-nachbau.ps1`
+lässt `haken.ps1` deshalb gegen ein Outlook aus Attrappen laufen (PowerShell 7,
+17 Prüfungen): der Übergang vom 16.12. (echte Mail im Unterordner, Testmail
+im Papierkorb → genau eine Aufgabe aus der neuesten), zweiter und dritter
+Lauf ohne Doppel, „erledigt" hakt ab, am nächsten Morgen „erledigt" von
+gestern und die Mail von heute im selben Lauf, alte Mails ohne Aufgabe, Mail
+im Posteingang ohne Regel, fremde Absender und fremde Aufgaben bleiben, bei
+geschlossenem Outlook nichts. Nicht geprüft sind die Regeln, die geplante
+Aufgabe und alles, was echtes Outlook anders macht. `tests/test-kalender-gas.mjs`,
+Abschnitt 15 j, hält fest, was das Skript enthalten muss (kein `MoveToFolder`,
+kein `MarkAsTask`, Aufgabe über `CreateItem(3)`), und ist gegen v288 rot.
 
 ## Übungsvorrat
 
