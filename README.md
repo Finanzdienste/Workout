@@ -5684,6 +5684,140 @@ zum nächsten Öffnen die Übungen des neuen Plans; wer weitertrainierte, bekam
 danach die alte Liste festgeschrieben und eine schon gemachte Übung offen
 daneben. Dasselbe gilt für „Stand von vor dem Import zurückholen".
 
+### Abgleich zwischen Geräten (v287)
+
+> *„Ich will meine Workout App auch im Browser bei der Arbeit haben. Schick
+> mir mal den Link"* – *„Ja bau den automatischen Abgleich"* (Tobi,
+> 16.12.2026)
+
+**Was vorher war.** Ein Stand gehörte genau einem Browser. Der Browser am
+Arbeits-PC fing leer an; über den Wiederherstellungs-Link ließ sich der Stand
+vom Handy holen, aber danach liefen beide auseinander – jedes sicherte unter
+seinem eigenen Schlüssel. Und zwei Geräte mit *demselben* Schlüssel (über den
+Passwortmanager) hielten die Sicherung an und fragten, welcher Stand gelten
+soll; der andere war dann weg.
+
+**Was jetzt gilt.** Geräte mit demselben Schlüssel teilen sich einen Stand –
+die eine verschlüsselte Zeile auf dem Server, die es für die Sicherung
+ohnehin gibt. Was auf einem abgehakt wird, steht auf dem anderen.
+
+*Verbinden.* Auf dem ersten Gerät *Mehr → Daten → Zweites Gerät verbinden*:
+ein Link `…/#verbinden=<Schlüssel>` zum Verschicken an sich selbst. Das zweite
+Gerät öffnet ihn und fragt: *„Dieses Gerät mit deinem anderen verbinden?"* –
+mit einer **Prüfzahl** (vier Ziffern aus dem Schlüssel), die auf dem ersten
+Gerät unter *Mehr → Daten* genauso stehen muss. Nach „Verbinden" hat es den
+Verlauf und denselben Schlüssel.
+
+Das ist genau das, was der Wiederherstellungs-Link (`#sicherung=…`) mit
+Absicht nie tut (unten, „Zurückholen auf einem neuen Gerät"): Wer einem
+anderen einen Link mit *seinem* Schlüssel unterschiebt, läse danach dessen
+Training mit. Darum ein eigener Link, eine eigene Frage, die das sagt, und die
+Prüfzahl – ein untergeschobener Link zeigt eine andere Zahl als das eigene
+Handy. Der Wiederherstellungs-Link bleibt, wie er ist.
+
+*Holen.* Beim Start, beim Zurückkommen in die App, bei „online" und jede
+Minute, solange sie offen ist, fragt das Gerät mit `sicherung_stand` (neu in
+`tools/sicherung.sql`: nur Zeitpunkt und IV, ein paar Byte), ob die Zeile sich
+geändert hat. Wenn ja, holt es sie (`abgleichPruefen()`, `abgleichHolen()` in
+`js/sicherung.js`):
+
+- **Hier nichts von Hand geändert** → der Stand von dort gilt ganz. Die App
+  lädt einmal neu (wie nach dem Einlesen einer Datei – Planwechsel und
+  Reparaturen laufen nur beim Start) und sagt *„Stand von deinem anderen Gerät
+  geholt"*.
+- **Hier auch geändert** → zusammenführen (`js/abgleich.js`), Ergebnis
+  einlesen, neu laden, schreiben. *„Mit dem Stand von deinem anderen Gerät
+  zusammengeführt"*.
+
+*Schreiben* wie bisher. Lehnt der Server mit „veraltet" ab, ist das kein Halt
+mehr, sondern derselbe Weg: holen, zusammenführen, schreiben.
+
+**Zusammenführen: drei Stände, nicht zwei.** Aus zweien lässt sich nicht
+sagen, wer etwas geändert hat – fehlt ein Satz hier, weil er dort dazukam,
+oder weil er hier gelöscht wurde? Jedes Gerät merkt sich deshalb den Stand,
+bei dem es zuletzt mit dem Server einig war (die Basis,
+`workout.abgleich.basis`, gepackt). Verglichen wird Feld für Feld gegen sie:
+nur hier geändert → der von hier; nur dort → der von dort; beide verschieden
+→ eine Ebene tiefer weiter. Die Sätze einer Übung Platz für Platz, Listen
+einfacher Werte (Beschwerden, abgewählte Geräte) als Menge, `zuletzt` der
+spätere Zeitpunkt. Wo beide dasselbe Feld verschieden geändert haben, gewinnt
+das Gerät, das zuletzt trainiert hat – dieselbe Regel wie beim Kalender („Wer
+gilt"). Tobis Fall: Das Büro-Workout am PC, der Rest abends am Handy im Keller
+ohne Netz – danach stehen in der Einheit die Sätze aus dem Büro *und* die mit
+Hanteln.
+
+**„Nichts von Hand geändert".** Die App ändert ihren Stand auch von selbst:
+Beim Start zieht sie den Tag nach – auf dem Stand, den sie hat. Ist der
+veraltet, sind es diese Änderungen auch (das Handy schöbe den Plan um einen
+Tag, weil es vom Training am PC noch nichts weiß), und zusammengeführt bliebe
+der falsche Schub stehen. Darum merkt sich das Gerät die Fingerabdrücke der
+Stände ohne eigene Änderung (`rein`): der zuletzt gesicherte oder geholte, und
+was die App danach von selbst daraus machte – beim Start bis nach dem ersten
+Zeichnen (`abgleichFenster()`, `abgleichFensterZu()`), später um jedes
+Nachziehen herum (`abgleichAuto()`). Steht das Gerät auf einem davon, gilt der
+Stand von dort ganz, und die App zieht danach neu nach. **Und einen solchen
+Stand schreibt es auch nicht:** Was die App von selbst rechnet, rechnet jedes
+Gerät selbst – geschrieben hieße, das andere holt es, lädt neu, zieht nach,
+schreibt, ein Hin und Her für nichts. (Die Sicherung allein merkt davon
+nichts: Was fehlt, rechnet ein zurückgeholter Stand beim Start wieder; alle 30
+Tage wird ohnehin aufgefrischt.)
+
+**Nie mitten im Training.** Läuft eine Einheit oder eine Pause, oder tippt
+jemand in ein Feld, wartet der Stand von dort (`steht`), und *Mehr → Daten*
+sagt es. Bis er übernommen ist, schreibt dieses Gerät nicht.
+
+**Eine ältere App schreibt nicht über eine neuere.** `importJSON()` lässt
+Felder fallen, die es nicht kennt; nach dem Zurückschreiben wären sie für
+beide Geräte weg. Jeder Stand trägt deshalb die Stufe der App, die ihn schrieb
+(`abgleichStufe`, `STAND_STUFE` in `js/store.js`). Ist sie höher als die
+eigene, hält der Abgleich an, und Dashboard und *Mehr* sagen, dass die App
+hier zu aktualisieren ist. **Wer `DEFAULT_STATE` ein Feld gibt, zählt
+`STAND_STUFE` hoch** – `tests/test-abgleich-kern.mjs` hält die Liste der Felder
+fest und wird sonst rot.
+
+**Was an einem Gerät hängt, bleibt dort:** welcher Reiter offen ist, die
+laufende Pause, ob gemeldet wird (`share`), die Kennungen. Der Kalender
+bekommt von jedem Gerät dieselbe Vorschau; welches gilt, regelt das Skript
+wie bisher („Wer gilt").
+
+**Wo es nicht von selbst geht,** fragt die App wie bis v286 unter *Mehr*
+(„Diesen Stand sichern" / „Den Stand von dort holen"): Der Stand von dort
+lässt sich nicht lesen, oder beide haben etwas geändert und dem Gerät fehlt
+die Basis (ein Gerät von vor v287, das noch nie mit dem Server einig war, oder
+der Speicher war voll).
+
+**Der Server** sieht dasselbe wie bisher – eine Zufallskennung, Chiffrat,
+Zeitpunkt. Neu ist nur die Funktion `sicherung_stand` (am 16.12.2026 über
+Supabase eingespielt); kennt ein Server sie nicht, holt das Gerät die ganze
+Zeile. Abgeschaltet geht nichts hinaus und kommt nichts herein.
+
+**Grenzen, ehrlich.**
+- Nicht sofort: Das andere Gerät sieht eine Änderung nach der nächsten
+  Sicherung (nach dem Abschluss einer Einheit gleich, sonst gedrosselt auf
+  zwei Minuten) und seiner nächsten Frage (höchstens eine Minute, oder beim
+  Öffnen).
+- Übernehmen lädt die App neu – einmal kurz weiß, dann der neue Stand.
+- Dieselbe Einheit auf zwei Geräten *gleichzeitig* zu trainieren, ist nicht
+  der Fall, für den das gebaut ist: Es geht nichts verloren, aber die Sätze
+  des anderen erscheinen erst nach dem Training.
+- Die Prüfzahl schützt nur, wer sie vergleicht.
+- Der Verbinden-Link ist der Schlüssel. Wer ihn in einem Postfach liegen
+  lässt, lässt dort den Zugang zum Verlauf liegen.
+
+**Geprüft.** `tests/test-abgleich-kern.mjs` (Node, 27 Prüfungen): die Regeln
+des Zusammenführens, Tobis Fall, dieselbe Übung auf beiden Geräten, Listen,
+Löschen gegen Ändern, 700 zufällige Stände, der Fingerabdruck, die Felder des
+Zustands gegen `STAND_STUFE`. `tests/test-abgleich.mjs` (zwei Geräte im
+Browser gegen den gespielten Server, 54 Prüfungen): verbinden mit Prüfzahl,
+ein falscher Link, hin und her beim Zurückkommen, im Takt und beim Start, wer
+holt, schreibt nicht; am neuen Tag ohne Netz nachgezogen und trotzdem ganz
+übernommen; beide geändert, eines ohne Netz – zusammengeführt auf beiden und
+auf dem Server, danach Ruhe; mitten im Training kein Neuladen; eine ältere
+App schreibt nicht über eine neuere; ohne `sicherung_stand`; ganz ohne Netz;
+abgeschaltet keine Anfrage. `tests/test-sicherung-auto.mjs`: der alte
+Konflikt-Fall führt jetzt zusammen, und fragt nur noch ohne Basis. Gegen v286
+rot.
+
 ### „Sicherung weitergeben" tat nichts
 
 > „Wenn ich auch 'Sicherung weitergeben' klicke passiert nichts."
@@ -5791,6 +5925,10 @@ Fehler mehr, sondern ein Termin zehn Sekunden später.
 Erst, wenn der Einstieg den Satz dazu gezeigt hat und es etwas zu sichern gibt:
 Ein frisches Gerät, das nur seinen Namen kennt, schickt nichts – es soll erst
 die Gelegenheit haben, eine vorhandene Sicherung zurückzuholen.
+
+*(Seit v287 hält ein zweites Gerät unter demselben Schlüssel nicht mehr an,
+sondern gleicht sich ab – oben, „Abgleich zwischen Geräten". Was hier steht,
+gilt noch, wo das nicht geht.)*
 
 **Zwei Geräte, ein Schlüssel.** Nach einem Umzug ist das der Normalfall,
 solange das alte Handy noch herumliegt – und das alte Handy rückt beim nächsten
@@ -11329,7 +11467,8 @@ die App fällt darauf zurück, wenn es `melde` nicht gibt.
 ### Automatische Sicherung einrichten
 
 Die [automatische Sicherung](#automatische-sicherung) braucht eine eigene
-Tabelle, drei Funktionen und zwei kleine Tabellen für die Drossel je Quelle.
+Tabelle, vier Funktionen (die vierte, `sicherung_stand`, seit v287 für den
+Abgleich zwischen Geräten) und zwei kleine Tabellen für die Drossel je Quelle.
 Einmal im **SQL-Editor** ausführen – derselbe Text steht in
 [`tools/sicherung.sql`](tools/sicherung.sql). Ein Passwort braucht er
 nicht: Aus der Tabelle kommt nur Chiffrat, und lesbar ist es nur mit dem
@@ -11373,6 +11512,7 @@ alter table sicherung_salz enable row level security;
 -- verweigert "create or replace" den Dienst.
 drop function if exists sicherung_schreiben(text, text, text, text, timestamptz);
 drop function if exists sicherung_lesen(text);
+drop function if exists sicherung_stand(text);
 drop function if exists sicherung_loeschen(text, text);
 
 -- Anlegen oder ersetzen – Ersetzen nur mit passender Schreibmarke und nur, wenn
@@ -11497,6 +11637,18 @@ language sql security definer set search_path = public, pg_temp as $$
   select s.daten, s.iv, s.groesse, s.stand from sicherung s where s.id = p_id;
 $$;
 
+-- Die kleine Frage (seit v287, Abgleich zwischen Geräten): nur wann zuletzt
+-- geschrieben wurde und mit welchem IV – ein paar Byte statt der ganzen
+-- Sicherung. Geräte mit demselben Schlüssel fragen damit beim Öffnen und jede
+-- Minute, ob das andere etwas geschrieben hat. Der IV sagt einem Gerät, ob
+-- die Zeile von ihm selbst stammt. Verrät nichts, was sicherung_lesen() nicht
+-- auch hergibt.
+create or replace function sicherung_stand(p_id text)
+returns table (iv text, stand timestamptz)
+language sql security definer set search_path = public, pg_temp as $$
+  select s.iv, s.stand from sicherung s where s.id = p_id;
+$$;
+
 -- Der Weg zurück. Gibt zurück, wie viele Zeilen weggingen – sonst müsste die
 -- App "Gelöscht" sagen, ohne es zu wissen.
 create or replace function sicherung_loeschen(p_id text, p_w text)
@@ -11511,13 +11663,13 @@ begin
   return weg;
 end $$;
 
--- Nur die drei Funktionen sind erreichbar, die Tabellen selbst nicht.
+-- Nur die vier Funktionen sind erreichbar, die Tabellen selbst nicht.
 revoke all on table sicherung, sicherung_quelle, sicherung_salz from anon, authenticated;
 revoke all on function sicherung_schreiben(text, text, text, text, timestamptz),
-                       sicherung_lesen(text), sicherung_loeschen(text, text)
+                       sicherung_lesen(text), sicherung_stand(text), sicherung_loeschen(text, text)
   from public, anon, authenticated;
 grant execute on function sicherung_schreiben(text, text, text, text, timestamptz),
-                          sicherung_lesen(text), sicherung_loeschen(text, text)
+                          sicherung_lesen(text), sicherung_stand(text), sicherung_loeschen(text, text)
   to anon;
 
 -- PostgREST die neuen Funktionen sofort zeigen, statt auf den nächsten

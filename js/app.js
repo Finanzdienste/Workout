@@ -46,6 +46,8 @@ import { kalenderEinheiten } from './kalender.js';
 import { CONFIG, hatServer } from './config.js';
 import { geraeteId, melden, loeschen, adminListe } from './telemetry.js';
 import {
+  ABGLEICH_TAKT, abgleichAuto, abgleichFenster, abgleichFensterZu, abgleichGleichstand, abgleichPruefen, eigenePruefzahl,
+  pruefzahl, verbindenAus, verbindenLink,
   linkVermerken, loeschenAusstehend, passwortManagerDa, schluesselAblegen, schluesselAus,
   schluesselAusManager, schluesselPruefen, sicherungAblageVerwerfen, sicherungAn, sicherungEinrichten,
   sicherungGeaendert, sicherungHolen, sicherungJetzt, sicherungLink, sicherungLoeschen,
@@ -605,6 +607,18 @@ function einlesen(text, meldung) {
 }
 
 /** Die Rückfrage vor jedem Einlesen – aus einer Datei wie vom Server. */
+/**
+ * Der Stand, wie er gesichert und zwischen Geräten abgeglichen wird: alles,
+ * was auch die Sicherungsdatei hat (ohne das Betreiber-Passwort), dazu die
+ * Stufe des Zustands – daran erkennt ein Gerät mit älterer App, dass es
+ * diesen Stand nicht zurückschreiben darf (STAND_STUFE in js/store.js).
+ */
+function sicherungsStand() {
+  const { adminPass, ...rest } = store.getState();
+  void adminPass;
+  return { ...rest, abgleichStufe: store.STAND_STUFE };
+}
+
 function ersetzenErlaubt() {
   const vorher = store.getState();
   const hatVerlauf = Object.keys(vorher.log || {}).length > 0 || (vorher.rounds || []).length > 0;
@@ -2145,6 +2159,12 @@ const ui = {
   sicherungMeldung: '',
   sicherungLaeuft: false,
   sicherungLinkText: '',
+  // Ein Verbinden-Link, mit dem die App aufging (v287): { key, zahl } – die
+  // Frage dazu stellt die Startansicht. Und die Prüfzahl des eigenen
+  // Schlüssels für Mehr → Daten, sobald sie gerechnet ist.
+  verbindenAngebot: null,
+  verbindenLinkText: '',
+  pruefzahl: null,
   teilenFehler: '',
   // Diagnoseprotokoll unter Mehr → Daten: ganzer Text aufgeklappt, und warum
   // das Teilen nicht ging (wie teilenFehler bei der Sicherung).
@@ -4592,6 +4612,8 @@ const sicherungTag = (iso) => (iso ? fmtDate(String(iso).slice(0, 10)) : '');
  *   aus/fehlt/neu  es wird (noch) nicht automatisch gesichert – die alte
  *                  Erinnerung gilt weiter
  *   konflikt       angehalten, bis jemand entscheidet
+ *   zualt          der Stand eines anderen Geräts kommt aus einer neueren
+ *                  Fassung der App – bis zur Aktualisierung kein Abgleich
  *   klemmt         eine Woche lang nichts angekommen
  *   schluessel     es läuft, aber der Schlüssel liegt nur auf diesem Gerät
  *   still          alles gut: nichts anzeigen
@@ -4601,14 +4623,44 @@ function sicherungLage() {
   const m = sicherungMetaLesen();
   if (m.fehlt) return 'fehlt';
   if (m.konflikt) return 'konflikt';
+  if (m.zuAlt) return 'zualt';
   if (!m.ok) return 'neu';
   if (m.fehler && Date.now() - Date.parse(m.ok) > 7 * 24 * 3600 * 1000) return 'klemmt';
   const a = m.aussen || {};
   return a.passwort || a.geprueft || a.link ? 'still' : 'schluessel';
 }
 
+/**
+ * Ein Verbinden-Link (v287): Dieses Gerät soll ein zweites unter demselben
+ * Schlüssel werden – „Ich will meine Workout App auch im Browser bei der
+ * Arbeit haben." Genau das, was ein Wiederherstellungs-Link nie tut; darum
+ * sagt die Frage, was geschieht, und zeigt die Prüfzahl (js/sicherung.js,
+ * „Ein zweites Gerät verbinden").
+ */
+function verbindenAngebotHtml() {
+  const v = ui.verbindenAngebot;
+  if (!v) return '';
+  return `<div class="notice" id="verbindenAngebot">🔗 <b>Dieses Gerät mit deinem anderen verbinden?</b>
+      Danach zeigen beide denselben Stand und gleichen sich von selbst ab: Was du hier abhakst, steht
+      dort, und umgekehrt.
+      <div style="margin-top:8px">Prüfzahl: <b id="verbindenZahl">${esc(v.zahl || '…')}</b> – sie muss auf
+      deinem anderen Gerät unter <em>Mehr → Daten</em> genauso stehen.</div>
+      <div class="small muted" style="margin-top:8px">Tippe nur auf „Verbinden", wenn du dir den Link
+      selbst von deinem eigenen Gerät geschickt hast – wer ihn dir untergeschoben hätte, läse ab dann
+      dein Training mit. Was hier steht, wird durch den Stand von dort ersetzt${needsWelcome() ? ''
+    : ' (der jetzige wird beiseitegelegt)'}.</div>
+      <div class="btn-row nav" style="margin-top:10px">
+        <button type="button" class="btn btn-primary" data-act="verbinden-ja"
+                ${ui.sicherungLaeuft ? 'disabled' : ''}>Verbinden</button>
+        <button type="button" class="btn btn-ghost" data-act="verbinden-weg">Nicht verbinden</button>
+      </div>
+      ${ui.sicherungMeldung ? `<div class="hint" id="sicherungMeldung" style="color:var(--accent);margin-top:8px">${esc(ui.sicherungMeldung)}</div>` : ''}
+    </div>`;
+}
+
 /** Der Wiederherstellungs-Link, der beim Öffnen einen Schlüssel mitbrachte. */
 function sicherungAngebotHtml() {
+  if (ui.verbindenAngebot) return verbindenAngebotHtml();
   if (!ui.sicherungAngebot) return '';
   return `<div class="notice">🔑 Dieser Link bringt den Schlüssel zu einer Sicherung mit. Zurückholen
       ersetzt, was hier steht${needsWelcome() ? '' : ' (der jetzige Stand wird beiseitegelegt)'}.
@@ -4629,6 +4681,11 @@ function sicherungsZeile(due) {
   if (angebot) return angebot;
   const lage = sicherungLage();
   const m = sicherungMetaLesen();
+  if (lage === 'zualt') {
+    return `<div class="notice warn zeile">⚠️ <span>Dein anderes Gerät hat eine neuere Fassung der App –
+      bis diese hier aktualisiert ist, gleichen sich die beiden nicht ab.</span>
+      <button type="button" class="btn" data-act="sicherung-ansehen">Ansehen</button></div>`;
+  }
   if (lage === 'konflikt' || lage === 'klemmt') {
     const was = lage === 'klemmt'
       ? `Zuletzt gesichert ${vorWann(m.ok)} – seitdem kommt nichts mehr an.`
@@ -4652,6 +4709,36 @@ function sicherungsZeile(due) {
                 style="margin-top:10px">Sicherung weitergeben</button>
         <div class="small muted" style="margin-top:6px">Geht an Drive, an eine Mail an dich
           selbst, an was du willst – Hauptsache nicht nur auf dieses Handy.</div></div>` : '';
+}
+
+/**
+ * Die Zeile zum Abgleich unter Mehr → Daten (v287): dass Geräte mit demselben
+ * Schlüssel einen Stand teilen, wann zuletzt etwas von dort kam, und die
+ * Prüfzahl, an der man beim Verbinden das eigene Gerät erkennt.
+ */
+function abgleichSatz(m) {
+  if (ui.pruefzahl === null) {
+    // Vier Ziffern aus dem Schlüssel – gerechnet mit crypto.subtle, also einen Takt später.
+    eigenePruefzahl().then((z) => {
+      if (!z || ui.pruefzahl === z) return;
+      ui.pruefzahl = z;
+      if (ui.tab === 'settings') render();
+    }).catch(() => {});
+  }
+  const zahl = ui.pruefzahl ? ` Prüfzahl dieses Schlüssels: <b id="pruefzahl">${esc(ui.pruefzahl)}</b>.` : '';
+  let lage = 'Geräte mit demselben Schlüssel teilen sich einen Stand und gleichen sich von selbst ab – '
+    + 'das Handy und der Browser am Rechner etwa.';
+  if (m.zuAlt) {
+    lage = 'Dein anderes Gerät hat eine neuere Fassung der App. Bis diese hier aktualisiert ist, gleichen '
+      + 'sich die beiden nicht ab – ganz unten „App aktualisieren".';
+  } else if (m.steht) {
+    lage = 'Von deinem anderen Gerät wartet ein neuerer Stand – er kommt, sobald das Training hier fertig ist.';
+  } else if (m.gemischt && (!m.geholt || m.gemischt > m.geholt)) {
+    lage += ` Zuletzt mit dem Stand von dort zusammengeführt: ${esc(punkt(vorWann(m.gemischt)))}`;
+  } else if (m.geholt) {
+    lage += ` Zuletzt von dort geholt: ${esc(punkt(vorWann(m.geholt)))}`;
+  }
+  return `🔗 <b>Mehrere Geräte.</b> ${lage}${zahl}`;
 }
 
 /** Das Eingabefeld für Schlüssel oder Link – wo der Passwortmanager nichts hergibt. */
@@ -4782,6 +4869,12 @@ function sicherungKarte() {
         schick ihn nur an dich selbst.</div>` : ''}
       ${ui.sicherungLinkText ? `<input type="text" class="name-input" id="sicherungLink" readonly
         value="${esc(ui.sicherungLinkText)}" aria-label="Wiederherstellungs-Link">` : ''}
+      ${an && m.key ? `<div class="small muted" id="abgleichStand" style="margin-top:12px">${abgleichSatz(m)}</div>
+      <div class="btn-row">
+        <button type="button" class="btn" data-act="geraet-verbinden">Zweites Gerät verbinden</button>
+      </div>
+      ${ui.verbindenLinkText ? `<input type="text" class="name-input" id="verbindenLink" readonly
+        value="${esc(ui.verbindenLinkText)}" aria-label="Link zum Verbinden">` : ''}` : ''}
       <div class="btn-row">
         <button type="button" class="btn" data-act="sicherung-holen"
                 ${ui.sicherungLaeuft ? 'disabled' : ''}>Sicherung zurückholen</button>
@@ -4903,6 +4996,102 @@ async function sicherungsLinkSchicken() {
   }
   linkVermerken();
   render();
+}
+
+/**
+ * „Zweites Gerät verbinden": den Verbinden-Link an sich selbst schicken – oder
+ * kopieren. Vorher muss der Stand auf dem Server liegen, sonst fände das
+ * zweite Gerät dort nichts.
+ */
+async function verbindenLinkSchicken() {
+  if (!sicherungMetaLesen().ok) await sicherungJetzt();
+  if (!sicherungMetaLesen().ok) {
+    toast('Erst muss einmal gesichert sein – das geht nur mit Netz. Gleich noch einmal versuchen.');
+    return;
+  }
+  const link = await verbindenLink(appURL());
+  const zahl = await eigenePruefzahl();
+  ui.pruefzahl = zahl;
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: 'Workout: zweites Gerät verbinden',
+        text: `Auf dem zweiten Gerät öffnen und „Verbinden" tippen. Prüfzahl: ${zahl}. Nur für mich – wer `
+          + 'den Link hat, kann mein Training lesen.',
+        url: link,
+      });
+      linkVermerken();
+      toast(`Link verschickt – auf dem zweiten Gerät öffnen. Prüfzahl ${zahl}`);
+      render();
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  ui.verbindenLinkText = link;
+  try {
+    await navigator.clipboard.writeText(link);
+    toast(`Link kopiert – auf dem zweiten Gerät öffnen. Prüfzahl ${zahl}`);
+  } catch {
+    toast(`Link steht unter dem Knopf – auf dem zweiten Gerät öffnen. Prüfzahl ${zahl}`);
+  }
+  linkVermerken();
+  render();
+}
+
+/** „Verbinden": den Stand von dort holen, einlesen und unter demselben Schlüssel weitermachen. */
+async function verbindenMit(key) {
+  ui.sicherungLaeuft = true;
+  ui.sicherungMeldung = '';
+  render();
+  const erg = await sicherungHolen(key);
+  ui.sicherungLaeuft = false;
+  if (!erg.ok) {
+    ui.sicherungMeldung = erg.leer
+      ? 'Unter diesem Link liegt noch nichts. Auf deinem anderen Gerät die App einmal öffnen, kurz warten und hier noch einmal tippen.'
+      : erg.msg;
+    render();
+    return;
+  }
+  if (!ersetzenErlaubt()) { render(); return; }
+  try {
+    store.importJSON(erg.text);
+  } catch (e) {
+    ui.sicherungMeldung = `Der Stand ließ sich nicht einlesen: ${e.message}`;
+    render();
+    return;
+  }
+  await sicherungUebernehmen(key, { stand: erg.stand, weg: 'verbinden' });
+  // Gerät und Server sind jetzt einig – sonst schriebe dieses denselben Stand
+  // gleich noch einmal, und das andere holte ihn (js/sicherung.js).
+  await abgleichGleichstand();
+  ui.setupStep = 0;
+  ui.verbindenAngebot = null;
+  neuStarten('Verbunden – dieses Gerät gleicht sich ab jetzt von selbst mit deinem anderen ab');
+}
+
+/**
+ * Einen Verbinden-Link aus der Adresse lesen – und den Anker aus der
+ * Adresszeile nehmen, wie beim Wiederherstellungs-Link. Gefragt wird danach
+ * auf der Startansicht (verbindenAngebotHtml()).
+ */
+function verbindenAusAdresse() {
+  const key = verbindenAus(location.hash);
+  if (!/[#&]verbinden=/.test(location.hash)) return false;
+  history.replaceState(history.state, '', location.pathname + location.search);
+  if (!key) return false;
+  if (sicherungMetaLesen().key === key) {
+    setTimeout(() => toast('Dieses Gerät ist schon verbunden'), 400);
+    return false;
+  }
+  ui.verbindenAngebot = { key, zahl: null };
+  ui.sicherungMeldung = '';
+  pruefzahl(key).then((z) => {
+    if (!ui.verbindenAngebot || ui.verbindenAngebot.key !== key) return;
+    ui.verbindenAngebot.zahl = z;
+    render();
+  }).catch(() => {});
+  return true;
 }
 
 /**
@@ -9972,6 +10161,17 @@ view.addEventListener('click', (e) => {
       ui.sicherungMeldung = '';
       render();
       break;
+    case 'verbinden-ja':
+      if (ui.verbindenAngebot) verbindenMit(ui.verbindenAngebot.key);
+      break;
+    case 'verbinden-weg':
+      ui.verbindenAngebot = null;
+      ui.sicherungMeldung = '';
+      render();
+      break;
+    case 'geraet-verbinden':
+      verbindenLinkSchicken();
+      break;
     case 'sicherung-ansehen':
       go('settings');
       { const ziel = document.getElementById('daten'); if (ziel) ziel.scrollIntoView(); }
@@ -10655,7 +10855,9 @@ document.addEventListener('visibilitychange', () => {
   // drei Stunden und mehr, schließt sie sich hier ab (tagAbschliessen()), und
   // ihre Sitzung endet mit der Zeit bis zum Wegschalten. Wer nur kurz weg war –
   // auch über Mitternacht –, trainiert einfach weiter.
-  const abgeschlossen = tagAbschliessen();
+  // Was die App hier von selbst am Stand ändert, zählt für den Abgleich
+  // nicht als eigene Änderung (abgleichAuto() in js/sicherung.js).
+  const abgeschlossen = abgleichAuto(() => tagAbschliessen());
   store.clockStart();
   // Wer wieder davorsitzt, sieht die Leiste in der App – die Meldung in der
   // Statusleiste wäre jetzt nur noch ein Duplikat.
@@ -10671,6 +10873,8 @@ document.addEventListener('visibilitychange', () => {
   kalenderSichtbar();
   tagNachziehenZeigen(abgeschlossen);
   tagesUhrStellen();
+  // Und hat inzwischen ein anderes Gerät trainiert? Dann dessen Stand holen (v287).
+  abgleichPruefen();
 });
 
 /**
@@ -10683,15 +10887,19 @@ document.addEventListener('visibilitychange', () => {
  */
 function tagNachziehenZeigen(abgeschlossen) {
   const day = todayISO();
-  const r = tagNachziehen({ art: 'wechsel', abgeschlossen, neuerTag: day !== lastSeenDay });
-  if (!r.geaendert) return;
-  lastSeenDay = day;
-  // Steckt ein Zusatztag danach in der Einheit des Tages, lenkt render() einen
-  // Bildschirm, der noch auf ihm stand, dorthin um.
-  if ((r.zusatz || (r.abschluss && r.abschluss.umgelenkt)) && !store.getState().session) {
-    ui.workoutNo = naechsteEinheit();
-  }
-  render();
+  // Von selbst geändert – für den Abgleich keine eigene Änderung, samt dem,
+  // was das Zeichnen danach festhält.
+  abgleichAuto(() => {
+    const r = tagNachziehen({ art: 'wechsel', abgeschlossen, neuerTag: day !== lastSeenDay });
+    if (!r.geaendert) return;
+    lastSeenDay = day;
+    // Steckt ein Zusatztag danach in der Einheit des Tages, lenkt render() einen
+    // Bildschirm, der noch auf ihm stand, dorthin um.
+    if ((r.zusatz || (r.abschluss && r.abschluss.umgelenkt)) && !store.getState().session) {
+      ui.workoutNo = naechsteEinheit();
+    }
+    render();
+  });
 }
 
 window.addEventListener('pagehide', () => {
@@ -10805,7 +11013,10 @@ eisenAusAdresse();
 // Ein Wiederherstellungs-Link: Der Schlüssel steht im Anker. Zurückgeholt wird
 // erst auf Tipp – der Einstieg oder das Dashboard bietet es an.
 ui.sicherungAngebot = sicherungAusAdresse();
-if (ui.sicherungAngebot) {
+// Und ein Verbinden-Link (v287): Dieses Gerät soll ein zweites unter demselben
+// Schlüssel werden. Auch das erst auf Tipp.
+const verbindenBeimStart = verbindenAusAdresse();
+if (ui.sicherungAngebot || verbindenBeimStart) {
   ui.tab = 'dashboard';
   ui.focus = false;
   ui.listView = false;
@@ -10820,6 +11031,7 @@ speicherFestnageln();
 // Horcher passierte schlicht nichts.
 window.addEventListener('hashchange', eisenAusAdresse);
 window.addEventListener('hashchange', () => {
+  if (verbindenAusAdresse()) { go('dashboard'); return; }
   const key = sicherungAusAdresse();
   if (!key) return;
   ui.sicherungAngebot = key;
@@ -10908,6 +11120,12 @@ const startAufsDashboard = () => {
  * Nach einem Tagesabschluss stand die Startseite noch auf der eben
  * abgeschlossenen Einheit – nach dem Nachrücken (`nachgerueckt`) die nächste.
  */
+// Für den Abgleich zwischen Geräten (v287, js/sicherung.js): War der Stand vor
+// dem Nachziehen der zuletzt gesicherte oder geholte, gilt alles bis nach dem
+// ersten Zeichnen (abgleichFensterZu() ganz unten) als von selbst geändert –
+// dann übernimmt dieses Gerät den Stand eines anderen ganz, statt sein
+// Nachziehen auf veraltetem Stand hineinzumischen.
+abgleichFenster(sicherungsStand());
 const startLauf = tagNachziehen({
   art: 'start',
   bei: {
@@ -11091,11 +11309,24 @@ erinnerungPflegen();
  * es soll erst die Gelegenheit haben, eine vorhandene Sicherung zurückzuholen.
  */
 sicherungEinrichten({
-  stand: () => {
-    const { adminPass, ...rest } = store.getState();
-    void adminPass;
-    return rest;
+  stand: sicherungsStand,
+  // Der Abgleich zwischen Geräten (v287): den Stand eines anderen eigenen
+  // Geräts an die Stelle des jetzigen setzen – nie mitten im Training und
+  // nie, während jemand tippt – und danach neu laden, wie nach dem Einlesen
+  // einer Datei (neuStarten()).
+  einlesen: (text) => {
+    store.importJSON(text, { abgleich: true });
+    store.flush();
   },
+  frei: () => {
+    if (store.getState().session || store.getState().rest) return false;
+    const el = document.activeElement;
+    return !(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+  },
+  neuStart: (art) => neuStarten(art === 'gemischt'
+    ? 'Mit dem Stand von deinem anderen Gerät zusammengeführt'
+    : 'Stand von deinem anderen Gerät geholt'),
+  stufe: () => store.STAND_STUFE,
   darf: () => {
     if (needsWelcome()) return false;
     const s = store.getState();
@@ -11185,7 +11416,16 @@ store.subscribe((s, was) => { kalenderGeaendert(was); });
 }
 
 render();
+// Der Start ist durch: Was die App bis hierher von selbst am Stand geändert
+// hat, zählt für den Abgleich nicht als eigene Änderung (abgleichFenster()
+// oben vor dem Nachziehen). Ab hier ist jede Änderung eine von Hand.
+abgleichFensterZu();
 meldeStand();        // einmal am Tag, wenn ein Server eingetragen und erlaubt ist
+// Zuerst holen, dann schreiben: Hat ein anderes Gerät mit demselben Schlüssel
+// inzwischen trainiert, gilt dessen Stand (v287) – und danach jede Minute
+// nachfragen, solange die App zu sehen ist.
+abgleichPruefen();
+setInterval(() => { if (!document.hidden) abgleichPruefen(); }, ABGLEICH_TAKT);
 sicherungStart();    // wenn seit der letzten Sicherung etwas dazukam
 kalenderStart();     // die Vorschau für heute, wenn der Kalender verbunden ist
 store.clockResync(); // Zeit, in der die Seite gar nicht lief, zählt nicht mit

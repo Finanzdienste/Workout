@@ -1,4 +1,4 @@
--- Die automatische Sicherung: eine Tabelle, drei Funktionen – und zwei kleine
+-- Die automatische Sicherung: eine Tabelle, vier Funktionen – und zwei kleine
 -- Tabellen für die Drossel je Quelle.
 --
 --   Wo:  Supabase → SQL Editor → einfügen → Run
@@ -73,6 +73,7 @@ alter table sicherung_salz enable row level security;
 -- verweigert "create or replace" den Dienst.
 drop function if exists sicherung_schreiben(text, text, text, text, timestamptz);
 drop function if exists sicherung_lesen(text);
+drop function if exists sicherung_stand(text);
 drop function if exists sicherung_loeschen(text, text);
 
 -- Anlegen oder ersetzen – Ersetzen nur mit passender Schreibmarke und nur, wenn
@@ -197,6 +198,18 @@ language sql security definer set search_path = public, pg_temp as $$
   select s.daten, s.iv, s.groesse, s.stand from sicherung s where s.id = p_id;
 $$;
 
+-- Die kleine Frage (seit v287, Abgleich zwischen Geräten): nur wann zuletzt
+-- geschrieben wurde und mit welchem IV – ein paar Byte statt der ganzen
+-- Sicherung. Geräte mit demselben Schlüssel fragen damit beim Öffnen und jede
+-- Minute, ob das andere etwas geschrieben hat. Der IV sagt einem Gerät, ob
+-- die Zeile von ihm selbst stammt. Verrät nichts, was sicherung_lesen() nicht
+-- auch hergibt.
+create or replace function sicherung_stand(p_id text)
+returns table (iv text, stand timestamptz)
+language sql security definer set search_path = public, pg_temp as $$
+  select s.iv, s.stand from sicherung s where s.id = p_id;
+$$;
+
 -- Der Weg zurück. Gibt zurück, wie viele Zeilen weggingen – sonst müsste die
 -- App "Gelöscht" sagen, ohne es zu wissen.
 create or replace function sicherung_loeschen(p_id text, p_w text)
@@ -211,13 +224,13 @@ begin
   return weg;
 end $$;
 
--- Nur die drei Funktionen sind erreichbar, die Tabellen selbst nicht.
+-- Nur die vier Funktionen sind erreichbar, die Tabellen selbst nicht.
 revoke all on table sicherung, sicherung_quelle, sicherung_salz from anon, authenticated;
 revoke all on function sicherung_schreiben(text, text, text, text, timestamptz),
-                       sicherung_lesen(text), sicherung_loeschen(text, text)
+                       sicherung_lesen(text), sicherung_stand(text), sicherung_loeschen(text, text)
   from public, anon, authenticated;
 grant execute on function sicherung_schreiben(text, text, text, text, timestamptz),
-                          sicherung_lesen(text), sicherung_loeschen(text, text)
+                          sicherung_lesen(text), sicherung_stand(text), sicherung_loeschen(text, text)
   to anon;
 
 -- PostgREST die neuen Funktionen sofort zeigen, statt auf den nächsten

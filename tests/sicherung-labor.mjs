@@ -5,7 +5,7 @@
  * „test-" an, tests/lauf.mjs lässt ihn liegen).
  *
  * Der Server ist keine Attrappe, die alles schluckt, sondern spielt die
- * Semantik der drei Funktionen aus tools/sicherung.sql: Kennung und
+ * Semantik der Funktionen aus tools/sicherung.sql: Kennung und
  * Schreibmarke als Hex, IV als base64, ein Größenlimit, der Hash der
  * Schreibmarke statt der Marke selbst, „veraltet", wenn ein anderes Gerät
  * dazwischen geschrieben hat, „geloescht", wenn die Zeile weg ist, und „zu
@@ -20,6 +20,9 @@
  *                 Server sie bearbeitet – eine Sicherung, die im Netz hängt
  *   antwortWeg    so viele Schreibaufrufe bearbeitet der Server, verwirft dann
  *                 aber die Antwort – „angekommen, Antwort verloren"
+ *   ohneStand     der Server kennt sicherung_stand noch nicht (der SQL-Block
+ *                 von vor v287) – der Abgleich holt dann die ganze Zeile
+ *   offline       Namen der Geräte, die gerade kein Netz haben
  */
 import { webcrypto, createHash } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -57,6 +60,10 @@ export function labor(browser) {
     uhr: START,
     halten: null,
     antwortWeg: 0,
+    ohneStand: false,
+    // Geräte (nach Namen), die gerade kein Netz haben – der Server bleibt für
+    // die anderen erreichbar (tests/test-abgleich.mjs).
+    offline: new Set(),
     fehler: [],
   };
   // PostgREST schreibt timestamptz mit Mikrosekunden und +00:00 – genau so zurück.
@@ -108,6 +115,13 @@ export function labor(browser) {
     else if (name === 'sicherung_lesen') {
       const z = lab.zeilen.get(body.p_id);
       antwort = json(200, z ? [{ daten: z.daten, iv: z.iv, groesse: z.groesse, stand: z.stand }] : []);
+    } else if (name === 'sicherung_stand') {
+      // Die kleine Frage des Abgleichs (v287): nur Zeitpunkt und IV. `ohneStand`:
+      // der Server kennt sie noch nicht (der SQL-Block von vor v287).
+      const z = lab.zeilen.get(body.p_id);
+      antwort = lab.ohneStand
+        ? json(404, { code: 'PGRST202', details: null, hint: null, message: 'Could not find the function public.sicherung_stand in the schema cache' })
+        : json(200, z ? [{ iv: z.iv, stand: z.stand }] : []);
     } else if (name === 'sicherung_loeschen') {
       const z = lab.zeilen.get(body.p_id);
       const weg = z && z.w_hash === sha(body.p_w || '') ? 1 : 0;
@@ -153,7 +167,8 @@ export function labor(browser) {
   lab.geraet = async (name, { zustand = null, pm = null, anker = '', zeit = null } = {}) => {
     const ctx = await browser.newContext({ viewport: { width: 414, height: 896 }, acceptDownloads: true });
     // Alles nach Supabase landet beim gespielten Server – nie beim echten.
-    await ctx.route(/supabase\.co\//, lab.route);
+    await ctx.route(/supabase\.co\//, (route) => (lab.offline.has(name)
+      ? route.abort('internetdisconnected') : lab.route(route)));
     await ctx.addInitScript(({ zustand: z, pm: vorgabe }) => {
       // Der Rückkanal ist von lokalen Adressen aus gesperrt (js/config.js);
       // diese Tests prüfen ihn, also schalten sie ihn ausdrücklich frei.

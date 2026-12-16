@@ -54,12 +54,16 @@
  * wurde, bis zum nächsten Start nur auf dem Gerät.
  *
  * Zwei Geräte, ein Schlüssel – nach dem Umzug ganz normal, solange das alte
- * Handy noch herumliegt. Jedes Schreiben nennt deshalb den Stand, den es zu
- * ersetzen glaubt (`p_vorher`). Hat dazwischen ein anderes Gerät geschrieben,
- * lehnt der Server mit „veraltet" ab, und dieses Gerät hört auf, statt den
- * neueren Stand still zu überschreiben. Was dann gilt, entscheidet der Mensch
- * unter Mehr. War es in Wahrheit dieses Gerät selbst – das Schreiben kam an,
- * die Antwort nicht –, erkennt es das am IV (hochladen()).
+ * Handy noch herumliegt, und seit v287 gewollt: das Handy und der Browser bei
+ * der Arbeit („Abgleich zwischen Geräten", unten). Jedes Schreiben nennt den
+ * Stand, den es zu ersetzen glaubt (`p_vorher`). Hat dazwischen ein anderes
+ * Gerät geschrieben, lehnt der Server mit „veraltet" ab. Bis v286 hörte
+ * dieses Gerät dann auf und fragte; jetzt holt es den anderen Stand und führt
+ * ihn mit seinem zusammen (js/abgleich.js). Nur wo das nicht geht – der
+ * Stand von dort lässt sich nicht lesen, oder es fehlt der letzte gemeinsame
+ * Stand –, fragt es wie bisher unter Mehr. War es in Wahrheit dieses Gerät
+ * selbst – das Schreiben kam an, die Antwort nicht –, erkennt es das am IV
+ * (hochladen()).
  *
  * Was hier *nicht* steht: alles, was auf dem Bildschirm zu sehen ist. Das liegt
  * in js/app.js; dieses Modul weiß nichts von der Oberfläche und nichts vom
@@ -70,6 +74,7 @@
 import { hatServer } from './config.js';
 import { notieren } from './diagnose.js';
 import { fehltFunktion, grund, rpcAufruf } from './telemetry.js';
+import { fingerabdruck, gleich, istObjekt, letzteRegung, zusammenfuehren } from './abgleich.js';
 
 /** Eigener Schlüssel im Speicher, nicht im Zustand – siehe sicherungMetaLesen(). */
 export const SICHERUNG_SPEICHER = 'workout.sicherung.v1';
@@ -117,6 +122,20 @@ const SICHERUNG_FLUECHTIG = new Set([
   'tab', 'rest', 'clock', 'fokusOffen', 'lastShare', 'share', 'deviceId', 'dauerhaft', 'lastBackup',
 ]);
 
+/**
+ * Der Stand, bei dem dieses Gerät zuletzt mit dem Server einig war – ohne die
+ * flüchtigen Felder, gepackt. Den braucht das Zusammenführen (js/abgleich.js):
+ * Ohne ihn ließe sich nicht sagen, welche Seite etwas geändert hat. In einem
+ * eigenen Schlüssel, weil er so groß ist wie der Stand selbst.
+ */
+const ABGLEICH_BASIS = 'workout.abgleich.basis';
+// So oft fragt eine offene App nach, ob ein anderes Gerät geschrieben hat –
+// mit der kleinen Frage (sicherung_stand), die nur den Zeitpunkt holt.
+export const ABGLEICH_TAKT = 60 * 1000;
+// Fehlt dem Server die kleine Frage (der SQL-Block von vor v287), holt das
+// Gerät die ganze Zeile – und fragt nach dieser Zeit wieder nach der kleinen.
+const ABGLEICH_STAND_FEHLT = 30 * 60 * 1000;
+
 /* ------------------------------------------------------------------ *
  * Was dieses Gerät über seine Sicherung weiß
  *
@@ -141,6 +160,16 @@ const SICHERUNG_FLUECHTIG = new Set([
  *   konflikt  { art: 'veraltet' | 'geloescht', am } – bis zur Entscheidung
  *             wird nicht mehr geschrieben
  *   aussen    { passwort, geprueft, link } – wann der Schlüssel wohin kam
+ *   rein      Fingerabdrücke von Ständen ohne eigene Änderung: der zuletzt
+ *             gesicherte oder geholte, und was die App danach von selbst
+ *             daraus gemacht hat (Tag nachgezogen). Steht das Gerät auf einem
+ *             davon, übernimmt es den Stand eines anderen Geräts ganz
+ *   geholt, gemischt   wann zuletzt ein Stand von dort übernommen bzw. mit
+ *             dem von hier zusammengeführt wurde (ISO)
+ *   steht     { am } – ein Stand von dort wartet, bis das Training hier
+ *             fertig ist
+ *   zuAlt     true – der Stand von dort kommt aus einer neueren Fassung der
+ *             App; bis zur Aktualisierung wird nicht abgeglichen
  * ------------------------------------------------------------------ */
 
 function jsonLesen(schluessel, ersatz) {
@@ -324,7 +353,11 @@ export async function sicherungEntschluesseln(key, daten, iv) {
  * Der Takt
  * ------------------------------------------------------------------ */
 
-let sicherungRuf = { stand: () => null, darf: () => false, nachher: () => {} };
+let sicherungRuf = {
+  stand: () => null, darf: () => false, nachher: () => {},
+  // Für den Abgleich zwischen Geräten (unten): ohne diese drei gibt es ihn nicht.
+  einlesen: null, frei: () => true, neuStart: () => {}, stufe: null,
+};
 let vorbereitet = null;          // { hash, id, w, daten, iv } – fertig für das Weglegen
 let vorbereitenUhr = null;
 let hochladenUhr = null;
@@ -372,11 +405,23 @@ function sicherungBereit() {
 async function vorbereiten(auffrischen = false) {
   if (!sicherungBereit()) { vorbereitet = null; return null; }
   const stand = sicherungRuf.stand();
-  const hash = await hexHash(vergleichsText(stand));
+  const klar = vergleichsText(stand);
+  const hash = await hexHash(klar);
   if (hash === sicherungMetaLesen().hash && !auffrischen) { vorbereitet = null; return null; }
+  // Seit der letzten Sicherung nichts von Hand geändert – nur, was die App von
+  // selbst daraus macht (Tag nachgezogen, `rein` unten bei „Abgleich zwischen
+  // Geräten"): Das schreibt sie nicht. Jedes Gerät rechnet es aus demselben
+  // Stand selbst, und geschrieben hieße: Das andere Gerät holt es, lädt neu,
+  // zieht selbst nach, schreibt – ein Hin und Her für nichts. Die 30 Tage
+  // (`auffrischen`) gelten weiter.
+  if (!auffrischen && sicherungMetaLesen().stand && reinListe().includes(fingerabdruck(klar))) {
+    vorbereitet = null;
+    return null;
+  }
   const s = await eigenerSchluessel();
   const { daten, iv } = await sicherungVerschluesseln(s.key, JSON.stringify(stand));
-  vorbereitet = { hash, id: s.id, w: s.w, daten, iv };
+  // `klar`: Kommt die Sicherung an, ist das der neue gemeinsame Stand (die Basis).
+  vorbereitet = { hash, id: s.id, w: s.w, daten, iv, klar };
   return vorbereitet;
 }
 
@@ -456,7 +501,7 @@ async function eigenesSchreiben(id) {
  * Bis zum Abschicken kein await: Beim Weglegen der App muss die Anfrage im
  * selben Takt losgehen, sonst friert die Seite vorher ein.
  */
-async function hochladen(v, { keepalive = false, nochmal = true } = {}) {
+async function hochladen(v, { keepalive = false, nochmal = true, tiefe = 0 } = {}) {
   const m = sicherungMetaLesen();
   // Inzwischen ein anderer Schlüssel – vergessen, zurückgeholt, Rückweg: Was
   // hier bereitlag, gehört nicht mehr unter diese Kennung.
@@ -481,8 +526,11 @@ async function hochladen(v, { keepalive = false, nochmal = true } = {}) {
     try { stand = await res.json(); } catch { stand = null; }
     sicherungMetaSchreiben({
       hash: v.hash, ok: jetztIso(), zuletzt: Date.now(), stand: typeof stand === 'string' ? stand : null,
-      offen: [], fehler: null, fehlt: false, konflikt: null,
+      offen: [], fehler: null, fehlt: false, konflikt: null, steht: null,
+      // Ab hier sind Gerät und Server einig – über genau diesen Stand.
+      ...(v.klar ? { rein: [fingerabdruck(v.klar)] } : {}),
     });
+    if (v.klar) await basisSchreiben(v.klar);
     if (vorbereitet === v) vorbereitet = null;
     return true;
   }
@@ -496,7 +544,7 @@ async function hochladen(v, { keepalive = false, nochmal = true } = {}) {
     // Ein zweites Fenster derselben App hat dazwischen geschrieben und seinen
     // Stand in denselben Speicher gelegt – dann ist es kein fremdes Gerät.
     if (nochmal && (sicherungMetaLesen().stand || null) !== params.p_vorher) {
-      return hochladen(v, { keepalive, nochmal: false });
+      return hochladen(v, { keepalive, nochmal: false, tiefe });
     }
     const wer = await eigenesSchreiben(v.id);
     if (wer === 'eigen') {
@@ -512,8 +560,13 @@ async function hochladen(v, { keepalive = false, nochmal = true } = {}) {
       sicherungMetaSchreiben({ fehler: 'Keine Verbindung' });
       return false;
     }
-    sicherungMetaSchreiben({ konflikt: { art: 'veraltet', am: jetztIso() }, fehler: null, offen: [] });
-    return false;
+    // Wirklich ein anderes Gerät. Bis v286: anhalten und fragen. Jetzt: den
+    // Stand von dort holen und zusammenführen (abgleichHolen()). Was daraus
+    // wird, geht mit dem nächsten Lauf hinaus – oder gleich, wenn dort nichts
+    // stand, was hier fehlt.
+    sicherungMetaSchreiben({ offen: [] });
+    const a = await abgleichHolen(null, tiefe);
+    return a === 'gesendet';
   }
   if (/\bgeloescht\b/.test(msg)) {
     sicherungMetaSchreiben({ konflikt: { art: 'geloescht', am: jetztIso() }, fehler: null, offen: [] });
@@ -534,15 +587,16 @@ async function hochladen(v, { keepalive = false, nochmal = true } = {}) {
 /** Passt dieser Stand in eine keepalive-Anfrage? */
 const klein = (v) => v.daten.length + 512 < SICHERUNG_KEEPALIVE;
 
-async function lauf(auffrischen = false) {
+async function lauf(auffrischen = false, tiefe = 0) {
   const v = await vorbereiten(auffrischen);
-  if (!v) return;
+  if (!v) return false;
   const rest = sperreRest();
-  if (rest > 0) { nachDerSperre(rest); return; }
+  if (rest > 0) { nachDerSperre(rest); return false; }
   // Ist die App schon weggelegt (der Zeitgeber nach der Sperre lief dann im
   // Hintergrund), trägt nur keepalive die Anfrage sicher zu Ende.
-  await hochladen(v, { keepalive: !!document.hidden && klein(v) });
+  const ok = await hochladen(v, { keepalive: !!document.hidden && klein(v), tiefe });
   sicherungRuf.nachher();
+  return ok;
 }
 
 function planen() {
@@ -562,6 +616,391 @@ function anhalten() {
   hochladenUhr = null;
   sperreUhr = null;
   vorbereitet = null;
+}
+
+/* ------------------------------------------------------------------ *
+ * Abgleich zwischen Geräten (seit v287)
+ *
+ *     „Ich will meine Workout App auch im Browser bei der Arbeit haben."
+ *     „Ja bau den automatischen Abgleich" (Tobi, 16.12.2026)
+ *
+ * Geräte mit demselben Schlüssel teilen sich die eine Zeile auf dem Server –
+ * und damit einen Stand. Verbunden wird ein zweites Gerät über einen eigenen
+ * Link (verbindenLink(), mit Prüfzahl) oder wie bisher über den
+ * Passwortmanager. Danach, auf jedem Gerät:
+ *
+ *   Holen     beim Start, beim Zurückkommen in die App, bei „online" und jede
+ *             Minute, solange sie offen ist: Hat sich der Stand auf dem Server
+ *             geändert (die kleine Frage sicherung_stand – Zeitpunkt und IV,
+ *             ein paar Byte)? Dann die Zeile holen und entscheiden:
+ *               hier nichts Eigenes  → den Stand von dort ganz übernehmen
+ *               hier auch geändert   → zusammenführen (js/abgleich.js), mit
+ *                                      dem letzten gemeinsamen Stand als Basis
+ *   Schreiben wie bisher. Lehnt der Server mit „veraltet" ab, ist das kein
+ *             Halt mehr, sondern derselbe Weg: holen, zusammenführen, das
+ *             Ergebnis schreiben.
+ *
+ * **„Nichts Eigenes".** Die App ändert ihren Stand auch von selbst: Beim
+ * Start zieht sie den Tag nach (js/tagstart.js – nachrücken, liegen
+ * Gebliebenes abschließen), und das tut sie auf dem Stand, den sie hat. Ist
+ * der veraltet, sind diese Änderungen es auch – das Handy schöbe den Plan um
+ * einen Tag, weil es vom Training am PC noch nichts weiß. Zusammengeführt
+ * bliebe der falsche Schub stehen. Darum merkt sich das Gerät, auf welchen
+ * Ständen nichts von Hand geändert ist (`rein`): der zuletzt gesicherte oder
+ * geholte, und was die App danach von selbst daraus machte – beim Start bis
+ * nach dem ersten Zeichnen (abgleichFenster(), abgleichFensterZu()), später
+ * um jedes Nachziehen herum (abgleichAuto()). Steht das Gerät auf einem
+ * davon, gilt der Stand von dort ganz, und die App zieht den Tag danach neu
+ * nach. Und einen solchen Stand schreibt es auch nicht (vorbereiten()): Was
+ * die App von selbst rechnet, rechnet jedes Gerät selbst.
+ *
+ * **Übernehmen heißt neu laden** – wie nach dem Einlesen einer Datei (README
+ * „Sicherung"): Planwechsel und Reparaturen laufen nur beim Start. Nie mitten
+ * im Training und nie, während jemand tippt (`frei()`); dann wartet der Stand
+ * von dort (`steht`), und bis er übernommen ist, schreibt dieses Gerät nicht.
+ *
+ * **Eine ältere App schreibt nicht über eine neuere.** importJSON() lässt
+ * Felder fallen, die es nicht kennt. Käme ein Stand mit so einem Feld von
+ * dort, wäre es nach dem Zurückschreiben für alle Geräte weg. Jeder Stand
+ * trägt deshalb die Stufe der App, die ihn schrieb; ist die höher als die
+ * eigene, hält der Abgleich hier an (`zuAlt`), bis die App aktualisiert ist.
+ *
+ * Was bleibt, wie es war: Der Server sieht dasselbe wie bisher. Der Schlüssel
+ * geht nie über die Leitung. Abgeschaltet geht nichts hinaus und kommt nichts
+ * herein.
+ * ------------------------------------------------------------------ */
+
+let autoFenster = false;
+let standFehltSeit = 0;
+
+const reinListe = () => {
+  const r = sicherungMetaLesen().rein;
+  return Array.isArray(r) ? r : [];
+};
+
+/** Den Stand von jetzt als „nichts Eigenes" vermerken (die letzten paar bleiben). */
+function reinDazu() {
+  const fp = fingerabdruck(vergleichsText(sicherungRuf.stand()));
+  const alt = reinListe();
+  if (alt.includes(fp)) return;
+  jsonSchreiben(SICHERUNG_SPEICHER, { ...sicherungMetaLesen(), rein: [...alt, fp].slice(-4) });
+}
+
+/** Steht dieses Gerät auf einem Stand ohne eigene Änderung? Sofort, ohne Netz. */
+function reinJetzt() {
+  return autoFenster || reinListe().includes(fingerabdruck(vergleichsText(sicherungRuf.stand())));
+}
+
+/**
+ * Beim Start, bevor die App den Tag nachzieht: War der Stand da rein, gilt
+ * alles bis zum Ende des Starts als von selbst geändert – das Nachziehen und
+ * was die erste Ansicht festhält (die Satzzahlen des Tages). Die App schließt
+ * das Fenster nach dem ersten Zeichnen (abgleichFensterZu()), und der Stand
+ * von dann wird vermerkt. Was danach kommt, ist von Hand.
+ *
+ * Kein „bis zum ersten Tipp": Eine Rückfrage des Browsers (confirm) ändert
+ * den Stand ohne ein Ereignis auf der Seite – das Fenster hat deshalb ein
+ * Ende, das die App setzt, kein erratenes.
+ *
+ * Ein Gerät, das von vor v287 kommt, hat noch keine Fingerabdrücke – dann
+ * zählt der Hash der letzten Sicherung (SHA-256, deshalb einen Takt später).
+ */
+let fensterAlt = null;
+export function abgleichFenster(stand) {
+  const m = sicherungMetaLesen();
+  autoFenster = false;
+  fensterAlt = null;
+  if (!m.key) return;
+  const text = vergleichsText(stand);
+  autoFenster = reinListe().includes(fingerabdruck(text));
+  if (!autoFenster && !Array.isArray(m.rein) && m.hash) {
+    fensterAlt = hexHash(text).then((h) => h === sicherungMetaLesen().hash).catch(() => false);
+  }
+}
+
+/** Das Fenster vom Start schließen – nach dem ersten Zeichnen. */
+export function abgleichFensterZu() {
+  const alt = fensterAlt;
+  fensterAlt = null;
+  if (autoFenster) {
+    autoFenster = false;
+    reinDazu();
+    return;
+  }
+  if (!alt) return;
+  // Von vor v287: Der Stand am Start war der zuletzt gesicherte – dann ist
+  // der von jetzt (nach dem Nachziehen) ebenfalls ohne eigene Änderung.
+  const fp = fingerabdruck(vergleichsText(sicherungRuf.stand()));
+  alt.then((war) => {
+    if (!war || Array.isArray(sicherungMetaLesen().rein)) return;
+    jsonSchreiben(SICHERUNG_SPEICHER, { ...sicherungMetaLesen(), rein: [fp] });
+  });
+}
+
+/**
+ * Um alles, was die App von selbst am Stand ändert (Tag nachziehen beim
+ * Zurückkommen und von der Uhr): War er vorher rein, ist er es danach auch.
+ */
+export function abgleichAuto(fn) {
+  let war = false;
+  try { war = !!sicherungMetaLesen().key && reinJetzt(); } catch { war = false; }
+  try {
+    return fn();
+  } finally {
+    if (war) { try { reinDazu(); } catch { /* dann eben zusammenführen statt übernehmen */ } }
+  }
+}
+
+async function basisSchreiben(text) {
+  try {
+    localStorage.setItem(ABGLEICH_BASIS, JSON.stringify({ fp: fingerabdruck(text), daten: zuBase64(await packen(text)) }));
+  } catch {
+    // Kein Platz: ohne Basis. Dann fragt das Gerät im seltenen Fall, in dem
+    // beide Seiten etwas geändert haben, wie bis v286.
+    try { localStorage.removeItem(ABGLEICH_BASIS); } catch { /* nichts */ }
+  }
+}
+
+async function basisLesen() {
+  const b = jsonLesen(ABGLEICH_BASIS, null);
+  if (!b || typeof b.daten !== 'string') return null;
+  try {
+    const text = await auspacken(ausBase64(b.daten));
+    return fingerabdruck(text) === b.fp ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Die kleine Frage: Zeitpunkt und IV der Zeile – oder die ganze Zeile, wo der Server sie noch nicht kennt. */
+async function standLesen(id) {
+  if (!standFehltSeit || Date.now() - standFehltSeit > ABGLEICH_STAND_FEHLT) {
+    try {
+      const res = await rpcAufruf('sicherung_stand', { p_id: id });
+      if (res.ok) {
+        standFehltSeit = 0;
+        const reihen = await res.json().catch(() => null);
+        return { ok: true, zeile: Array.isArray(reihen) && reihen[0] ? reihen[0] : null };
+      }
+      const msg = await grund(res);
+      if (!fehltFunktion(res, msg)) return { ok: false, msg };
+      standFehltSeit = Date.now();
+    } catch {
+      return { ok: false, msg: 'Keine Verbindung' };
+    }
+  }
+  return zeileLesen(id);
+}
+
+/**
+ * Hat ein anderes Gerät geschrieben? Wenn ja: holen und übernehmen oder
+ * zusammenführen. Gibt zurück, was geschah – für die Prüfung und das
+ * Diagnoseprotokoll:
+ *
+ *   'aus' | 'nichts' | 'gleich'   nichts zu tun
+ *   'eigen'      die Zeile stammt von diesem Gerät (Antwort ging verloren)
+ *   'geholt'     der Stand von dort gilt jetzt hier – die App lädt neu
+ *   'gemischt'   beide zusammengeführt – die App lädt neu und schreibt es
+ *   'gesendet'   dort stand nichts, was hier fehlt – der Stand von hier ging hinaus
+ *   'steht'      wartet, bis das Training hier fertig ist
+ *   'zuAlt'      die App hier ist älter als die dort
+ *   'konflikt'   ließ sich nicht von selbst lösen – unter Mehr wird gefragt
+ */
+export function abgleichPruefen() {
+  if (!sicherungAn() || typeof sicherungRuf.einlesen !== 'function') return Promise.resolve('aus');
+  return einreihen(async () => {
+    const m = sicherungMetaLesen();
+    if (!m.id || !m.key) return 'nichts';
+    if (m.konflikt && m.konflikt.art === 'geloescht') return 'nichts';
+    if (m.fehlt && Date.now() - fehltGeprueft < SICHERUNG_FEHLT_PAUSE) return 'nichts';
+    // Noch nie etwas geschrieben oder geholt: Dann liegt unter diesem
+    // Schlüssel nichts, was ein anderes Gerät hätte ändern können.
+    if (!m.stand && !m.ok) return 'nichts';
+    // Eben selbst geschrieben: Der Stand des Servers ist der von hier.
+    if (m.zuletzt && Math.abs(Date.now() - m.zuletzt) < 3000) return 'gleich';
+    const s = await standLesen(m.id);
+    if (!s.ok || !s.zeile) return 'nichts';
+    if ((s.zeile.stand || null) === (m.stand || null)) return 'gleich';
+    // Das eigene Schreiben, dessen Antwort nie ankam (eigenesSchreiben()).
+    const treffer = (m.offen || []).find((o) => o.iv === s.zeile.iv);
+    if (treffer) {
+      sicherungMetaSchreiben({
+        stand: s.zeile.stand || null, hash: treffer.hash, ok: isoAus(s.zeile.stand) || jetztIso(),
+        zuletzt: Date.now(), offen: [], fehler: null, fehlt: false, konflikt: null,
+      });
+      return 'eigen';
+    }
+    const a = await abgleichHolen(s.zeile.daten ? s.zeile : null, 0);
+    sicherungRuf.nachher();
+    return a;
+  }).then((a) => a || 'nichts');
+}
+
+/** Lässt sich nicht von selbst lösen: anhalten und unter Mehr fragen – wie bis v286 immer. */
+function abgleichGehtNicht(warum) {
+  notieren('abgleich', { ok: false, warum });
+  sicherungMetaSchreiben({ konflikt: { art: 'veraltet', am: jetztIso() }, fehler: null, offen: [] });
+  return 'konflikt';
+}
+
+/**
+ * Die Zeile von dort holen und entscheiden (siehe oben). Läuft in der
+ * Warteschlange – aufgerufen aus abgleichPruefen() und aus hochladen() nach
+ * „veraltet". `tiefe`: so oft hat dieser Lauf schon geholt; zweimal genügt,
+ * danach macht der nächste Anlass weiter.
+ */
+async function abgleichHolen(vorab, tiefe) {
+  const m = sicherungMetaLesen();
+  if (typeof sicherungRuf.einlesen !== 'function') return abgleichGehtNicht('ohne');
+  let z = vorab;
+  if (!z || !z.daten) {
+    const erg = await zeileLesen(m.id);
+    if (!erg.ok) { sicherungMetaSchreiben({ fehler: 'Keine Verbindung' }); return 'nichts'; }
+    if (!erg.zeile) {
+      sicherungMetaSchreiben({ konflikt: { art: 'geloescht', am: jetztIso() }, fehler: null, offen: [] });
+      return 'konflikt';
+    }
+    z = erg.zeile;
+  }
+  let dort;
+  try {
+    dort = JSON.parse(await sicherungEntschluesseln(m.key, z.daten, z.iv));
+  } catch {
+    return abgleichGehtNicht('unlesbar');
+  }
+  if (!istObjekt(dort) || !istObjekt(dort.log)) return abgleichGehtNicht('form');
+  // Eine ältere App schreibt nicht über eine neuere (oben): Jeder Stand
+  // trägt die Stufe der App, die ihn schrieb (`abgleichStufe`, STAND_STUFE in
+  // js/store.js). An unbekannten Feldern allein ließe es sich nicht sagen –
+  // ein Stand schleppt auch Felder mit, die es längst nicht mehr gibt.
+  const stufe = typeof sicherungRuf.stufe === 'function' ? Number(sicherungRuf.stufe()) || 0 : null;
+  if (stufe !== null && (Number(dort.abgleichStufe) || 0) > stufe) {
+    if (!m.zuAlt) notieren('abgleich', { ok: false, warum: 'zuAlt' });
+    sicherungMetaSchreiben({ zuAlt: true });
+    return 'zuAlt';
+  }
+  const hier = sicherungRuf.stand();
+  const hierText = vergleichsText(hier);
+  const dortText = vergleichsText(dort);
+  const hierV = JSON.parse(hierText);
+  const dortV = JSON.parse(dortText);
+  if (gleich(hierV, dortV)) {
+    // Derselbe Inhalt, nur neu geschrieben (das Auffrischen nach 30 Tagen,
+    // oder beide Geräte haben dasselbe getan): einig, ohne neu zu laden.
+    sicherungMetaSchreiben({
+      stand: z.stand || null, hash: await hexHash(hierText), rein: [fingerabdruck(hierText)],
+      offen: [], konflikt: null, fehler: null, steht: null, zuAlt: false,
+    });
+    await basisSchreiben(hierText);
+    vorbereitet = null;
+    return 'gleich';
+  }
+  let rein = reinJetzt();
+  if (!rein && !Array.isArray(m.rein) && m.hash) rein = (await hexHash(hierText)) === m.hash;
+  let ziel = dort;
+  let art = 'geholt';
+  if (!rein) {
+    const basis = await basisLesen();
+    if (!basis) return abgleichGehtNicht('basis');
+    const vorrang = letzteRegung(hierV) >= letzteRegung(dortV) ? 'hier' : 'dort';
+    const { stand: misch, konflikte } = zusammenfuehren(JSON.parse(basis), hierV, dortV, { vorrang });
+    notieren('abgleich', { ok: true, art: 'misch', konflikte: konflikte.length, vorrang });
+    if (gleich(misch, hierV)) {
+      // Dort stand nichts, was hier fehlt: Der Stand von dort ist jetzt die
+      // Basis, und der von hier geht mit ihm als Vorgänger hinaus.
+      sicherungMetaSchreiben({ stand: z.stand || null, konflikt: null, fehler: null, steht: null, zuAlt: false, offen: [] });
+      await basisSchreiben(dortText);
+      vorbereitet = null;
+      if (tiefe >= 2) return 'nichts';
+      return (await lauf(false, tiefe + 1)) ? 'gesendet' : 'nichts';
+    }
+    if (!gleich(misch, dortV)) {
+      art = 'gemischt';
+      // Die flüchtigen Felder gehören nicht zur Rechnung: die Uhr der
+      // Einheit von hier, wenn die Sitzung dieselbe geblieben ist.
+      ziel = { ...dort, ...misch };
+      Object.keys(dort).forEach((k) => { if (!SICHERUNG_FLUECHTIG.has(k) && !(k in misch)) delete ziel[k]; });
+      if (gleich(misch.session, hierV.session)) ziel.clock = hier.clock === undefined ? null : hier.clock;
+    }
+  }
+  if (!sicherungRuf.frei()) {
+    if (!m.steht) sicherungMetaSchreiben({ steht: { am: jetztIso() } });
+    return 'steht';
+  }
+  try {
+    sicherungRuf.einlesen(JSON.stringify(ziel));
+  } catch (e) {
+    return abgleichGehtNicht(`einlesen: ${String((e && e.message) || e).slice(0, 80)}`);
+  }
+  // Ab hier steht der neue Stand im Speicher. Was das Gerät über ihn weiß:
+  const neu = vergleichsText(sicherungRuf.stand());
+  anhalten();
+  sicherungMetaSchreiben({
+    stand: z.stand || null, offen: [], konflikt: null, fehler: null, fehlt: false, steht: null, zuAlt: false,
+    ...(art === 'geholt'
+      // Übernommen: Gerät und Server sind einig – nichts zu schreiben.
+      ? { hash: await hexHash(neu), rein: [fingerabdruck(neu)], geholt: jetztIso(), ok: isoAus(z.stand) || jetztIso() }
+      // Zusammengeführt: Das Ergebnis gibt es nur hier, bis es geschrieben ist –
+      // kein „rein", sonst überschriebe der nächste Stand von dort es.
+      : { hash: null, rein: [], gemischt: jetztIso() }),
+  });
+  await basisSchreiben(art === 'geholt' ? neu : dortText);
+  notieren('abgleich', { ok: true, art });
+  sicherungRuf.neuStart(art);
+  return art;
+}
+
+/**
+ * Nach dem Verbinden (und überall, wo ein geholter Stand eben eingelesen
+ * wurde und unter demselben Schlüssel weitergesichert wird): Gerät und Server
+ * sind einig. Ohne das schriebe das Gerät denselben Inhalt gleich noch einmal,
+ * und das andere holte ihn – einmal hin und her für nichts.
+ */
+export async function abgleichGleichstand() {
+  const text = vergleichsText(sicherungRuf.stand());
+  sicherungMetaSchreiben({ hash: await hexHash(text), rein: [fingerabdruck(text)], steht: null, zuAlt: false });
+  await basisSchreiben(text);
+}
+
+/* ------------------------------------------------------------------ *
+ * Ein zweites Gerät verbinden
+ *
+ * Der Link „…/#verbinden=<Schlüssel>" macht aus dem Gerät, das ihn öffnet,
+ * ein zweites Gerät unter demselben Schlüssel. Das ist genau das, was ein
+ * Wiederherstellungs-Link („#sicherung=…") mit Absicht nie tut (oben,
+ * sicherungUebernehmen()): Wer einem anderen einen Link mit *seinem*
+ * Schlüssel unterschiebt, läse danach dessen Training mit.
+ *
+ * Darum ist Verbinden ein eigener Link, ein eigener Knopf und eine Frage, die
+ * sagt, was geschieht – mit einer Prüfzahl: vier Ziffern aus dem Schlüssel,
+ * die auf dem eigenen Gerät unter Mehr → Daten stehen. Ein untergeschobener
+ * Link zeigt eine andere Zahl als das eigene Handy. Und die Frage nennt, was
+ * unter dem Schlüssel liegt (Einheiten, letztes Training): Ein Köder sieht
+ * nicht aus wie der eigene Verlauf.
+ * ------------------------------------------------------------------ */
+
+/** Der Schlüssel aus einem Verbinden-Link – oder null. */
+export function verbindenAus(eingabe) {
+  const treffer = /[#&]verbinden=([A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])/.exec(String(eingabe || ''));
+  return treffer ? treffer[1] : null;
+}
+
+/** Vier Ziffern aus dem Schlüssel – zum Vergleichen zwischen zwei Geräten, kein Geheimnis. */
+export async function pruefzahl(key) {
+  const h = await hexHash(`pruef:${key}`);
+  return String(parseInt(h.slice(0, 8), 16) % 10000).padStart(4, '0');
+}
+
+/** Die Prüfzahl des eigenen Schlüssels – null, solange es keinen gibt. */
+export async function eigenePruefzahl() {
+  const m = sicherungMetaLesen();
+  return m.key ? pruefzahl(m.key) : null;
+}
+
+/** Der Link, der ein zweites Gerät mit diesem verbindet. Vorher muss der Stand auf dem Server liegen. */
+export async function verbindenLink(basis) {
+  const s = await eigenerSchluessel();
+  return `${basis}#verbinden=${s.key}`;
 }
 
 /* ------------------------------------------------------------------ *
@@ -627,11 +1066,27 @@ async function auftraegeErledigen() {
  *   darf()     false, solange der Einstieg den Satz dazu noch nicht gezeigt
  *              hat oder es nichts zu sichern gibt
  *   nachher()  nach jedem Versuch – die App zeichnet neu, wo es etwas ändert
+ *
+ * Und für den Abgleich zwischen Geräten (seit v287, fehlt `einlesen`, gibt es
+ * ihn nicht – dann fragt die Sicherung bei zwei Geräten wie bis v286):
+ *
+ *   einlesen(text)  einen Stand von dort an die Stelle des jetzigen setzen
+ *                   (store.importJSON() ohne Ablage; was an diesem Gerät
+ *                   hängt, bleibt)
+ *   frei()          false, solange hier trainiert oder getippt wird – dann
+ *                   wartet der Stand von dort
+ *   neuStart(art)   danach neu laden ('geholt' | 'gemischt')
+ *   stufe()         die Stufe des Zustands, die diese Fassung der App
+ *                   schreibt (STAND_STUFE in js/store.js, steht als
+ *                   `abgleichStufe` in jedem Stand aus stand()) – kommt von
+ *                   dort eine höhere, ist die App hier älter
  */
 export function sicherungEinrichten(ruf) {
-  sicherungRuf = { nachher: () => {}, ...ruf };
+  sicherungRuf = { ...sicherungRuf, nachher: () => {}, ...ruf };
   window.addEventListener('online', () => {
     if (auftraege().length) einreihen(auftraegeErledigen).then(() => sicherungRuf.nachher());
+    // Wieder Netz: erst holen, was ein anderes Gerät inzwischen schrieb, dann schreiben.
+    abgleichPruefen();
     sicherungGeaendert();
   });
 }
@@ -761,6 +1216,9 @@ async function sicherungHolenAusServer(key) {
  *               Servers als Vorgänger.
  *   'eigen'     „Den Stand von dort holen" nach einem Konflikt – derselbe
  *               Schlüssel wie bisher.
+ *   'verbinden' ein Verbinden-Link, nach der Frage mit Prüfzahl (oben, „Ein
+ *               zweites Gerät verbinden"): Der Schlüssel wird der dieses
+ *               Geräts, mit Absicht – beide teilen danach einen Stand.
  *   'link'      aus einem Link oder dem Eingabefeld. Woher der kam, weiß
  *               niemand: Den Link kann jeder geschickt haben, und ein Hyperlink
  *               auf …/#sicherung=… genügt, keine Nachricht nötig. Dieser
@@ -788,7 +1246,7 @@ export async function sicherungUebernehmen(key, { stand = null, weg = 'link' } =
     herkunft: alt.herkunft || 'geraet', aussen: alt.aussen || {},
     stand: alt.stand || null, ok: alt.ok || null, offen: alt.offen || [],
   });
-  if (weg !== 'passwort' && weg !== 'eigen') {
+  if (weg !== 'passwort' && weg !== 'eigen' && weg !== 'verbinden') {
     // Der eigene Schlüssel bleibt (oder entsteht neu); der eingelesene Stand
     // geht beim nächsten Lauf unter ihm hinaus.
     sicherungMetaSchreiben({ hash: null, fehler: null });
@@ -799,8 +1257,11 @@ export async function sicherungUebernehmen(key, { stand = null, weg = 'link' } =
   sicherungMetaSchreiben({
     key, id, w, stand, hash: null, ok: isoAus(stand), zuletzt: 0, offen: [],
     fehler: null, fehlt: false, konflikt: null,
-    herkunft: weg === 'passwort' ? 'geholt' : (alt.herkunft || 'geraet'),
-    aussen: weg === 'passwort' ? { passwort: heute, geprueft: heute } : (alt.aussen || {}),
+    herkunft: weg === 'passwort' || weg === 'verbinden' ? 'geholt' : (alt.herkunft || 'geraet'),
+    // Über einen Link gekommen, liegt der Schlüssel schon außerhalb dieses Geräts.
+    aussen: weg === 'passwort' ? { passwort: heute, geprueft: heute }
+      : weg === 'verbinden' ? { link: heute } : (alt.aussen || {}),
+    rein: [], steht: null, zuAlt: false,
   });
   const hatteZeile = alt.ok || (alt.offen || []).length;
   if (alt.key && alt.key !== key && alt.id && alt.w && hatteZeile && hatServer()) {
@@ -902,6 +1363,8 @@ export function sicherungVergessen() {
   if (m.id && m.w) auftragDazu(m.id, m.w);
   jsonSchreiben(SICHERUNG_SPEICHER, null);
   jsonSchreiben(SICHERUNG_ABLAGE, null);
+  jsonSchreiben(ABGLEICH_BASIS, null);
+  autoFenster = false;
   return einreihen(auftraegeErledigen).then((fertig) => fertig === true);
 }
 

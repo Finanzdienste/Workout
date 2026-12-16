@@ -19,7 +19,7 @@
  * daran hängt das Aufräumen alter Zwischenspeicher.
  */
 
-const VERSION = 'v286';
+const VERSION = 'v287';
 const CACHE = `workout-${VERSION}`;
 
 const SHELL = [
@@ -35,6 +35,7 @@ const SHELL = [
   './js/diagnose.js',
   './js/config.js',
   './js/telemetry.js',
+  './js/abgleich.js',
   './js/sicherung.js',
   './js/data.js',
   './js/body.js',

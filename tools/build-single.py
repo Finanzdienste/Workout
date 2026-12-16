@@ -36,6 +36,9 @@ MODULES = ['js/dates.js',
            'js/injuries.js', 'js/audio.js', 'js/config.js', 'js/telemetry.js',
            # sicherung.js nach telemetry.js: Es nimmt denselben Weg zum Server
            # (rpcAufruf, grund, fehltFunktion).
+           # abgleich.js importiert nichts (nur Rechnung); sicherung.js führt
+           # damit die Stände zweier Geräte zusammen.
+           'js/abgleich.js',
            'js/sicherung.js',
            'js/store.js',
            # Die Rechenschicht, in Abhaengigkeitsreihenfolge: jedes Modul

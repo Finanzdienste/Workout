@@ -198,7 +198,31 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (16.12.2026)
-- Workout v286: **Die Aufgabe im Arbeits-Outlook hakt sich von selbst ab.**
+- Workout v287: **Abgleich zwischen Geräten.** Geräte mit demselben
+  Sicherungsschlüssel teilen sich einen Stand (Handy + Browser bei der
+  Arbeit). Verbinden: *Mehr → Daten → Zweites Gerät verbinden* gibt den Link
+  `#verbinden=<Schlüssel>`, das zweite Gerät fragt mit Prüfzahl
+  (`verbindenMit()` in `js/app.js`). Holen beim Start, beim Zurückkommen, bei
+  „online" und jede Minute (`abgleichPruefen()`/`abgleichHolen()` in
+  `js/sicherung.js`, kleine Frage `sicherung_stand` – am 16.12. über
+  Supabase-MCP eingespielt, steht in `tools/sicherung.sql`): hier nichts von
+  Hand geändert → Stand von dort ganz, sonst zusammenführen
+  (`js/abgleich.js`, drei Stände mit der Basis `workout.abgleich.basis`),
+  danach neu laden. „Nichts von Hand" = Fingerabdrücke in `rein` (zuletzt
+  gesichert/geholt, plus was die App von selbst daraus macht:
+  `abgleichFenster()`/`abgleichFensterZu()` um den Start, `abgleichAuto()` um
+  jedes Nachziehen) – **einen solchen Stand schreibt die Sicherung auch
+  nicht mehr**. Nie mitten im Training (`steht`). **Wer `DEFAULT_STATE` in
+  `js/store.js` ein Feld gibt, zählt `STAND_STUFE` hoch** (sonst wird
+  `tests/test-abgleich-kern.mjs` rot) – ein Gerät mit älterer App gleicht
+  dann nicht ab, statt das Feld zu verlieren (`zuAlt`). Tests, die den Stand
+  über `page.evaluate` ändern, brauchen nichts Besonderes mehr (kein Tipp
+  nötig). README „Abgleich zwischen Geräten", Tests
+  `tests/test-abgleich-kern.mjs`, `tests/test-abgleich.mjs` (Labor mit
+  `lab.offline`, `lab.ohneStand`). **Noch nicht gesehen:** Tobi muss am Handy
+  den Link erzeugen und am Arbeits-PC öffnen; ob Handy (installierte App,
+  tagelang im Speicher) und PC sich im echten Betrieb sauber abwechseln.
+- Davor v286: **Die Aufgabe im Arbeits-Outlook hakt sich von selbst ab.**
   Die App meldet `buero.durch` (heute trainiert, im Büro nichts mehr offen –
   `bueroDurch()` in `js/kalender-vorschau.js`), das Skript schickt daraufhin
   einmal „Workout erledigt · JJJJ-MM-TT" (`MAIL_ERLEDIGT`, ohne

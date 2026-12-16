@@ -251,6 +251,30 @@ const DEFAULT_STATE = {
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
+/**
+ * Die Stufe des Zustands – für den Abgleich zwischen Geräten (v287,
+ * js/sicherung.js „Abgleich zwischen Geräten").
+ *
+ * importJSON() lässt Felder fallen, die es nicht kennt. Zwei Geräte mit
+ * demselben Schlüssel teilen sich einen Stand; läuft auf einem noch eine
+ * ältere Fassung der App, übernähme es den Stand des anderen ohne das neue
+ * Feld und schriebe ihn so zurück – das Feld wäre für beide weg. Darum trägt
+ * jeder Stand, der zum Server geht, diese Zahl, und ein Gerät mit kleinerer
+ * Zahl gleicht nicht ab, bis seine App aktualisiert ist.
+ *
+ * **Hochzählen, wenn DEFAULT_STATE ein Feld bekommt** (oder eines seine
+ * Bedeutung so ändert, dass eine ältere App es falsch zurückschriebe).
+ * tests/test-abgleich-kern.mjs hält die Liste der Felder fest und wird rot,
+ * wenn sie sich ändert, ohne dass die Stufe mitgeht.
+ */
+export const STAND_STUFE = 1;
+
+/** Die Felder des Zustands, sortiert – für die Prüfung oben. */
+export const standFelder = () => Object.keys(DEFAULT_STATE).sort();
+
+/** Was beim Abgleich auf dem Gerät bleibt, auf dem es steht (importJSON()). */
+const ABGLEICH_HIER = ['tab', 'rest', 'fokusOffen', 'dauerhaft', 'lastBackup'];
+
 // Muss vor load() stehen: load() läuft schon bei der Modulauswertung, und eine
 // weiter unten deklarierte Variable wäre dort noch nicht initialisiert.
 let wandert = false;
@@ -1985,8 +2009,12 @@ export function exportJSON() {
  * sonst still einen Zustand hinterlässt, in dem die App merkwürdig wird –
  * `injuries` als Zeichenkette etwa, oder ein `log` voller Fremdformate. Alles
  * Unbekannte fällt weg, alles Bekannte wird auf seinen Typ gebracht.
+ *
+ * `abgleich`: der Stand eines anderen eigenen Geräts (js/sicherung.js,
+ * „Abgleich zwischen Geräten") – ohne Ablage, und was an diesem Gerät hängt,
+ * bleibt.
  */
-export function importJSON(text) {
+export function importJSON(text, { abgleich = false } = {}) {
   const parsed = JSON.parse(text);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)
       || !parsed.log || typeof parsed.log !== 'object' || Array.isArray(parsed.log)) {
@@ -2021,13 +2049,22 @@ export function importJSON(text) {
   // meldeten unter derselben Kennung. Die Zusage „abschaltbar" gilt auch über
   // einen Umzug hinweg.
   ['share', 'deviceId', 'lastShare'].forEach((k) => { fresh[k] = state[k]; });
-  // Der bisherige Stand wird beiseitegelegt, bevor er ersetzt wird – eine
-  // versehentlich gewählte ältere Sicherung kostete sonst ohne Rückweg alles
-  // seit damals. Klappt das nicht (Speicher voll), geht der Import trotzdem:
-  // Gefragt wurde vorher.
-  try {
-    localStorage.setItem(KEY_VOR_IMPORT, JSON.stringify({ am: new Date().toISOString(), stand: state }));
-  } catch { /* kein Platz – dann eben ohne Rückweg */ }
+  if (abgleich) {
+    // Der Stand eines anderen eigenen Geräts (Abgleich, v287): Was nur dieses
+    // Gerät angeht, bleibt – welcher Reiter offen ist, die laufende Pause, ob
+    // der Browser den Speicher zugesagt hat. Und keine Ablage: Das ist kein
+    // Einlesen, das jemand rückgängig machen wollte, sondern derselbe Verlauf
+    // von nebenan; die Ablage von einem echten Import bliebe sonst nicht stehen.
+    ABGLEICH_HIER.forEach((k) => { fresh[k] = state[k]; });
+  } else {
+    // Der bisherige Stand wird beiseitegelegt, bevor er ersetzt wird – eine
+    // versehentlich gewählte ältere Sicherung kostete sonst ohne Rückweg alles
+    // seit damals. Klappt das nicht (Speicher voll), geht der Import trotzdem:
+    // Gefragt wurde vorher.
+    try {
+      localStorage.setItem(KEY_VOR_IMPORT, JSON.stringify({ am: new Date().toISOString(), stand: state }));
+    } catch { /* kein Platz – dann eben ohne Rückweg */ }
+  }
   state = fresh;
   // Passt die eingelesene Ablage nicht in ihren Schlüssel, bleibt sie im
   // Hauptschlüssel – sonst schriebe write() den Stand ohne sie.

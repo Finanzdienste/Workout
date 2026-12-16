@@ -26,7 +26,8 @@
  *   * Fehlen die Funktionen auf dem Server, sagt Mehr das ruhig, und es bleibt
  *     bei einem Versuch. Abgeschaltet geht nichts raus. Löschen löscht.
  *   * Sichert ein anderes Gerät unter demselben Schlüssel, überschreibt dieses
- *     dessen Stand nicht still.
+ *     dessen Stand nicht still: Es führt beide zusammen (seit v287, ausführlich
+ *     in tests/test-abgleich.mjs) – und fragt nur, wo das nicht geht.
  */
 import { chromium } from 'playwright';
 import { randomBytes } from 'node:crypto';
@@ -291,7 +292,12 @@ check(mB.key === mA.key && mB.id === mA.id, 'es sichert ab jetzt unter demselben
 check(zeilen.size === vorB, 'ohne eine zweite Sicherung anzulegen');
 
 /* ================================================================== *
- * Konflikt: zwei Geräte, ein Schlüssel
+ * Zwei Geräte, ein Schlüssel
+ *
+ * Bis v286 hielt A hier an und fragte, welcher Stand gelten soll. Seit dem
+ * Abgleich zwischen Geräten (v287) führt A den Stand von B mit seinem
+ * zusammen – ausführlich in tests/test-abgleich.mjs. Gefragt wird nur noch,
+ * wo das nicht geht: hier, weil A der letzte gemeinsame Stand fehlt.
  * ================================================================== */
 await b.evaluate(async () => {
   const store = await import('./js/store.js');
@@ -301,17 +307,50 @@ await warte(b, 1100);
 await warte(b, 2 * 60000 + 5000);
 const nachB = geschrieben().length;
 check(geschrieben()[nachB - 1].body.p_id === mA.id, `B sichert in dieselbe Zeile (${nachB})`);
+const inZeile = async () => JSON.parse(await entschluesseln(mA.key, zeilen.get(mA.id).daten, zeilen.get(mA.id).iv));
+// Ein Tastendruck, wie ihn jede Änderung von Hand mitbringt: Was die App nach
+// dem Start ohne einen Tipp an ihrem Stand ändert, gilt als von selbst
+// geändert – dann nähme A den Stand von B ganz (abgleichFenster() in js/sicherung.js).
+await a.keyboard.press('Shift');
 await a.evaluate(async (id) => (await import('./js/store.js')).setWeight(id, 30), uebung);
 await warte(a, 1100);
 await warte(a, 2 * 60000 + 5000);
-const nameNachKonflikt = JSON.parse(await entschluesseln(mA.key, zeilen.get(mA.id).daten, zeilen.get(mA.id).iv)).name;
-check(nameNachKonflikt === 'Tobi B', 'A überschreibt den neueren Stand von B nicht');
+await a.waitForLoadState('networkidle');
+check((await inZeile()).name === 'Tobi B', 'A überschreibt den neueren Stand von B nicht');
+const aNach = await a.evaluate(async (id) => {
+  const s = (await import('./js/store.js')).getState();
+  return { name: s.name, w: s.weights[id] };
+}, uebung);
+check(!(await meta(a)).konflikt && aNach.name === 'Tobi B' && aNach.w === 30,
+  `A hält nicht an, sondern führt zusammen: der Name von B und das eigene Gewicht stehen jetzt auf A (${JSON.stringify(aNach)})`);
+await zumDashboard(a);
+check(await a.locator('[data-act="sicherung-ansehen"]').count() === 0, 'und auf dem Dashboard steht dazu keine Warnung');
+await warte(a, 4000);
+await warte(a, 11000);
+const gemischt = await inZeile();
+check(gemischt.name === 'Tobi B' && gemischt.weights[uebung] === 30,
+  'danach liegt das Zusammengeführte auf dem Server – beides, nichts überschrieben');
+
+// Wo es nicht von selbst geht: A fehlt der letzte gemeinsame Stand, und beide haben etwas geändert.
+await b.evaluate(async () => (await import('./js/store.js')).setSetting('name', 'Tobi C'));
+await warte(b, 1100);
+await warte(b, 2 * 60000 + 5000);
+await b.waitForLoadState('networkidle');
+await warte(b, 15000);
+check((await inZeile()).name === 'Tobi C', 'B schreibt wieder (vorher hat es sich den Stand von A geholt)');
+await a.evaluate(async (id) => {
+  localStorage.removeItem('workout.abgleich.basis');
+  (await import('./js/store.js')).setWeight(id, 32.5);
+}, uebung);
+await warte(a, 1100);
+await warte(a, 2 * 60000 + 5000);
+check((await inZeile()).name === 'Tobi C', 'ohne gemeinsamen Stand: A überschreibt den neueren Stand von B nicht');
 check(!!(await meta(a)).konflikt, 'A merkt sich den Konflikt');
 await zumDashboard(a);
 check(await a.locator('[data-act="sicherung-ansehen"]').count() === 1,
   'und sagt es auf dem Dashboard, statt still weiterzumachen');
 const zahlVorher = geschrieben().length;
-await a.evaluate(async (id) => (await import('./js/store.js')).setWeight(id, 32.5), uebung);
+await a.evaluate(async (id) => (await import('./js/store.js')).setWeight(id, 35), uebung);
 await warte(a, 1100);
 await warte(a, 2 * 60000 + 5000);
 check(geschrieben().length === zahlVorher, 'bis zur Entscheidung versucht A es nicht wieder');
@@ -319,8 +358,7 @@ await zuMehr(a);
 await a.locator('[data-act="sicherung-trotzdem"]').click();
 await warte(a, 300);
 await warte(a, 300);
-check(JSON.parse(await entschluesseln(mA.key, zeilen.get(mA.id).daten, zeilen.get(mA.id).iv)).name === 'Tobi'
-  && !(await meta(a)).konflikt,
+check((await inZeile()).name === 'Tobi B' && (await inZeile()).weights[uebung] === 35 && !(await meta(a)).konflikt,
   '„Diesen Stand sichern" entscheidet für A');
 
 /* ================================================================== *
