@@ -244,8 +244,8 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   nur `<<ABSENDER>>` (eine Liste: Das Skript schickt von der Adresse seines
   Google-Kontos, bei Tobi die alice-dsl-Adresse, nicht sein Gmail – die
   erste echte Mail blieb am 16.12. deshalb ohne Fähnchen im Posteingang;
-  Tobi hat einen Block bekommen, der beide Regeln und `haken.ps1` auf beide
-  Adressen stellt). README „Die Aufgabe im Arbeits-Outlook hakt sich
+  Tobis Block dafür lief am 16.12. mit dreimal „ok": beide Regeln und
+  `haken.ps1` kennen beide Adressen). README „Die Aufgabe im Arbeits-Outlook hakt sich
   von selbst ab", Tests Abschnitt 15 h–j und Abschnitt 8. Am 16.12. ging der
   Code (Apps Script mit eingetragener Arbeitsadresse, PowerShell mit
   Absender) per Mail an Tobis Arbeitsadresse; das Kennwort (`TOKEN`) muss er
