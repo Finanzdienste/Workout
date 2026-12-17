@@ -16,6 +16,40 @@ eigener Ordner, eigener Service Worker, eigene Tests (`tests/test-mz-*.mjs`).
 
 
 
+## Snack am Nachmittag (v44, 17.12.2026)
+
+Vorschlag an Tobi: eine Erinnerung am Nachmittag, „Snack eingeplant?“,
+damit zwischen Mittag und Abend etwas Eingeplantes kommt – Tobi: „Jo“.
+
+- **Auf *Heute*** von 14 bis 19 Uhr, solange heute nachmittags nichts
+  eingetragen ist: „🥜 Snack für den Nachmittag“ mit sechs Sachen zum
+  Antippen (Skyr, Apfel, Nüsse, Banane, Möhre, Beeren – eingetragen als
+  *Nachmittag*, mit Rückgängig) und „Heute nicht“ (`hinweise.snackWeg`,
+  am nächsten Tag ist sie wieder da). `snackKarte()` in `js/app.js`. Geht
+  ohne Netz.
+- **Mitteilung** zur gewählten Uhrzeit (14:30, 15, 15:30, 16 Uhr oder aus;
+  ohne Wahl 15 Uhr), höchstens anderthalb Stunden danach, einmal am Tag,
+  nur wenn nachmittags noch nichts steht: „Snack-Zeit 🥜 Ein Skyr, Obst
+  oder eine Handvoll Nüsse hält gut bis zum Abendessen – in Mahlzeit mit
+  einem Tipp eingetragen.“ Kein Urteil, kein Name.
+- Sie hängt an der **Erinnerung am Abend** (dieselbe Zeile, dasselbe Abo):
+  Die Wahl steht unter *Mehr* bei der Erinnerung, nur wenn die an ist (bei
+  Uwe ist sie an). An den Server gehen zusätzlich nur die Uhrzeit und die
+  Zahl der Einträge heute nachmittags (`p_snack`, `p_nachm` in
+  `js/erinnerung.js`).
+- Server: `supabase/snack.sql` (am 17.12. eingespielt) – Spalten `snack`,
+  `nachm`, `snack_gesendet` in `mahlzeit_erinnerung`, neue Fassung von
+  `mahlzeit_erinnerung_melden` (eine ältere App schickt die beiden Felder
+  nicht, dann bleibt, was steht) und der Anstoß alle 5 Minuten;
+  `snackFaellig()` in `supabase/functions/mahlzeit-erinnerung/lauf.js`
+  (am 17.12. ausgeliefert, Thema `mahlzeit-snack`, ersetzt also nicht die
+  Mitteilung am Abend). Bis Uwe die App einmal mit v44 öffnet, steht
+  `snack` bei ihm auf leer – dann kommt noch nichts.
+
+Nachsehen: `select snack, nachm, snack_gesendet, tag from mahlzeit_erinnerung;`
+
+Test: `tests/test-mz-snack.mjs`.
+
 ## Der Name fürs Protokoll kommt vom Server (v43, 14.12.2026)
 
 Tobi, nachdem das Protokoll als PDF da war: „Er heißt Uwe …“ – mit vollem

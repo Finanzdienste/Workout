@@ -739,6 +739,12 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   `mahlzeit/supabase/name.sql`) – für Uwe ist er gesetzt. **Uwes Nachname
   nie ins Repo oder in Notizen**, nur in die Datenbank. Test
   `tests/test-mz-name.mjs`.
+  Mahlzeit v44 (17.12.): „🥜 Snack für den Nachmittag“ auf *Heute* (14–19
+  Uhr, sechs Sachen mit einem Tipp) und eine Mitteilung um 15 Uhr, wenn
+  nachmittags nichts eingetragen ist (`snackFaellig` in `lauf.js`, Spalten
+  `snack`/`nachm`/`snack_gesendet` in `mahlzeit_erinnerung`,
+  `supabase/snack.sql`, Funktion und SQL am 17.12. ausgeliefert). Tobi: „Jo“
+  auf den Vorschlag. Test `tests/test-mz-snack.mjs`.
 - Davor v263: Bildschirmzeit für Tobis Widget (README „Bildschirmzeit für
   das Widget“). `js/bildschirmzeit.js` ist eine byte-gleiche Kopie aus
   Finanzdienste/Bildschirmzeit (`web/bildschirmzeit.js`) – nur dort ändern,

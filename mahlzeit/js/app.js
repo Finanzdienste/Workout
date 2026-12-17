@@ -30,7 +30,7 @@ import * as FU from './fuehrung.js';
 import * as B from './bericht.js';
 import { berichtPdf } from './bericht-pdf.js';
 
-export const FASSUNG = 'v43';
+export const FASSUNG = 'v44';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -138,6 +138,7 @@ function seiteHeute(stand) {
   html += fuenfKarte(stand, tag, h);
   html += aufgabeKarte(stand, tag, h);
   html += vorschlagKarte(stand, tag, h);
+  html += snackKarte(stand, tag, h);
   html += eintragsListe(liste);
   html += kartenUnten(stand, tag, h);
   html += wochenKarte(stand, h);
@@ -2589,6 +2590,35 @@ function vorschlagKarte(stand, tag, h) {
   </section>`;
 }
 
+// --- Snack am Nachmittag (v44) ----------------------------------------------------
+
+/*
+ * Tobi, 17.12.2026: „Jo“ – auf den Vorschlag, nachmittags an einen Snack
+ * zu erinnern, damit zwischen Mittag und Abend etwas Eingeplantes kommt.
+ * Von 14 bis 19 Uhr, solange heute nachmittags nichts
+ * eingetragen ist: sechs Sachen mit einem Tipp (als „Nachmittag“), oder
+ * „Heute nicht“. Die Mitteilung dazu schickt der Server (js/erinnerung.js).
+ */
+const SNACKS = [['skyr', '🥛'], ['apfel', '🍎'], ['nuesse', '🥜'], ['banane', '🍌'], ['moehre', '🥕'], ['beeren', '🫐']];
+const SNACK_VON = 14;
+const SNACK_BIS = 19;
+
+function snackKarte(stand, tag, h) {
+  if (tag !== h || !stand.hinweise.willkommen || stand.hinweise.snackWeg === h) return '';
+  const stunde = new Date().getHours();
+  if (stunde < SNACK_VON || stunde >= SNACK_BIS) return '';
+  if ((stand.tage[h] || []).some((e) => e.z === 'nachmittags')) return '';
+  return `<section class="karte snack" id="snack">
+    <h3>🥜 Snack für den Nachmittag</h3>
+    <p class="klein">Ein kleiner Snack jetzt hält gut bis zum Abendessen. Mit einem Tipp eingetragen:</p>
+    <div class="chips">${SNACKS.map(([id, zeichen]) => {
+      const l = NACH_ID.get(id);
+      return l ? `<button type="button" class="chip" data-tun="snack-dazu" data-f="${id}">${zeichen} ${esc(l.n.split(' /')[0])} <small>${R.zahl(l.kcal)} kcal</small></button>` : '';
+    }).join('')}</div>
+    <button type="button" class="knopf leise klein-knopf" data-tun="snack-weg" id="snack-weg">Heute nicht</button>
+  </section>`;
+}
+
 // --- Die Wette mit Tobi (v35) -----------------------------------------------------
 
 /*
@@ -3493,9 +3523,14 @@ function erinnerungHtml() {
       ${E.UHRZEITEN.map((u) => `<button type="button" class="chip" data-tun="erinnerung-an" data-uhr="${u}" aria-pressed="${z.an && z.uhr === u}" ${kann && !erinnerungLaeuft ? '' : 'disabled'}>${Number(u.slice(0, 2))} Uhr</button>`).join('')}
     </div>
     ${kann ? '' : `<p class="klein" id="erinnerung-hindernis">${esc(h.text)}</p>`}
-    ${z.an ? '<button type="button" class="knopf leise" data-tun="erinnerung-probe" id="erinnerung-probe">Probe schicken</button>' : ''}
+    ${z.an ? `<p class="klein" id="snack-frage"><strong>🥜 Snack am Nachmittag:</strong> Ist nachmittags noch nichts eingetragen, kommt eine kurze Mitteilung.</p>
+    <div class="chips" role="group" aria-label="Snack am Nachmittag" id="snack-uhren">
+      <button type="button" class="chip" data-tun="snack-uhr" data-w="aus" aria-pressed="${z.snack === 'aus'}">aus</button>
+      ${E.SNACK_UHRZEITEN.map((u) => `<button type="button" class="chip" data-tun="snack-uhr" data-w="${u}" aria-pressed="${z.snack === u}">${u.replace(':00', '')} Uhr</button>`).join('')}
+    </div>
+    <button type="button" class="knopf leise" data-tun="erinnerung-probe" id="erinnerung-probe">Probe schicken</button>` : ''}
     <p class="klein" id="erinnerung-status" role="status">${esc(erinnerungText)}</p>
-    <p class="klein leise">Dafür gehen die Uhrzeit und zwei Zahlen an Tobis Server: wie viele Einträge heute, wie viele davon abends. Nicht, was du isst.</p>`;
+    <p class="klein leise">Dafür gehen die Uhrzeiten und drei Zahlen an Tobis Server: wie viele Einträge heute, wie viele davon nachmittags und abends. Nicht, was du isst.</p>`;
 }
 
 async function erinnerungAn(uhr) {
@@ -3798,6 +3833,20 @@ document.addEventListener('click', (ev) => {
     case 'vorschlag-bowl': schnellEintragen(VK.FRUEHSTUECK.sache, 'morgens'); break;
     case 'vorschlag-einkauf':
       einkaufAendern((ek) => EK.rezeptDrauf(ek, VK.FRUEHSTUECK), 'Zutaten für 7 Bowls auf der Einkaufsliste.');
+      break;
+    case 'snack-dazu': schnellEintragen(el.dataset.f, 'nachmittags'); break;
+    case 'snack-weg': {
+      const h = heute();
+      aendern((s) => { s.hinweise.snackWeg = h; });
+      zeige();
+      meldung('Heute kein Snack-Vorschlag mehr.', () => { aendern((s) => { delete s.hinweise.snackWeg; }); zeige(); });
+      break;
+    }
+    case 'snack-uhr':
+      E.snackSetzen(el.dataset.w);
+      erinnerungText = el.dataset.w === 'aus' ? 'Keine Snack-Mitteilung mehr.' : `Snack-Mitteilung um ${el.dataset.w.replace(':00', '')} Uhr.`;
+      zeige();
+      E.statusMelden(lesen(), { tag: heute() });
       break;
     case 'vorschlag-aus':
       aendern((s) => { s.hinweise.vorschlagAus = true; });

@@ -75,6 +75,32 @@ export function faellig(zeile, jetzt) {
   return { tag: ort.tag, text };
 }
 
+// --- Snack am Nachmittag (Mahlzeit v44) --------------------------------------------
+
+/*
+ * Tobi, 17.12.2026: „Jo“ – auf den Vorschlag, nachmittags an einen Snack
+ * zu erinnern („Snack eingeplant?“). Dieselbe Zeile wie am Abend: snack ist die Uhrzeit
+ * (null = aus), nachm die Zahl der Einträge heute nachmittags, snack_gesendet
+ * der Tag der letzten Mitteilung. Steht für heute schon etwas am Nachmittag,
+ * bleibt es still. Wer heute noch gar nichts eingetragen hat, bekommt sie
+ * trotzdem – gerade dann hilft sie.
+ */
+export const SNACK_FENSTER_MIN = 90;
+export const SNACK_TEXT = 'Snack-Zeit 🥜 Ein Skyr, Obst oder eine Handvoll Nüsse hält gut bis zum Abendessen – in Mahlzeit mit einem Tipp eingetragen.';
+
+/** Ist für diese Zeile jetzt die Snack-Mitteilung dran? Zurück kommt null oder { tag, text }. */
+export function snackFaellig(zeile, jetzt) {
+  const ab = /^(1[3-7]):([0-5][0-9])$/.exec(zeile.snack || '');
+  if (!ab) return null;
+  const ort = ortszeit(jetzt, zeile.tz);
+  const min = Number(ab[1]) * 60 + Number(ab[2]);
+  if (ort.min < min || ort.min > min + SNACK_FENSTER_MIN) return null;
+  if (zeile.snack_gesendet === ort.tag) return null;
+  if (!zeile.at || jetzt - new Date(zeile.at).getTime() > STILL_TAGE * 86400000) return null;
+  if (zeile.tag === ort.tag && Number(zeile.nachm) > 0) return null;
+  return { tag: ort.tag, text: SNACK_TEXT };
+}
+
 // --- Bescheid, bevor ein Medikament leer ist (Mahlzeit v20) -----------------------
 
 /*
@@ -209,9 +235,11 @@ const kennungOk = (k) => /^[a-z0-9]{20,40}$/.test(k || '');
  * (404, 410), fliegt raus; die App legt beim nächsten Öffnen ein neues ab.
  */
 export async function lauf({ url, schluessel, vapid = null, holen = fetch, jetzt = Date.now() }) {
-  const zeilen = await db(url, schluessel, 'mahlzeit_erinnerung?select=kennung,abo,uhr,tz,tag,abends,gesamt,gesendet,at', { method: 'GET' }, holen);
+  const zeilen = await db(url, schluessel, 'mahlzeit_erinnerung?select=kennung,abo,uhr,tz,tag,abends,gesamt,gesendet,at,snack,nachm,snack_gesendet', { method: 'GET' }, holen);
   const dran = (zeilen || []).map((z) => ({ z, f: faellig(z, jetzt) })).filter((x) => x.f);
   const ergebnis = { zeilen: (zeilen || []).length, faellig: dran.length, gesendet: 0, tot: 0, versuche: [] };
+  const snackDran = (zeilen || []).map((z) => ({ z, f: snackFaellig(z, jetzt) })).filter((x) => x.f);
+  ergebnis.snack = { faellig: snackDran.length, gesendet: 0, tot: 0 };
   // Die Medikamente (v20): eigene Tabelle, eigene Regeln, derselbe Versand.
   // Scheitert das Lesen (etwa weil die Tabelle fehlt), läuft die Erinnerung am Abend trotzdem.
   let rezepte = [];
@@ -224,7 +252,7 @@ export async function lauf({ url, schluessel, vapid = null, holen = fetch, jetzt
   ergebnis.rezept = { zeilen: (rezepte || []).length, faellig: rezeptDran.length, gesendet: 0, tot: 0 };
   const einnahmeDran = (rezepte || []).map((z) => ({ z, fs: einnahmeFaellig(z, jetzt) })).filter((x) => x.fs.length);
   ergebnis.einnahme = { faellig: einnahmeDran.reduce((n, x) => n + x.fs.length, 0), gesendet: 0, tot: 0 };
-  if (!dran.length && !rezeptDran.length && !einnahmeDran.length) return ergebnis;
+  if (!dran.length && !rezeptDran.length && !einnahmeDran.length && !snackDran.length) return ergebnis;
   if (!vapid) vapid = await vapidHolen({ url, schluessel, holen });
   for (const { z, f } of rezeptDran) {
     // Bis zum Abend haltbar: Wer das Handy morgens aus hat, sieht es mittags noch.
@@ -256,7 +284,21 @@ export async function lauf({ url, schluessel, vapid = null, holen = fetch, jetzt
     }
     await db(url, schluessel, `mahlzeit_rezept?kennung=eq.${z.kennung}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ einnahme_gesendet: gesendet }) }, holen);
   }
+  const weg = new Set();
+  for (const { z, f } of snackDran) {
+    const r = await schicken(z, f.text, vapid, holen, { marke: 'mahlzeit-snack', ttl: SNACK_FENSTER_MIN * 60 });
+    ergebnis.versuche.push(`snack ${r.dienst} ${r.fehler || r.status}`);
+    if (r.status === 404 || r.status === 410 || r.status === 0) {
+      await db(url, schluessel, `mahlzeit_erinnerung?kennung=eq.${z.kennung}`, { method: 'DELETE' }, holen);
+      ergebnis.snack.tot++;
+      weg.add(z.kennung);
+      continue;
+    }
+    if (r.status === 201 || r.status === 200) ergebnis.snack.gesendet++;
+    await db(url, schluessel, `mahlzeit_erinnerung?kennung=eq.${z.kennung}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ snack_gesendet: f.tag }) }, holen);
+  }
   for (const { z, f } of dran) {
+    if (weg.has(z.kennung)) continue;
     const r = await schicken(z, f.text, vapid, holen);
     ergebnis.versuche.push(`${r.dienst} ${r.fehler || r.status}`);
     if (r.status === 404 || r.status === 410 || r.status === 0) {

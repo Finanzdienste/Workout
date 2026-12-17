@@ -32,16 +32,25 @@ const OEFFENTLICH = 'sb_publishable_wTUNShIKMFjCOmZzQuuN-A_vFHPkKUI';
 const SCHLUESSEL = 'mahlzeit.erinnerung.v1';
 export const UHRZEITEN = ['19:00', '20:00', '21:00'];
 export const STANDARD_UHR = '20:00';
+/*
+ * Snack am Nachmittag (v44). Tobi, 17.12.2026, auf den Vorschlag „eine
+ * Erinnerung am Nachmittag: Snack eingeplant?“: „Jo“. Dieselbe Zeile beim Server wie
+ * die Erinnerung am Abend, dazu die Uhrzeit (oder 'aus') und wie viele
+ * Einträge heute nachmittags stehen. Ohne eigene Wahl: 15 Uhr.
+ */
+export const SNACK_UHRZEITEN = ['14:30', '15:00', '15:30', '16:00'];
+export const STANDARD_SNACK = '15:00';
+const snackOk = (w) => (w === 'aus' || SNACK_UHRZEITEN.includes(w) ? w : STANDARD_SNACK);
 
 function lesen() {
   try {
     const z = JSON.parse(localStorage.getItem(SCHLUESSEL) || 'null') || {};
     return {
-      an: z.an === true, uhr: UHRZEITEN.includes(z.uhr) ? z.uhr : STANDARD_UHR, kennung: /^[a-z0-9]{20,40}$/.test(z.kennung || '') ? z.kennung : '', gemeldet: typeof z.gemeldet === 'string' ? z.gemeldet : '',
+      an: z.an === true, uhr: UHRZEITEN.includes(z.uhr) ? z.uhr : STANDARD_UHR, snack: snackOk(z.snack), kennung: /^[a-z0-9]{20,40}$/.test(z.kennung || '') ? z.kennung : '', gemeldet: typeof z.gemeldet === 'string' ? z.gemeldet : '',
       rezept: z.rezept === true, rezeptGemeldet: typeof z.rezeptGemeldet === 'string' ? z.rezeptGemeldet : '',
     };
   } catch {
-    return { an: false, uhr: STANDARD_UHR, kennung: '', gemeldet: '', rezept: false, rezeptGemeldet: '' };
+    return { an: false, uhr: STANDARD_UHR, snack: STANDARD_SNACK, kennung: '', gemeldet: '', rezept: false, rezeptGemeldet: '' };
   }
 }
 
@@ -49,8 +58,8 @@ function schreiben(z) {
   try { localStorage.setItem(SCHLUESSEL, JSON.stringify(z)); } catch { /* voll oder gesperrt */ }
 }
 
-/** { an, uhr } – für die Anzeige. */
-export const zustand = () => { const z = lesen(); return { an: z.an, uhr: z.uhr }; };
+/** { an, uhr, snack } – für die Anzeige. snack: Uhrzeit oder 'aus'. */
+export const zustand = () => { const z = lesen(); return { an: z.an, uhr: z.uhr, snack: z.snack }; };
 
 function neueKennung() {
   const zeichen = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -103,10 +112,11 @@ const gleicherSchluessel = (abo, oeffentlich) => {
   return a.length === b.length && a.every((x, i) => x === b[i]);
 };
 
-/** Die zwei Zahlen von heute: wie viele Einträge, wie viele davon abends. */
+/** Die Zahlen von heute: wie viele Einträge, wie viele davon abends, wie viele nachmittags (v44). */
 export function stand(daten, tag) {
   const liste = daten.tage?.[tag] || [];
-  return { tag, gesamt: Math.min(500, liste.length), abends: Math.min(500, liste.filter((e) => e.z === 'abends').length) };
+  const zahl = (z) => Math.min(500, liste.filter((e) => e.z === z).length);
+  return { tag, gesamt: Math.min(500, liste.length), abends: zahl('abends'), nachm: zahl('nachmittags') };
 }
 
 const zeitzone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin'; } catch { return 'Europe/Berlin'; } };
@@ -122,12 +132,12 @@ async function melden(rumpf, holen, adresse = MELDEN) {
   return true;
 }
 
-const abdruck = (uhr, s, abo) => `${uhr}|${s.tag}|${s.gesamt}|${s.abends}|${abo.endpoint}`;
+const abdruck = (z, s, abo) => `${z.uhr}|${z.snack}|${s.tag}|${s.gesamt}|${s.abends}|${s.nachm}|${abo.endpoint}`;
 
 async function ablegen(z, abo, daten, tag, holen) {
   const s = stand(daten, tag);
-  await melden({ p_kennung: z.kennung, p_an: true, p_abo: abo, p_uhr: z.uhr, p_tz: zeitzone(), p_tag: s.tag, p_abends: s.abends, p_gesamt: s.gesamt }, holen);
-  return abdruck(z.uhr, s, abo);
+  await melden({ p_kennung: z.kennung, p_an: true, p_abo: abo, p_uhr: z.uhr, p_tz: zeitzone(), p_tag: s.tag, p_abends: s.abends, p_gesamt: s.gesamt, p_nachm: s.nachm, p_snack: z.snack }, holen);
+  return abdruck(z, s, abo);
 }
 
 async function aboHolen(holen, { neu = true } = {}) {
@@ -281,7 +291,7 @@ export async function statusMelden(daten, { tag, holen = (...a) => fetch(...a) }
     const z = lesen();
     if (!z.an || !z.kennung) return etwas;
     const abo = alsJson(await aboHolen(holen, { neu: false }));
-    if (abdruck(z.uhr, stand(daten, tag), abo) === z.gemeldet) return etwas;
+    if (abdruck(z, stand(daten, tag), abo) === z.gemeldet) return etwas;
     const gemeldet = await ablegen(z, abo, daten, tag, holen);
     schreiben({ ...lesen(), gemeldet });
     return true;
@@ -294,6 +304,12 @@ export async function statusMelden(daten, { tag, holen = (...a) => fetch(...a) }
 export function uhrSetzen(uhr) {
   if (!UHRZEITEN.includes(uhr)) return;
   schreiben({ ...lesen(), uhr });
+}
+
+/** Snack am Nachmittag: eine Uhrzeit oder 'aus' – gleich gemerkt, beim Server mit dem nächsten statusMelden. */
+export function snackSetzen(w) {
+  if (w !== 'aus' && !SNACK_UHRZEITEN.includes(w)) return;
+  schreiben({ ...lesen(), snack: w });
 }
 
 /** Eine Probe-Mitteilung jetzt gleich. Gibt einen Satz für die Anzeige zurück. */
