@@ -216,8 +216,13 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   müsste ja eigentlich auf heute springen oder?" Die Büro-Mail für 17.12.
   ging 06:49 hinaus („3 Übungen · 10 Sätze"), um ~8 Uhr stand in Outlook
   noch keine Aufgabe für heute. README „Die Aufgabe im Büro wandert auf
-  heute", `kalender/outlook-nachbau.ps1` j. **Noch nicht gesehen:** Tobis
-  neuer Block am PC.
+  heute", `kalender/outlook-nachbau.ps1` j. **Gesehen am 17.12.:** Block
+  um 08:29 eingefügt: „1 auf heute verschoben, 1 Mail(s) dazu geloescht".
+  `haken.log` hatte vorher keine Zeile vom 17.12. – die geplante Aufgabe hat
+  die Mail von 06:49 bis 08:29 nicht genommen (Grund offen: Outlook erst spät
+  offen, oder die Aufgabe läuft nach dem Neustart nicht; Tobi soll
+  `Get-ScheduledTaskInfo WorkoutHaken` schicken). Am 16.12. 17:23 einmal
+  `CO_E_SERVER_EXEC_FAILURE` (Outlook ging gerade zu).
 - Davor v292: **Abhaken über „An To Do"** (oben „Eine Aufgabe in Tobis To
   Do abhaken"): `EINGANG_HAKEN`, `eingangAbhaken_()` in
   `kalender/workout-kalender.gs`; neuer Code für Apps Script, `FASSUNG`
