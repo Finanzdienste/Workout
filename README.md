@@ -4988,6 +4988,35 @@ und nach „Workout erledigt" keine; der Stand von vor v290. Gegen v289 rot.
 verdoppelt, beide Mails im selben Lauf, dieselbe Mail zweimal gesehen,
 abgehakt bleibt.
 
+### Die Aufgabe im Büro wandert auf heute (v293)
+
+Tobi, 17.12.2026, mit einem Bildschirmfoto seiner Outlook-Aufgaben
+(„Büro-Workout · 2 Übungen · 7 Sätze", fällig Mi 16.12., rot): „hab gestern
+zwar keins gemacht aber Datum müsste ja eigentlich auf heute springen oder?"
+
+**Vorher (v289–v292).** `haken.ps1` legte für die Mail von heute eine neue
+Aufgabe an, sobald für heute keine stand. Eine liegengebliebene von gestern
+blieb daneben stehen, überfällig – bis zum nächsten „Workout erledigt".
+
+**Jetzt.** Mit der Mail von heute wandert eine offene „Büro-Workout"-Aufgabe
+von einem früheren Tag auf heute (Betreff, Notiz, Start und Fälligkeit von
+heute) – höchstens eine, die zuletzt fällige; es entsteht keine zweite.
+Dafür nimmt `haken.ps1` „Workout erledigt" jetzt **vor** den Büro-Mails:
+War gestern doch trainiert (die Meldung kam abends, der PC war aus), bleibt
+die Aufgabe von gestern abgehakt auf gestern, und für heute kommt eine
+neue. Ist heute schon „erledigt" gemeldet, entsteht für heute keine offene.
+Kommt an einem Tag keine Büro-Mail (Wochenende, Feiertag), bleibt die
+liegengebliebene stehen, bis die nächste kommt. Der Satz im Protokoll
+nennt es: „… 1 auf heute verschoben …".
+
+Nur am Arbeits-PC: neuer PowerShell-Block, kein neuer Code für Apps Script.
+
+**Geprüft.** `kalender/outlook-nachbau.ps1`, j (5 Prüfungen): gestern
+liegengeblieben → auf heute, keine zweite, fremde Aufgaben bleiben; der Lauf
+danach nichts; gestern erledigt gemeldet → gestern abgehakt, heute neu;
+heute schon erledigt → keine offene. `tests/test-kalender-gas.mjs`
+Abschnitt 15 j hält die Reihenfolge fest; gegen v292 rot.
+
 ### Im Kalender und in To Do steht nur, was zu Hause dran ist (v291)
 
 Tobi, 16.12.2026, mit einem Bildschirmfoto seines To-Do-Widgets („Workout ·

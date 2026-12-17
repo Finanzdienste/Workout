@@ -1,7 +1,7 @@
 # Outlook nachgestellt: laesst haken.ps1 (den Teil von kalender/outlook-haken.ps1,
 # der an Tobis Arbeits-PC als Datei liegt) wirklich laufen - gegen ein Outlook
 # aus Attrappen. Hier gibt es kein Windows mit Outlook; so ist wenigstens
-# geprueft, was das Skript mit Mails und Aufgaben tut (v289, v290).
+# geprueft, was das Skript mit Mails und Aufgaben tut (v289, v290, v293).
 #
 # Aufruf mit PowerShell 7, auf jedem System (unter Linux ohne ICU mit
 # DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1):
@@ -147,7 +147,7 @@ $null = Mail $W $W.Inbox "$B · 2 Übungen · 7 Sätze" 'ich@alt.example' $frueh
 $null = Lauf
 $W.Aufgaben.Liste[0].Body = "• Liegestütze`n• Wadenheben`n"
 $rh3 = Lauf
-Check ($rh3 -match '0 Aufgabe\(n\) angelegt, 0 umgeschrieben, 1 Mail' -and $W.Aufgaben.Liste.Count -eq 1) "h dieselbe Mail noch einmal, Zeilenenden von Outlook umgesetzt: nichts umgeschrieben ($rh3)"
+Check ($rh3 -match '0 Aufgabe\(n\) angelegt, 0 umgeschrieben, 0 auf heute verschoben, 1 Mail' -and $W.Aufgaben.Liste.Count -eq 1) "h dieselbe Mail noch einmal, Zeilenenden von Outlook umgesetzt: nichts umgeschrieben ($rh3)"
 # i) Schon abgehakt: Eine geaenderte Mail fasst die Aufgabe nicht mehr an.
 $script:W = Welt; $W.AltDa = $false
 $null = Mail $W $W.Weg "$B · 3 Übungen · 10 Sätze" 'ich@alt.example' $frueh 'alt'
@@ -156,6 +156,32 @@ $W.Aufgaben.Liste[0].Complete = $true
 $null = Mail $W $W.Weg "$B · 2 Übungen · 7 Sätze" 'ich@alt.example' $heute.AddHours(12) 'neu'
 $ri = Lauf
 Check ($W.Aufgaben.Liste.Count -eq 1 -and $W.Aufgaben.Liste[0].Subject -eq "$B · 3 Übungen · 10 Sätze" -and $W.Aufgaben.Liste[0].Complete -and $W.Weg.Liste.Count -eq 0) "i abgehakt bleibt abgehakt und unveraendert ($ri)"
+
+# j) Gestern nicht trainiert (v293): Die offene Aufgabe von gestern wandert mit der Mail von heute auf heute – keine zweite.
+$script:W = Welt; $W.AltDa = $false
+$gestern = $heute.AddDays(-1)
+$liegt = Aufgabe $W "$B · 2 Übungen · 7 Sätze" $gestern; $liegt.StartDate = $gestern; $liegt.Save()
+$sonst = Aufgabe $W 'Vorlage vorbereiten' $gestern; $sonst.Save()
+$null = Mail $W $W.Weg "$B · 3 Übungen · 10 Sätze" 'ich@alt.example' $frueh "Achtung! Von aussen.`r`n`r`n• Liegestütze`r`n• Band-Seitheben`r`n• Wadenheben"
+$rj = Lauf
+Check ($W.Aufgaben.Liste.Count -eq 2 -and $liegt.DueDate -eq $heute -and $liegt.StartDate -eq $heute -and $liegt.Subject -eq "$B · 3 Übungen · 10 Sätze" -and $liegt.Body.StartsWith('•') -and -not $liegt.Complete) "j die Aufgabe von gestern steht jetzt auf heute, mit dem Text von heute – keine zweite ($rj)"
+Check ($rj -match '0 Aufgabe\(n\) angelegt, 0 umgeschrieben, 1 auf heute verschoben' -and $sonst.DueDate -eq $gestern -and $W.Weg.Liste.Count -eq 0) 'j ... steht so im Satz; eine fremde Aufgabe bleibt, wo sie ist; die Mail ist weg'
+$rj2 = Lauf
+Check ($rj2 -eq 'Keine Mail vom Workout - nichts zu tun.' -and $W.Aufgaben.Liste.Count -eq 2) 'j der nächste Lauf: nichts mehr zu tun'
+# Gestern doch trainiert ("erledigt" von gestern kommt im selben Lauf): gestern abgehakt, heute eine neue.
+$script:W = Welt; $W.AltDa = $false
+$fertig = Aufgabe $W "$B · 2 Übungen · 7 Sätze" $gestern; $fertig.Save()
+$null = Mail $W $W.Weg ('Workout erledigt · ' + $gestern.ToString('yyyy-MM-dd')) 'ich@alt.example' $frueh.AddMinutes(-1) ''
+$null = Mail $W $W.Weg "$B · 3 Übungen · 10 Sätze" 'ich@alt.example' $frueh 'neu'
+$null = Lauf
+Check ($fertig.Complete -and $fertig.DueDate -eq $gestern -and @($W.Aufgaben.Liste | Where-Object { $_.DueDate -eq $heute -and -not $_.Complete }).Count -eq 1) 'j gestern erledigt gemeldet: die bleibt abgehakt auf gestern, für heute eine neue'
+# Heute schon erledigt gemeldet (PC war aus): Für heute entsteht keine offene Aufgabe, die alte von gestern bleibt offen.
+$script:W = Welt; $W.AltDa = $false
+$offen = Aufgabe $W "$B · 2 Übungen · 7 Sätze" $gestern; $offen.Save()
+$null = Mail $W $W.Weg "$B · 3 Übungen · 10 Sätze" 'ich@alt.example' $frueh 'neu'
+$null = Mail $W $W.Weg ('Workout erledigt · ' + $heute.ToString('yyyy-MM-dd')) 'ich@alt.example' $heute.AddHours(12) ''
+$null = Lauf
+Check ($offen.Complete -and @($W.Aufgaben.Liste | Where-Object { -not $_.Complete }).Count -eq 0 -and $W.Weg.Liste.Count -eq 0) 'j heute schon erledigt: keine offene Aufgabe für heute, und die liegengebliebene ist mit abgehakt'
 
 # g) Outlook zu: nichts wird angefasst.
 $script:W = Welt

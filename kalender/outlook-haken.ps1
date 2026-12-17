@@ -98,25 +98,67 @@ try {
       }
     }
   }
-  # 1. Aus der Mail von heute wird eine Aufgabe - hoechstens eine je Tag. Nur
-  #    die neueste Mail von heute zaehlt: Gibt es die Aufgabe schon und ist sie
-  #    noch offen, wird sie umgeschrieben (seit v290 schickt das Skript in
-  #    Google eine neue Mail, wenn sich das Buero-Workout von heute aendert -
-  #    eine Uebung nach Hause verlegt). Jede Mail verschwindet danach.
+  # 1. "Workout erledigt" zuerst: abhaken, was bis zu dem Tag im Betreff
+  #    faellig war (sonst bis zu dem Tag, an dem die Meldung ankam). Zuerst,
+  #    damit eine Aufgabe von gestern, die erledigt ist, nicht unten auf
+  #    heute wandert (v293).
+  $meldungen = @(Mails $fErledigt $erledigt)
+  $n = 0
+  $bis = [datetime]::MinValue
+  if ($meldungen.Count -gt 0) {
+    foreach ($m in $meldungen) {
+      $tag = $m.ReceivedTime.Date
+      if ($m.Subject -match '(\d{4}-\d{2}-\d{2})') {
+        try { $tag = [datetime]::ParseExact($Matches[1], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) } catch { }
+      }
+      if ($tag -gt $bis) { $bis = $tag }
+    }
+    foreach ($t in @($aufgaben.Items.Restrict($fBuero))) {
+      if (-not ([string]$t.Subject).StartsWith($buero)) { continue }
+      if ($t.Complete) { continue }
+      if ($t.DueDate.Date -gt $bis) { continue }
+      $t.MarkComplete()
+      try { $t.Save() } catch { }
+      $n++
+    }
+    foreach ($m in $meldungen) { $m.Delete() }
+  }
+  # 2. Aus der Mail von heute wird die Aufgabe von heute - hoechstens eine je
+  #    Tag. Nur die neueste Mail von heute zaehlt:
+  #    - steht die Aufgabe von heute schon und ist offen, wird sie
+  #      umgeschrieben (v290: das Buero-Workout von heute hat sich geaendert);
+  #    - sonst wandert eine offene Aufgabe von einem frueheren Tag auf heute
+  #      (v293: "hab gestern zwar keins gemacht aber Datum muesste ja eigentlich
+  #      auf heute springen") - statt einer zweiten daneben;
+  #    - sonst kommt eine neue.
+  #    Ist heute schon "erledigt" gemeldet, entsteht keine. Jede Mail
+  #    verschwindet danach.
   $neu = 0
   $um = 0
+  $wandert = 0
   $weg = 0
   $ersteHeute = $true
   foreach ($m in @(Mails $fBuero $buero | Sort-Object ReceivedTime -Descending)) {
-    if ($m.ReceivedTime.Date -eq $heute -and $ersteHeute) {
+    if ($m.ReceivedTime.Date -eq $heute -and $ersteHeute -and $bis -lt $heute) {
       $ersteHeute = $false
       $da = $null
+      $alt = $null
       foreach ($t in @($aufgaben.Items.Restrict($fBuero))) {
-        if (([string]$t.Subject).StartsWith($buero) -and $t.DueDate.Date -eq $heute) { $da = $t }
+        if (-not ([string]$t.Subject).StartsWith($buero)) { continue }
+        if ($t.DueDate.Date -eq $heute) { $da = $t }
+        elseif (-not $t.Complete -and $t.DueDate.Date -lt $heute -and (-not $alt -or $t.DueDate -gt $alt.DueDate)) { $alt = $t }
       }
       # Die erste Zeile setzt die Firma davor ("Achtung! Diese Nachricht ...").
       $text = ([string]$m.Body) -replace '^\s*Achtung![^\r\n]*\s*', ''
-      if (-not $da) {
+      if (-not $da -and $alt) {
+        $alt.Subject = $m.Subject
+        $alt.Body = $text
+        $alt.StartDate = $heute
+        $alt.DueDate = $heute
+        $alt.ReminderSet = $false
+        $alt.Save()
+        $wandert++
+      } elseif (-not $da) {
         $t = $ol.CreateItem(3)
         $t.Subject = $m.Subject
         $t.Body = $text
@@ -139,31 +181,8 @@ try {
     $m.Delete()
     $weg++
   }
-  # 2. "Workout erledigt": abhaken, was bis zu dem Tag im Betreff faellig war
-  #    (sonst bis zu dem Tag, an dem die Meldung ankam).
-  $meldungen = @(Mails $fErledigt $erledigt)
-  $n = 0
-  $bis = [datetime]::MinValue
-  if ($meldungen.Count -gt 0) {
-    foreach ($m in $meldungen) {
-      $tag = $m.ReceivedTime.Date
-      if ($m.Subject -match '(\d{4}-\d{2}-\d{2})') {
-        try { $tag = [datetime]::ParseExact($Matches[1], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) } catch { }
-      }
-      if ($tag -gt $bis) { $bis = $tag }
-    }
-    foreach ($t in @($aufgaben.Items.Restrict($fBuero))) {
-      if (-not ([string]$t.Subject).StartsWith($buero)) { continue }
-      if ($t.Complete) { continue }
-      if ($t.DueDate.Date -gt $bis) { continue }
-      $t.MarkComplete()
-      try { $t.Save() } catch { }
-      $n++
-    }
-    foreach ($m in $meldungen) { $m.Delete() }
-  }
   if ($weg -eq 0 -and $meldungen.Count -eq 0) { 'Keine Mail vom Workout - nichts zu tun.'; return }
-  $satz = $neu.ToString() + ' Aufgabe(n) angelegt, ' + $um + ' umgeschrieben, ' + $weg + ' Mail(s) dazu geloescht'
+  $satz = $neu.ToString() + ' Aufgabe(n) angelegt, ' + $um + ' umgeschrieben, ' + $wandert + ' auf heute verschoben, ' + $weg + ' Mail(s) dazu geloescht'
   if ($meldungen.Count -gt 0) { $satz += '; erledigt bis ' + $bis.ToString('yyyy-MM-dd') + ': ' + $n + ' Aufgabe(n) abgehakt, ' + $meldungen.Count + ' Meldung(en) geloescht' }
   $satz += '.'
   Schreib $satz

@@ -208,7 +208,17 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (16.12.2026)
-- Workout v292: **Abhaken über „An To Do"** (oben „Eine Aufgabe in Tobis To
+- Workout v293: **Die Büro-Aufgabe im Arbeits-Outlook wandert auf heute**
+  (nur `kalender/outlook-haken.ps1`): Mit der Mail von heute zieht eine
+  offene „Büro-Workout"-Aufgabe von einem früheren Tag auf heute, statt dass
+  eine zweite entsteht; „Workout erledigt" wird jetzt vor den Büro-Mails
+  verarbeitet. Tobi (17.12.): „hab gestern zwar keins gemacht aber Datum
+  müsste ja eigentlich auf heute springen oder?" Die Büro-Mail für 17.12.
+  ging 06:49 hinaus („3 Übungen · 10 Sätze"), um ~8 Uhr stand in Outlook
+  noch keine Aufgabe für heute. README „Die Aufgabe im Büro wandert auf
+  heute", `kalender/outlook-nachbau.ps1` j. **Noch nicht gesehen:** Tobis
+  neuer Block am PC.
+- Davor v292: **Abhaken über „An To Do"** (oben „Eine Aufgabe in Tobis To
   Do abhaken"): `EINGANG_HAKEN`, `eingangAbhaken_()` in
   `kalender/workout-kalender.gs`; neuer Code für Apps Script, `FASSUNG`
   bleibt 2. Tobi: „Workout Arbeits to do testen können wir ja abhaken" – „ja

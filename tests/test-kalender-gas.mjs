@@ -3521,9 +3521,11 @@ class Microsoft {
     check(ps.includes('$rule.Actions.Delete.Enabled = $true') && !/MoveToFolder|MarkAsTask/.test(ps)
       && helfer.includes('$ns.GetDefaultFolder(3)') && helfer.includes('$ns.GetDefaultFolder(13)')
       && helfer.includes('$ol.CreateItem(3)') && helfer.includes('$t.DueDate = $heute') && helfer.includes('$t.MarkComplete()')
-      && helfer.includes('if ($m.ReceivedTime.Date -eq $heute -and $ersteHeute)') && helfer.includes("[System.Threading.Mutex]::new($false, 'WorkoutHaken')")
+      && helfer.includes('if ($m.ReceivedTime.Date -eq $heute -and $ersteHeute -and $bis -lt $heute)') && helfer.includes("[System.Threading.Mutex]::new($false, 'WorkoutHaken')")
       // v290: Kommt für heute eine geänderte Mail, wird die offene Aufgabe umgeschrieben statt verdoppelt.
-      && helfer.includes('} elseif (-not $da.Complete) {') && helfer.includes('$da.Subject = $m.Subject') && helfer.includes('$da.Body = $text'),
+      && helfer.includes('} elseif (-not $da.Complete) {') && helfer.includes('$da.Subject = $m.Subject') && helfer.includes('$da.Body = $text')
+      // v293: Eine offene Aufgabe von einem früheren Tag wandert auf heute, statt dass eine zweite entsteht – und „erledigt" kommt zuerst.
+      && helfer.includes('$alt.DueDate = $heute') && helfer.indexOf('$meldungen = @(Mails $fErledigt $erledigt)') < helfer.indexOf('foreach ($m in @(Mails $fBuero $buero'),
     'Arbeits-PC: kein Unterordner – die Regeln löschen die Mails, haken.ps1 legt für die von heute eine echte Aufgabe an und hakt sie ab');
     check(ps.split('<<ABSENDER>>').length === 2 && !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(ps)
       && ![...helfer].some((c) => c.charCodeAt(0) > 127) && helfer.includes('Get-Process -Name OUTLOOK') && !/Start-Process/.test(ps)
@@ -3532,9 +3534,9 @@ class Microsoft {
     'Arbeits-PC: keine Adresse im Repository (nur der Platzhalter), der Teil, der dort als Datei liegt, ist reines ASCII, und Outlook startet es nie selbst');
     // Der Nachbau (kalender/outlook-nachbau.ps1) lässt haken.ps1 gegen Attrappen laufen – hier nur: Er gehört dazu und nennt keine echte Adresse.
     const nachbau = readFileSync(path.join(ROOT, 'kalender', 'outlook-nachbau.ps1'), 'utf8');
-    check(nachbau.includes('kalender/outlook-haken.ps1') && (nachbau.match(/^Check /gm) || []).length >= 22
+    check(nachbau.includes('kalender/outlook-haken.ps1') && (nachbau.match(/^Check /gm) || []).length >= 27
       && [...nachbau.matchAll(/[\w.+-]+@([\w-]+\.[a-z.]{2,})/gi)].every((m) => /example(\.org)?$/.test(m[1])),
-    'Arbeits-PC: der Nachbau mit Attrappen liegt bei (mindestens 22 Prüfungen, nur Beispiel-Adressen)');
+    'Arbeits-PC: der Nachbau mit Attrappen liegt bei (mindestens 27 Prüfungen, nur Beispiel-Adressen)');
   }
 
   {
