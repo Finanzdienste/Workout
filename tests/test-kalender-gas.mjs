@@ -3525,10 +3525,13 @@ class Microsoft {
       // v290: Kommt für heute eine geänderte Mail, wird die offene Aufgabe umgeschrieben statt verdoppelt.
       && helfer.includes('} elseif (-not $da.Complete) {') && helfer.includes('$da.Subject = $m.Subject') && helfer.includes('$da.Body = $text')
       // v293: Eine offene Aufgabe von einem früheren Tag wandert auf heute, statt dass eine zweite entsteht – und „erledigt" kommt zuerst.
-      && helfer.includes('$alt.DueDate = $heute') && helfer.indexOf('$meldungen = @(Mails $fErledigt $erledigt)') < helfer.indexOf('foreach ($m in @(Mails $fBuero $buero'),
+      && helfer.includes('$alt.DueDate = $heute') && helfer.indexOf('$meldungen = @(Mails $fErledigt $erledigt)') < helfer.indexOf('foreach ($m in @(Mails $fBuero $buero')
+      // v294: Statt der geplanten Aufgabe (bei Tobi über Nacht verschwunden) eine Schleife im Autostart, je Lauf ein eigener Prozess.
+      && ps.includes("GetFolderPath('Startup')") && ps.includes("'WorkoutHaken.lnk'") && ps.includes("[System.Threading.Mutex]::new($false, 'WorkoutHakenSchleife')")
+      && ps.includes('& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $skript') && !ps.includes('Register-ScheduledTask'),
     'Arbeits-PC: kein Unterordner – die Regeln löschen die Mails, haken.ps1 legt für die von heute eine echte Aufgabe an und hakt sie ab');
     check(ps.split('<<ABSENDER>>').length === 2 && !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(ps)
-      && ![...helfer].some((c) => c.charCodeAt(0) > 127) && helfer.includes('Get-Process -Name OUTLOOK') && !/Start-Process/.test(ps)
+      && ![...helfer].some((c) => c.charCodeAt(0) > 127) && helfer.includes('Get-Process -Name OUTLOOK') && !/Start-Process[^\n]*outlook/i.test(ps) && !/OUTLOOK\.EXE/i.test(ps)
       // Ordner kommen über .Item(), nie aus der Pipeline (16.12.2026 bei Tobi: „Fehler beim Ausführen der Operation").
       && !/Folders \| /.test(ps) && ps.includes("$inbox.Folders.Item('Workout')"),
     'Arbeits-PC: keine Adresse im Repository (nur der Platzhalter), der Teil, der dort als Datei liegt, ist reines ASCII, und Outlook startet es nie selbst');

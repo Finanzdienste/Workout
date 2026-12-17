@@ -208,7 +208,14 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (16.12.2026)
-- Workout v293: **Die Büro-Aufgabe im Arbeits-Outlook wandert auf heute**
+- Workout v294: **Arbeits-PC: Autostart statt geplanter Aufgabe** – die
+  Aufgabe „WorkoutHaken" war am 17.12. weg („Das System kann die angegebene
+  Datei nicht finden"), vermutlich räumt die Firma sie ab. Jetzt startet
+  eine Verknüpfung im Autostart-Ordner `schleife.ps1` (alle 5 Minuten
+  `haken.ps1` in eigenem Prozess, Mutex `WorkoutHakenSchleife`). README „Im
+  Hintergrund über den Autostart". **Noch nicht gesehen:** Tobis Block und
+  ob die Schleife einen Neustart übersteht.
+- Davor v293: **Die Büro-Aufgabe im Arbeits-Outlook wandert auf heute**
   (nur `kalender/outlook-haken.ps1`): Mit der Mail von heute zieht eine
   offene „Büro-Workout"-Aufgabe von einem früheren Tag auf heute, statt dass
   eine zweite entsteht; „Workout erledigt" wird jetzt vor den Büro-Mails
@@ -219,9 +226,8 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   heute", `kalender/outlook-nachbau.ps1` j. **Gesehen am 17.12.:** Block
   um 08:29 eingefügt: „1 auf heute verschoben, 1 Mail(s) dazu geloescht".
   `haken.log` hatte vorher keine Zeile vom 17.12. – die geplante Aufgabe hat
-  die Mail von 06:49 bis 08:29 nicht genommen (Grund offen: Outlook erst spät
-  offen, oder die Aufgabe läuft nach dem Neustart nicht; Tobi soll
-  `Get-ScheduledTaskInfo WorkoutHaken` schicken). Am 16.12. 17:23 einmal
+  die Mail von 06:49 bis 08:29 nicht genommen – die geplante Aufgabe war
+  weg (v294). Am 16.12. 17:23 einmal
   `CO_E_SERVER_EXEC_FAILURE` (Outlook ging gerade zu).
 - Davor v292: **Abhaken über „An To Do"** (oben „Eine Aufgabe in Tobis To
   Do abhaken"): `EINGANG_HAKEN`, `eingangAbhaken_()` in

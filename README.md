@@ -4988,6 +4988,31 @@ und nach „Workout erledigt" keine; der Stand von vor v290. Gegen v289 rot.
 verdoppelt, beide Mails im selben Lauf, dieselbe Mail zweimal gesehen,
 abgehakt bleibt.
 
+### Im Hintergrund über den Autostart statt einer geplanten Aufgabe (v294)
+
+Am 17.12. hatte `haken.ps1` die Büro-Mail von 06:49 bis 08:29 nicht
+genommen. `Get-ScheduledTaskInfo -TaskName WorkoutHaken` an Tobis PC: „Das
+System kann die angegebene Datei nicht finden." – die geplante Aufgabe vom
+16.12. (eingerichtet und geprüft, lief tagsüber) war über Nacht weg;
+vermutlich räumt die Firma geplante Aufgaben ab. Der Ordner
+`%LOCALAPPDATA%\WorkoutHaken` mit Skript und Protokoll war noch da.
+
+**Jetzt** legt Schritt 3 von `kalender/outlook-haken.ps1` eine Verknüpfung
+„WorkoutHaken" im Autostart-Ordner an (`conhost --headless powershell …
+schleife.ps1`, ohne Fenster wie bisher). `schleife.ps1` läuft, solange Tobi
+angemeldet ist, und startet alle fünf Minuten `haken.ps1` in einem eigenen
+Prozess – ein Prozess, der Outlook über COM festhielte, hielte es nach dem
+Schließen am Leben. Nie zwei Schleifen (Mutex `WorkoutHakenSchleife`); die
+Einrichtung startet sie gleich und prüft an `zuletzt.txt`, dass sie läuft.
+Eine noch vorhandene geplante Aufgabe räumt sie weg.
+
+**Grenze.** Räumt die Firma auch den Autostart ab, bleibt nur der Lauf von
+Hand (Schritt 4) – das zeigte dann wieder ein Morgen ohne Aufgabe.
+
+**Geprüft.** Syntax (PowerShell 7); `tests/test-kalender-gas.mjs` Abschnitt
+15 j hält Autostart, Mutex und eigenen Prozess fest und dass keine geplante
+Aufgabe mehr angelegt wird. Am PC: Tobis Ausgabe.
+
 ### Die Aufgabe im Büro wandert auf heute (v293)
 
 Tobi, 17.12.2026, mit einem Bildschirmfoto seiner Outlook-Aufgaben

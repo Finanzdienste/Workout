@@ -15,8 +15,9 @@
 #   1. legt %LOCALAPPDATA%\WorkoutHaken\haken.ps1 an (das kleine Skript unten),
 #   2. legt in Outlook zwei Regeln an: "Büro-Workout" und "Workout erledigt"
 #      wandern gleich in "Geloeschte Elemente" - im Posteingang sieht man sie nie,
-#   3. legt die geplante Aufgabe "WorkoutHaken" an: alle 5 Minuten, unsichtbar,
-#      nur solange du angemeldet bist - und prueft, dass sie wirklich laeuft,
+#   3. legt im Autostart die Verknuepfung "WorkoutHaken" an: alle 5 Minuten,
+#      unsichtbar, solange du angemeldet bist (seit v294; bis v293 eine
+#      geplante Aufgabe) - startet sie gleich und prueft, dass sie laeuft,
 #   4. laesst es einmal laufen und sagt, was es gefunden hat,
 #   5. raeumt den Unterordner "Workout" von vor v289 weg, wenn er leer ist.
 #
@@ -44,8 +45,9 @@
 # seine Gmail-Adresse, von der die Testmail kam. Die erste echte Mail
 # (16.12.2026, 09:53) blieb deshalb ohne Faehnchen im Posteingang liegen.
 #
-# Wieder weg:  Unregister-ScheduledTask -TaskName WorkoutHaken -Confirm:$false
+# Wieder weg:  Remove-Item "$([Environment]::GetFolderPath('Startup'))\WorkoutHaken.lnk"
 #              Remove-Item -Recurse "$env:LOCALAPPDATA\WorkoutHaken"
+#              (die laufende Schleife endet mit der naechsten Abmeldung)
 #              und in Outlook die beiden Regeln loeschen.
 #
 # Ohne Umlaute im Code (PowerShell 5.1 liest Dateien ohne BOM als ANSI): das
@@ -58,7 +60,6 @@ $absender = @('<<ABSENDER>>')
 $ordnerPfad = Join-Path $env:LOCALAPPDATA 'WorkoutHaken'
 New-Item -ItemType Directory -Force -Path $ordnerPfad | Out-Null
 $skript = Join-Path $ordnerPfad 'haken.ps1'
-$vbs = Join-Path $ordnerPfad 'haken.vbs'
 
 $inhalt = @'
 # Workout: aus der Mail "Buero-Workout" eine Outlook-Aufgabe machen und sie
@@ -222,29 +223,45 @@ try {
   '2 FEHLER (Regeln): ' + $_.Exception.Message + ' - die Mails liegen dann bis zu 5 Minuten im Posteingang'
 }
 
-# 3. Die geplante Aufgabe: alle 5 Minuten, ohne Fenster. powershell.exe allein
-#    liesse jedes Mal kurz ein Fenster aufblitzen. Zwei Wege ohne Fenster,
-#    nacheinander probiert - und jeder nachgeprueft: Die Aufgabe wird einmal
-#    angestossen, und haken.ps1 muss sich melden (zuletzt.txt).
+# 3. Im Hintergrund alle 5 Minuten - ueber den Autostart (seit v294). Bis
+#    v293 war das eine geplante Aufgabe "WorkoutHaken"; die war bei Tobi am
+#    Morgen nach dem Einrichten verschwunden ("Das System kann die angegebene
+#    Datei nicht finden", 17.12.2026) - vermutlich raeumt die Firma geplante
+#    Aufgaben weg. Jetzt startet eine Verknuepfung im Autostart-Ordner bei
+#    jeder Anmeldung eine kleine Schleife (schleife.ps1): alle 5 Minuten
+#    haken.ps1, jedes Mal in einem eigenen Prozess - so haelt nichts Outlook
+#    fest, wenn du es schliesst. Ohne Fenster ueber conhost --headless (lief
+#    bei Tobi am 16.12.). Nie zwei Schleifen zugleich (Mutex).
+$schleife = Join-Path $ordnerPfad 'schleife.ps1'
 $marke = Join-Path $ordnerPfad 'zuletzt.txt'
-$ps = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $skript + '"'
-Set-Content -Path $vbs -Value ('CreateObject("WScript.Shell").Run "' + $ps.Replace('"', '""') + '", 0, False') -Encoding ASCII
-function Versuch($exe, $arg) {
-  $aktion = New-ScheduledTaskAction -Execute $exe -Argument $arg
-  $wann = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
-  $wie = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
-  Register-ScheduledTask -TaskName 'WorkoutHaken' -Action $aktion -Trigger $wann -Settings $wie -Force | Out-Null
-  Remove-Item $marke -ErrorAction SilentlyContinue
-  Start-ScheduledTask -TaskName 'WorkoutHaken'
-  foreach ($i in 1..24) { Start-Sleep -Milliseconds 500; if (Test-Path $marke) { return $true } }
-  return $false
+$schleifeText = @'
+$mx = [System.Threading.Mutex]::new($false, 'WorkoutHakenSchleife')
+if (-not $mx.WaitOne(0)) { return }
+$skript = Join-Path $env:LOCALAPPDATA 'WorkoutHaken\haken.ps1'
+while ($true) {
+  try { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $skript | Out-Null } catch { }
+  Start-Sleep -Seconds 300
 }
+'@
+Set-Content -Path $schleife -Value $schleifeText -Encoding ASCII
 try {
-  if (Versuch 'conhost.exe' ('--headless ' + $ps)) { '3 ok: geplante Aufgabe "WorkoutHaken" laeuft alle 5 Minuten im Hintergrund (conhost)' }
-  elseif (Versuch 'wscript.exe' ('"' + $vbs + '"')) { '3 ok: geplante Aufgabe "WorkoutHaken" laeuft alle 5 Minuten im Hintergrund (wscript)' }
-  else { '3 FEHLER: Die Aufgabe ist angelegt, aber haken.ps1 hat sich nicht gemeldet - vermutlich sperrt die Firma PowerShell im Hintergrund.' }
+  # Die alte geplante Aufgabe, falls es sie noch gibt - sonst liefe es doppelt (harmlos, aber unnoetig).
+  if (Get-ScheduledTask -TaskName 'WorkoutHaken' -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName 'WorkoutHaken' -Confirm:$false }
+  $lnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'WorkoutHaken.lnk'
+  $ws = New-Object -ComObject WScript.Shell
+  $sc = $ws.CreateShortcut($lnk)
+  $sc.TargetPath = Join-Path $env:WINDIR 'System32\conhost.exe'
+  $sc.Arguments = '--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $schleife + '"'
+  $sc.WindowStyle = 7
+  $sc.Save()
+  # Gleich jetzt starten, nicht erst bei der naechsten Anmeldung - und nachsehen, dass sie laeuft.
+  Remove-Item $marke -ErrorAction SilentlyContinue
+  Start-Process -FilePath $sc.TargetPath -ArgumentList $sc.Arguments -WindowStyle Hidden
+  foreach ($i in 1..40) { Start-Sleep -Milliseconds 500; if (Test-Path $marke) { break } }
+  if (Test-Path $marke) { '3 ok: laeuft alle 5 Minuten im Hintergrund, startet bei jeder Anmeldung von selbst (Autostart)' }
+  else { '3 FEHLER: Der Autostart ist angelegt, aber haken.ps1 hat sich nicht gemeldet - vermutlich sperrt die Firma PowerShell im Hintergrund.' }
 } catch {
-  '3 FEHLER (geplante Aufgabe): ' + $_.Exception.Message
+  '3 FEHLER (Autostart): ' + $_.Exception.Message
 }
 
 # 4. Einmal von Hand, damit man sieht, was es findet. Kurz warten: Der Lauf,
