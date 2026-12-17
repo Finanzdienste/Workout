@@ -213,8 +213,10 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Datei nicht finden"), vermutlich räumt die Firma sie ab. Jetzt startet
   eine Verknüpfung im Autostart-Ordner `schleife.ps1` (alle 5 Minuten
   `haken.ps1` in eigenem Prozess, Mutex `WorkoutHakenSchleife`). README „Im
-  Hintergrund über den Autostart". **Noch nicht gesehen:** Tobis Block und
-  ob die Schleife einen Neustart übersteht.
+  Hintergrund über den Autostart". **Gesehen am 17.12.:** Tobis Block: „3 ok:
+  laeuft alle 5 Minuten im Hintergrund …". **Noch nicht gesehen:** ob die
+  Schleife einen Neustart übersteht (am nächsten Bürotag morgens steht die
+  Aufgabe von selbst da, sonst `haken.log`).
 - Davor v293: **Die Büro-Aufgabe im Arbeits-Outlook wandert auf heute**
   (nur `kalender/outlook-haken.ps1`): Mit der Mail von heute zieht eine
   offene „Büro-Workout"-Aufgabe von einem früheren Tag auf heute, statt dass
