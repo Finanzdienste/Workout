@@ -254,7 +254,19 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Sa 5), ein Abend geht ohne Abstriche nicht (Gesäß dreimal die Woche, nur zu
   Hause). README „Jede Woche so gelegt, dass wenig für abends bleibt", Tests
   `tests/test-heimabende.mjs`, Tor `tools/pruefung/plan-buero.py`. Kein neuer
-  Code für Apps Script. **Noch nicht gesehen:** eine echte Woche bei Tobi –
+  Code für Apps Script. Live seit 20.12., 22:47 (CI „Pläne und erzeugte
+  Dateien" grün). Volle Suite: rot nur die 12 in `test-kalender-sync` und je
+  Lauf eine andere Zeitprüfung in `test-tagesabschluss` (20, dann 5 –
+  `hake()` wartet 120 ms, der Speicher schreibt nach 120 ms); direkt
+  gestartet 218 grün, auf v296 und v297 nebeneinander. Die Wahl rechnet nur,
+  wenn sich ihr Eingang ändert (`lageEingang()`); eine erste Fassung brauchte
+  120 ms je abgehaktem Satz – nach einer Änderung an `js/lage.js` nachmessen
+  (`lageBeimAnfang()` mit wechselnder Verschiebung, ohne gestellte Uhr:
+  `page.clock.setFixedTime` hält auch `performance.now()` an). Nachgestellt
+  für Tobis Lage (Mi/Fr/So/Mo, Feiertage): 23.12. und 30.12. abends je eine
+  Übung statt zwei, 28.12. und 4.1. ganz Büro statt abends eine; die Woche ab
+  6.1. bleibt beim Plan (der Wechsel der Verteilung kostete sonst Abstand).
+  **Noch nicht gesehen:** eine echte Woche bei Tobi –
   seine laufende (Einheiten 21–24) ist vor v297 angefangen und bleibt beim
   Plan, die neue Verteilung gilt ab Einheit 25 (Mi 23.12.; am 25.12. und 1.1.
   ist Feiertag, das rechnet die App ein). Wer Tests mit `teilen: true`
