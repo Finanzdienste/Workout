@@ -12,7 +12,7 @@
 # Ausgabe nur, wenn ein Tor anschlägt – dann vollständig.
 set -e
 cd "$(git rev-parse --show-toplevel)"
-for tor in plan-pruefen weg-nach-unten geraete wochen-cap plan-frisch schichten bewegung versionspflicht plan-vorher; do
+for tor in plan-pruefen weg-nach-unten geraete wochen-cap plan-frisch plan-buero schichten bewegung versionspflicht plan-vorher; do
   if ! ausgabe=$(python3 "tools/pruefung/$tor.py" 2>&1); then
     printf '%s\n' "$ausgabe" >&2
     echo "✗ tools/pruefung/$tor.py" >&2

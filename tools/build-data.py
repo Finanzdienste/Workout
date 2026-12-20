@@ -28,6 +28,10 @@ PLAN_OVERRIDE = ROOT / 'tools' / 'plan.json'
 # `python3 tools/build-plan.py <name>`. Alle wandern zusammen nach js/data.js;
 # welcher gilt, entscheidet die App.
 VARIANT_GLOB = 'plan-*.json'
+# Büro + Zuhause: die Lagen des Wochenendes, in der Reihenfolge, in der die App
+# sie bei Gleichstand nimmt (js/lage.js) – siehe LAGEN in tools/build-plan.py.
+LAGEN = ('4', '34', '3', '2', '1')
+WOCHE = 4                 # Einheiten je Woche
 
 # Abgeschaffte Fokusse und wohin sie führen.
 #
@@ -173,6 +177,11 @@ GERAET_AUS_TEXT = {
     'Ohne Gerät': [],
     'Ohne Gerät (optional zwei Bücherstapel)': [],
 }
+
+
+# Die Gründe, aus denen eine Übung von sich aus zu Hause bleibt – dieselben
+# Schlüssel wie BUERO_GRUND in js/buero.js ('stange' kommt aus dem Gerät).
+ZUHAUSE_GRUENDE = {'last', 'boden'}
 
 
 def braucht(text, wo):
@@ -347,6 +356,22 @@ def main():
             e[variante]['braucht'] = braucht(e[variante]['equip'],
                                              f'{key}.{variante}Equip')
 
+    # Warum eine Übung bei „Büro + Zuhause" von sich aus zu Hause bleibt
+    # (js/buero.js) – nur ausgeben, wo es einen Grund gibt. Die Klimmzugstange
+    # steht nicht hier: Die ergibt sich aus `braucht`. Bis v296 lag diese
+    # Tabelle in js/buero.js; seit die Wochen bei „Büro + Zuhause" nach ihr
+    # verteilt werden (HEIMABENDE in tools/build-plan.py), steht sie an der
+    # einen Stelle, die beide lesen, und tools/pruefung/plan-buero.py merkt,
+    # wenn sie sich ändert.
+    for key, e in catalog.items():
+        grund = meta[key].get('zuhause')
+        if grund is None:
+            continue
+        if grund not in ZUHAUSE_GRUENDE:
+            sys.exit(f'{key}.zuhause: unbekannter Grund {grund!r} – bekannt: '
+                     f'{", ".join(sorted(ZUHAUSE_GRUENDE))} (BUERO_GRUND in js/buero.js)')
+        e['zuhause'] = grund
+
     # Der Trainingsplan darf komplett aus tools/plan.json kommen: Termine,
     # Auswahl und Satzzahlen. Die Excel bleibt Quelle für die Übungen selbst –
     # Namen, Wiederholungen, Hinweise und das Bodyweight-Äquivalent. Datei
@@ -492,6 +517,95 @@ def main():
         if kette:
             v['vorher'] = kette
 
+    # Büro + Zuhause: die Lagen je Plan (v297).
+    #
+    #     „Kann man nicht den ganzen Plan generell so umstellen dass möglichst
+    #      viele Übungen im Büro machen Kann und die Übungen die nicht im Büro
+    #      gehen möglichst aufs Wochenende schieben?"
+    #
+    # Der Plan selbst bleibt, wie er ist. Daneben liegt je Plan eine zweite
+    # Verteilung derselben Wochen auf ihre vier Einheiten, und zwar je Lage
+    # des Wochenendes (tools/plan-buero/<variante>/<lage>.json, gerechnet mit
+    # WK_LAGE in tools/build-plan.py). Die App misst sie für jede noch nicht
+    # angefangene Woche an den echten Terminen und nimmt die beste
+    # (js/lage.js).
+    #
+    # Eingebettet wird knapp – fünf Lagen je Plan wären ausgeschrieben fünfmal
+    # der Plan. Je Lage eine Zeichenkette: Einheiten durch `;`, Übungen durch
+    # `,`, eine Übung als Nummer in `ids` (zur Basis 36) und, wo sie von drei
+    # und drei abweicht, `:` mit Sätzen und Sätzen ohne Hanteln („7:34").
+    #
+    # Geprüft wird hier nur, was die App voraussetzt: dieselben Termine, und
+    # in jeder Woche dieselben Übungen mit denselben Sätzen wie im Plan. Alles
+    # andere (48 Stunden, Termine je Gruppe, Abstände, stärkster Tag, und ob
+    # die Lage aus diesem Plan gerechnet ist) hält tools/pruefung/plan-buero.py.
+    def zu36(n):
+        ziffern = '0123456789abcdefghijklmnopqrstuvwxyz'
+        return ziffern[n] if n < 36 else zu36(n // 36) + ziffern[n % 36]
+
+    for key, v in varianten.items():
+        ordner = ROOT / 'tools' / 'plan-buero' / key
+        dateien = [ordner / f'{lage}.json' for lage in LAGEN] if ordner.is_dir() else []
+        dateien = [d for d in dateien if d.exists()]
+        if not dateien:
+            continue
+        basis = v['plan']
+        gelesen = {}
+        for datei in dateien:
+            roh = json.loads(datei.read_text(encoding='utf-8'))
+            lage = roh.get('plan') or []
+            wo = datei.relative_to(ROOT)
+            if len(lage) != len(basis) or any(o['date'] != b['date'] for o, b in zip(lage, basis)):
+                sys.exit(f'{wo}: andere Termine als der Plan – neu rechnen (WK_LAGE={datei.stem} '
+                         f'python3 tools/build-plan.py {key}).')
+            for o in lage:
+                fremd = [i['id'] for i in o['ex'] if i['id'] not in catalog]
+                if fremd:
+                    sys.exit(f'{wo}: unbekannte Übung {fremd}')
+                for i in o['ex']:
+                    i.setdefault('bwSets', i['sets'])
+                    if not (1 <= i['sets'] <= 9 and 1 <= i['bwSets'] <= 9):
+                        sys.exit(f'{wo}: {i["id"]} am {o["date"]} mit {i["sets"]}/{i["bwSets"]} Sätzen')
+            for w in range(0, len(basis), WOCHE):
+                inhalt = lambda p: sorted((i['id'], i['sets']) for o in p[w:w + WOCHE] for i in o['ex'])  # noqa: E731
+                if inhalt(lage) != inhalt(basis):
+                    sys.exit(f'{wo}: Woche {w // WOCHE + 1} hat andere Übungen oder Sätze als der Plan – '
+                             f'eine Lage verteilt nur neu.')
+            gelesen[datei.stem] = lage
+        ids = sorted({i['id'] for lage in gelesen.values() for o in lage for i in o['ex']})
+        nummer = {i: zu36(k) for k, i in enumerate(ids)}
+        v['lagen'] = {'ids': ids}
+        for name, lage in gelesen.items():
+            v['lagen'][name] = ';'.join(
+                ','.join(nummer[i['id']] + ('' if (i['sets'], i['bwSets']) == (3, 3) else f':{i["sets"]}{i["bwSets"]}')
+                         for i in o['ex'])
+                for o in lage)
+
+    # Und der größte Abstand zwischen zwei Terminen je Gruppe, mit Hanteln, im
+    # Plan selbst – das Maß, an dem die App eine Lage misst, bevor sie sie
+    # nimmt: Keine Gruppe soll deshalb länger pausieren als im Plan.
+    for key, v in varianten.items():
+        schwelle = v['rest'].get('direct', DEFAULT_REST['direct'])
+        tage = {}
+        for o in v['plan']:
+            for g in {g for i in o['ex'] for g, a in meta[i['id']]['dbShares'].items() if a >= schwelle}:
+                tage.setdefault(g, []).append(datetime.date.fromisoformat(o['date']))
+        v['abstand'] = {g: max((b - a).days for a, b in zip(t, t[1:])) for g, t in sorted(tage.items()) if len(t) > 1}
+        # Und der stärkste Tag je Gruppe im Plan – Sätze mal Anteil, an einem
+        # Tag, mit oder ohne Hanteln. Mehr als das soll keine Gruppe an einem
+        # Tag bekommen, nur weil die Heimübungen zusammenrücken.
+        staerkster = {}
+        for o in v['plan']:
+            for modus in ('db', 'bw'):
+                heute = {}
+                for i in o['ex']:
+                    saetze = i.get('bwSets', i['sets']) if modus == 'bw' else i['sets']
+                    for g, a in meta[i['id']][f'{modus}Shares'].items():
+                        heute[g] = heute.get(g, 0) + saetze * a
+                for g, x in heute.items():
+                    staerkster[g] = max(staerkster.get(g, 0), x)
+        v['spitze'] = {g: round(x, 2) for g, x in sorted(staerkster.items())}
+
     # Eine Umleitung ins Leere wäre schlimmer als gar keine: Sie sieht im Code
     # nach Sorgfalt aus und landet doch wieder beim stillen Rückfall.
     for alt, ziel in FOKUS_ERSATZ.items():
@@ -514,6 +628,10 @@ def main():
         "//            und ab welchem Anteil eine Uebung als direkt fuer sie gilt\n"
         "//   plan     die Einheiten selbst\n"
         "//   saetze   Fingerabdruck der Satzzahlen (je Nummer Uebung/sets/bwSets)\n"
+        "//   abstand  groesster Abstand in Tagen zwischen zwei Terminen je Gruppe\n"
+        "//   spitze   der staerkste Tag je Gruppe: Saetze mal Anteil, mit oder ohne Hanteln\n"
+        "//   lagen    Buero + Zuhause: dieselben Wochen anders auf ihre Einheiten\n"
+        "//            verteilt, je Lage des Wochenendes (js/lage.js liest das)\n"
         "//   vorher   jeder fruehere ausgelieferte Plan als { stand, ex } (nur die\n"
         "//            Uebungen je Nummer), damit ein Planwechsel angefangene\n"
         "//            Einheiten vollstaendig festschreibt - auch nach einem Sprung\n"
@@ -529,6 +647,10 @@ def main():
             f"    cap: {json.dumps(v['cap'])},\n"
             f"    rest: {json.dumps(v['rest'], ensure_ascii=False)},\n"
             f"    plan: {json.dumps(v['plan'], ensure_ascii=False, separators=(',', ':'))},\n"
+            f"    abstand: {json.dumps(v.get('abstand', {}), ensure_ascii=False, separators=(',', ':'))},\n"
+            f"    spitze: {json.dumps(v.get('spitze', {}), ensure_ascii=False, separators=(',', ':'))},\n"
+            + (f"    lagen: {json.dumps(v['lagen'], ensure_ascii=False, separators=(',', ':'))},\n"
+               if v.get('lagen') else '')
             + ("    vorher: [\n"
                + "".join(f"      {json.dumps(k, ensure_ascii=False, separators=(',', ':'))},\n"
                          for k in v['vorher'])

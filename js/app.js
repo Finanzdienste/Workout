@@ -104,6 +104,7 @@ import { vorneUm } from './muster.js';
 import { GERAETE, ausUebungen, bandFarbe, fehlt, nichtsAbgewaehlt, setzeUebung, setzeVorrat, uebungGeht } from './vorrat.js';
 import { termine, terminLabel } from './termine.js';
 import { BUERO_BIS, BUERO_GRUND, bueroAn, bueroStange, bueroTag, bueroTauglich, bueroVorgabeGrund } from './buero.js';
+import { lageSignatur, lagenDa } from './lage.js';
 import { AKTIVITAETEN, AKT_BY_ID, familien, gruppenAm, nachwirkung } from './aktivitaeten.js';
 
 /*
@@ -3502,9 +3503,45 @@ function modusKarte(mode) {
         Im Büro machst du, was ohne Hanteln so gut geht wie mit – Liegestütze, alles am Band, Waden,
         Bauch. Zu Hause den Rest mit Hanteln und Stange. <b>Montag bis Freitag</b> steht bis ${BUERO_BIS} Uhr
         von selbst das Büro-Workout auf der Startseite, danach das für zu Hause. Am Wochenende, am
-        Feiertag und ab ${BUERO_BIS} Uhr steht alles für zu Hause da; der andere Weg ist der kleine Knopf darunter.</div>
+        Feiertag und ab ${BUERO_BIS} Uhr steht alles für zu Hause da; der andere Weg ist der kleine Knopf darunter.${
+  lagenDa() ? ` Die Übungen jeder Woche liegen dabei so auf ihren Tagen, dass möglichst wenig für abends bleibt:
+        Was nur zu Hause geht, kommt aufs Wochenende – soweit es am Muskelaufbau nichts kostet (dieselben Sätze,
+        dieselben Pausen, jede Muskelgruppe mindestens so oft wie im Plan).` : ''}</div>
+      ${teil ? bueroWocheZeile() : ''}
       ${teil ? bueroListe() : ''}
     </div>`;
+}
+
+/**
+ * Büro + Zuhause: was in der laufenden Woche für abends bleibt (v297).
+ *
+ * Die Woche der nächsten offenen Einheit, Tag für Tag – so sieht man unter
+ * *Mehr*, was die Verteilung (js/lage.js) aus ihr gemacht hat, ohne durch die
+ * Einheiten zu blättern: an welchen Tagen im Büro abends noch etwas dran ist,
+ * welche ganz Büro sind, und wo der Rest zu Hause steht.
+ */
+function bueroWocheZeile() {
+  if (!lagenDa()) return '';
+  const offen = firstOpen();
+  if (!offen || istCustom(offen.n)) return '';
+  const start = Math.floor((offen.n - 1) / WEEK_SESSIONS) * WEEK_SESSIONS;
+  const abends = [];
+  const nurBuero = [];
+  const daheim = [];
+  PLAN.slice(start, start + WEEK_SESSIONS).forEach((w) => {
+    const tag = effDate(w);
+    const t = teilung(w.n);
+    const heim = t ? t.heim.length : 0;
+    if (!bueroTag(tag)) daheim.push(wochentag(tag));
+    else if (heim) abends.push(`${wochentag(tag)} ${plural(heim, 'Übung', 'Übungen')}`);
+    else nurBuero.push(wochentag(tag));
+  });
+  const saetze = [
+    abends.length ? `Abends zu Hause: ${undListe(abends)}.` : 'Für abends bleibt nichts.',
+    nurBuero.length ? `${undListe(nurBuero)} ${nurBuero.length === 1 ? 'ist' : 'sind'} ganz Büro.` : '',
+    daheim.length ? `${undListe(daheim)}: alles zu Hause.` : '',
+  ].filter(Boolean);
+  return `<div class="small buero-woche" style="margin-top:10px"><b>Diese Woche.</b> ${esc(saetze.join(' '))}</div>`;
 }
 
 /**
@@ -6318,7 +6355,9 @@ let groessenCache = null;
 
 function groessenTabelle(mode) {
   const st = store.getState();
-  const key = [st.focus, mode, st.level, activeInjuries().join(','), fehlt().join(',')].join('|');
+  // … und die Verteilung der Wochen bei „Büro + Zuhause" (js/lage.js): Mit
+  // ihr haben dieselben Nummern andere Listen.
+  const key = [st.focus, mode, st.level, activeInjuries().join(','), fehlt().join(','), lageSignatur()].join('|');
   if (groessenCache && groessenCache.key === key) return groessenCache.tab;
   const tab = new Map();
   PLAN.forEach((x) => {

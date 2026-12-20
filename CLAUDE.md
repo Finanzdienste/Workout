@@ -175,7 +175,15 @@ offline funktionieren.“ Das gilt für jede Änderung und jede neue Funktion:
 
 ## Tore (wie der CI-Job „Pläne und erzeugte Dateien“)
 `tools/pruefung/tore.sh`: plan-pruefen, weg-nach-unten, geraete, wochen-cap,
-plan-frisch, schichten, bewegung, versionspflicht, plan-vorher. Eine neue
+plan-frisch, plan-buero, schichten, bewegung, versionspflicht, plan-vorher.
+**plan-buero** (seit v297) hält die Verteilungen für „Büro + Zuhause"
+(`tools/plan-buero/<plan>/<lage>.json`) gegen ihren Plan. Es schlägt an,
+sobald sich ein Plan oder Anteile, Gerät, Bewegung oder `zuhause` in
+`tools/exercise-meta.json` ändern – dann `pip install scipy` und
+`sh tools/plan-buero.sh` (alle 20 Läufe, rund eine Stunde; `JOBS=3` geht),
+danach `build-data.py` und `build-single.py`. Findet der Generator für eine
+Lage nichts, schreibt das Skript `<lage>.fehlt` mit dem Grund (heute nur
+`bbp/3`) – einchecken, nicht nachhelfen. Eine neue
 Übung mit `nurErsatz: true` braucht zwei Einträge: `hingenommen` in
 `tools/pruefung/plan-eingaben.json` (alle vier Pläne, mit Grund) und
 `python3 tools/pruefung/plan-pruefen.py --schreiben` für
@@ -224,29 +232,55 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (20.12.2026)
-- Workout v295: **Wadenheben mit gebeugtem Knie ohne Hanteln einbeinig**,
+- Workout v297: **Büro + Zuhause: jede Woche so gelegt, dass wenig für abends
+  bleibt.** Tobi: „Kann man nicht den ganzen Plan generell so umstellen dass
+  möglichst viele Übungen im Büro machen Kann und die Übungen die nicht im
+  Büro gehen möglichst aufs Wochenende schieben?" – „ja bau das so" – und auf
+  die Frage, ob die App sich an die wandernden Wochentage anpassen soll:
+  „Mach 1 aber wenn du irgendwie nen weg findest, es schlauer zu machen, mach
+  es". Der Plan selbst bleibt; je Plan liegen fünf Verteilungen derselben
+  Wochen bei (`lagen` in `js/data.js` aus `tools/plan-buero/`, gerechnet mit
+  `WK_LAGE` in `tools/build-plan.py` hinter allem, was den Muskelaufbau
+  trägt), und `js/lage.js` nimmt je noch nicht angefangener Woche die, die an
+  den echten Terminen am besten liegt – gemessen in der Rangfolge 48 h,
+  Termine je Gruppe, Abstand, stärkster Tag, dann Abende zu Hause, dann
+  Heimübungen an Bürotagen; der Plan selbst ist immer Bewerber. `w.ex` jeder
+  Planeinheit ist seitdem eine berechnete Eigenschaft. Eine angefangene Woche
+  behält ihre Übungen (Vermerk `log[n].lage = { l, p, ex }`, nur mit „Büro +
+  Zuhause"); fällt mittendrin ein Tag aus, tauschen die restlichen Einheiten
+  als ganze. Ein Tag ganz im Büro hat auf dem Handy keinen Termin und keine
+  Aufgabe mehr (`zuHause()` in `js/kalender.js`). Zahlen: im Cut 2,0–2,1
+  statt 3 Abende je Woche in jeder Lage (im Takt Mo 2 Heimübungen, Mi 2, Fr 0,
+  Sa 5), ein Abend geht ohne Abstriche nicht (Gesäß dreimal die Woche, nur zu
+  Hause). README „Jede Woche so gelegt, dass wenig für abends bleibt", Tests
+  `tests/test-heimabende.mjs`, Tor `tools/pruefung/plan-buero.py`. Kein neuer
+  Code für Apps Script. **Noch nicht gesehen:** eine echte Woche bei Tobi –
+  seine laufende (Einheiten 21–24) ist vor v297 angefangen und bleibt beim
+  Plan, die neue Verteilung gilt ab Einheit 25 (Mi 23.12.; am 25.12. und 1.1.
+  ist Feiertag, das rechnet die App ein). Wer Tests mit `teilen: true`
+  schreibt: Die Listen der Einheiten hängen dann an den Terminen – nicht an
+  festen Übungen einer Nummer festmachen.
+- **Offen (20.12., 20:21):** Tobi fragte mitten im Training zum einbeinigen
+  Wadenheben im Büro-Workout: „Meint ich nicht das ist im Büro irgendwie
+  scheiße?" Gesagt hatte er das über das Wadenheben mit gebeugtem Knie
+  (v295). Gefragt ist er, wie viele saubere Wiederholungen je Bein er
+  einbeinig auf der Stufe schafft: über 30 → beide Waden-Übungen fest nach
+  Hause (`zuhause` in `tools/exercise-meta.json`, danach
+  `sh tools/plan-buero.sh`); der Preis wäre an fast jedem Bürotag abends eine
+  kurze Übung. **Wartet auf seine Zahl.**
+- Davor v296: **Am Wochenende und am Feiertag kein „Im Büro starten"** –
+  Tobi am Sonntag: „Heute ist Sonntag. Da brauch ich den „Büro" Button
+  nicht". `bueroVorschau()` in `js/app.js` fragt `bueroTag()`.
+  `tests/test-buero.mjs` Abschnitt 4. Live seit 20.12., 20:43. Am selben
+  Abend trainierte er noch unter v295 und war über den kleinen Knopf im
+  Büro-Workout gelandet.
+- Davor v295: **Wadenheben mit gebeugtem Knie ohne Hanteln einbeinig**,
   auf der Stufe (im Büro ein Ordner), 10–20 je Bein, 2 s unten in der
   Dehnung; Figur `calfbent1`. Tobi: „ist iwie null anstrengend. Da merk ich
   iwie fast garnichts". Kein Plan ändert sich. README „Ohne Hanteln
   einbeinig, auf der Stufe", Test `tests/test-wade-sitzend.mjs` W5.
   Sonntag 20.12. 07:32 fragte er nach Ruhestörung – Sonntagsruhe, leise
   trainieren geht.
-- **Heim-Abende (in Arbeit, nichts ausgeliefert):** Tobi am 20.12. „ja bau
-  das so" zum Kriterium „möglichst wenige Abende zu Hause" unter allen
-  Muskelaufbau-Kriterien. Stand, Zahlen und was offen ist stehen in
-  `tools/entwurf/heimabende/STAND.md`. Kurz: Der Generator kann es
-  (`HEIMABENDE` in `tools/build-plan.py`: `heimabende`, `heimuebungen`,
-  Vorsorge, stärkster Tag; `zuhause` in `tools/exercise-meta.json`), die neu
-  verteilten Pläne liegen im Entwurfsordner, ausgeliefert ist der alte Plan.
-  Ohne Abstriche gehen im Takt Mo/Mi/Fr/Sa im Cut (Tobis Plan) 2,05 statt 3
-  Heim-Abende je Woche, im Aufbau 1,76 – nicht 1, wie geschätzt. **Der
-  Haken:** Fällt ein Tag aus, schiebt `catchUpPlan()` die Wochentage mit
-  (Tobi seit 18.12. Mi/Fr/So/Mo), und dann liegt die „Samstags-Einheit" auf
-  einem Werktag – fest verteilt wäre es in seiner Lage schlechter als heute.
-  Nötig wäre, dass die App die Verteilung jeder neuen Woche nach den echten
-  Wochentagen wählt (fünf Verteilungen je Plan, nur für „Büro + Zuhause").
-  **Wartet auf Tobis Entscheidung** (ihm am 20.12. so vorgelegt). scipy ist
-  in einer neuen Sitzung nicht installiert: `pip install scipy`.
 - Davor v294: **Arbeits-PC: Autostart statt geplanter Aufgabe** – die
   Aufgabe „WorkoutHaken" war am 17.12. weg („Das System kann die angegebene
   Datei nicht finden"), vermutlich räumt die Firma sie ab. Jetzt startet

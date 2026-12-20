@@ -131,10 +131,10 @@ for (const fokus of ['cut', 'standard']) {
   const { ctx, page } = await frisch({ focus: fokus, teilen: true });
   const z = await page.evaluate(async () => {
     const { PLAN } = await import('./js/data.js');
-    const { teilung, exOf } = await import('./js/plan.js');
-    const { bueroTauglich, bueroStange } = await import('./js/buero.js');
+    const { teilung, exOf, effDate } = await import('./js/plan.js');
+    const { bueroTauglich, bueroStange, bueroTag } = await import('./js/buero.js');
     const { EX_BY_ID } = await import('./js/uebung.js');
-    let doppelt = 0; let fehlt = 0; let stangeImBuero = 0; let buero = 0; let heim = 0; let ohneBuero = 0;
+    let doppelt = 0; let fehlt = 0; let stangeImBuero = 0; let buero = 0; let heim = 0; let ohneBuero = 0; let nurHeim = 0; let nurBuero = 0;
     PLAN.forEach((w) => {
       const t = teilung(w.n);
       const b = new Set(t.buero.map((x) => x.id));
@@ -142,11 +142,15 @@ for (const fokus of ['cut', 'standard']) {
       [...b].forEach((id) => { if (h.has(id)) doppelt++; if (bueroStange(id)) stangeImBuero++; });
       exOf(w, 'db').forEach((x) => { if (!b.has(x.id) && !h.has(x.id)) fehlt++; });
       buero += t.buero.length; heim += t.heim.length;
-      if (!t.buero.length) ohneBuero++;
+      // Seit v297 gibt es Einheiten ganz für zu Hause – die mit den
+      // Heimübungen, die auf dem Wochenende liegt (js/lage.js). An einem Tag
+      // im Büro hat weiter jede etwas fürs Büro.
+      if (!t.buero.length) { if (bueroTag(effDate(w))) ohneBuero++; else nurHeim++; }
+      if (!t.heim.length && bueroTag(effDate(w))) nurBuero++;
     });
     const name = (id) => EX_BY_ID.get(id).db.name;
     return {
-      doppelt, fehlt, stangeImBuero, buero, heim, ohneBuero, einheiten: PLAN.length,
+      doppelt, fehlt, stangeImBuero, buero, heim, ohneBuero, nurHeim, nurBuero, einheiten: PLAN.length,
       regeln: {
         liegestuetz: bueroTauglich('floor-press') && bueroTauglich('fuesse-erhoehte-liegestuetze'),
         band: bueroTauglich('band-seitheben') && bueroTauglich('sz-curls'),
@@ -163,7 +167,8 @@ for (const fokus of ['cut', 'standard']) {
     `${fokus}: in allen ${z.einheiten} Einheiten steht jede Übung an genau einem Ort`);
   check(z.stangeImBuero === 0, `${fokus}: nichts, was die Klimmzugstange braucht, steht im Büro`);
   check(z.buero > 0 && z.heim > 0 && z.ohneBuero === 0,
-    `${fokus}: jede Einheit hat etwas fürs Büro (${z.buero} Auftritte im Büro, ${z.heim} zu Hause)`);
+    `${fokus}: jede Einheit an einem Tag im Büro hat etwas fürs Büro (${z.buero} Auftritte im Büro, ${z.heim} zu Hause)`);
+  check(z.nurBuero >= 10, `${fokus}: seit v297 gibt es Tage ganz im Büro (${z.nurBuero}; ${z.nurHeim} Einheiten am Wochenende sind ganz für zu Hause)`);
   if (fokus === 'cut') {
     check(z.regeln.liegestuetz && z.regeln.band && z.regeln.waden,
       'Liegestütze, Band-Übungen und Waden gehören ins Büro');
@@ -585,15 +590,21 @@ for (const fokus of ['cut', 'standard']) {
     '„Büro-Workout beenden": Uhr steht, nichts abgeschlossen, weiter geht es zu Hause');
   const start = await page.locator('.ov').innerText();
   const sub = await page.locator('.ov .hero-sub').allInnerTexts();
-  check(sub[0].includes('Zu Hause') && sub[0].includes(`${t.heim.length + 1} Übungen`) && start.includes('Im Büro gemacht'),
-    `die Startseite zeigt das Workout für zu Hause, mit der offenen Büro-Übung (${sub[0]})`);
+  // Wie viele im Büro offen blieben, hängt an der Einheit: Mit der Verteilung
+  // von v297 hat die erste im Cut drei Übungen fürs Büro, vorher zwei.
+  const liegen = t.buero.slice(1);
+  check(liegen.length >= 1 && sub[0].includes('Zu Hause') && sub[0].includes(`${t.heim.length + liegen.length} Übungen`) && start.includes('Im Büro gemacht'),
+    `die Startseite zeigt das Workout für zu Hause, mit dem, was im Büro offen blieb (${sub[0]})`);
   check(await ueber(page) <= 0, '… auf einer Bildschirmseite');
   await page.click('[data-act="show-list"]');
   await page.waitForTimeout(150);
-  const hantelName = await page.evaluate(async (id) => (await import('./js/uebung.js')).EX_BY_ID.get(id).db.name, t.buero[1].id);
+  const hantelNamen = await page.evaluate(async (ids) => {
+    const { EX_BY_ID } = await import('./js/uebung.js');
+    return ids.map((id) => EX_BY_ID.get(id).db.name);
+  }, liegen.map((x) => x.id));
   const zuHause = await page.locator('article.ex .ex-name').allInnerTexts();
-  check(zuHause.length === t.heim.length + 1 && zuHause.includes(hantelName),
-    `zu Hause steht die offene Büro-Übung mit da, in der Hantel-Fassung (${hantelName})`);
+  check(zuHause.length === t.heim.length + liegen.length && hantelNamen.every((x) => zuHause.includes(x)),
+    `zu Hause steht, was im Büro offen blieb, mit da – in der Hantel-Fassung (${hantelNamen.join(', ')})`);
   check(await page.locator('[data-act="buero-zurueck"]').count() === 1,
     'solange zu Hause nichts steht, gibt es den Weg zurück ins Büro-Workout');
   await page.click('[data-act="buero-zurueck"]');

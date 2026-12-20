@@ -64,6 +64,7 @@ sofern exercise-meta.json nichts Eigenes setzt – hier wird nur bestimmt, welch
 
 import collections
 import datetime
+import hashlib
 import itertools
 import json
 import math
@@ -389,6 +390,11 @@ if VARIANTE != 'standard':
 # Der eingecheckte Plan dieser Variante – Quelle für WK_NUR_TAGE, auch wenn
 # das Ergebnis woanders hingeht.
 QUELLE = OUT
+# Eine Lage für „Büro + Zuhause" (WK_LAGE, siehe HEIMABENDE weiter unten) ist
+# kein Plan, sondern eine zweite Verteilung desselben Plans – sie liegt
+# daneben, und tools/build-data.py hängt sie an ihn an.
+if os.environ.get('WK_LAGE'):
+    OUT = ROOT / 'tools' / 'plan-buero' / VARIANTE / f'{os.environ["WK_LAGE"]}.json'
 if os.environ.get('WK_OUT'):
     OUT = pathlib.Path(os.environ['WK_OUT'])
 #
@@ -979,7 +985,7 @@ def tages_spitzen(plan, shares, heim):
     """
     bw, teil = collections.Counter(), collections.Counter()
     for e in plan:
-        werktag = datetime.date.fromisoformat(e['date']).weekday() in BUERO_TAGE
+        werktag = buero_tag(datetime.date.fromisoformat(e['date']))
         b, t = collections.Counter(), collections.Counter()
         for it in e['ex']:
             ohne = it.get('bwSets', it['sets'])
@@ -1136,7 +1142,7 @@ def bw_verteilen(plan, gesamt, lo=2, hi=4, woche_max=None, vergleich=None, spitz
     if spitzen:
         bw_alt, teil_alt, heim, mit_hanteln = spitzen
         for k, js in sorted(je_einheit.items()):
-            werktag = datetime.date.fromisoformat(plan[k]['date']).weekday() in BUERO_TAGE
+            werktag = buero_tag(datetime.date.fromisoformat(plan[k]['date']))
             for m in gruppen:
                 ohne = {s[j]: anteil[auftritte[j][1]['id'], m] for j in js if anteil[auftritte[j][1]['id'], m]}
                 if ohne and m in bw_alt:
@@ -2523,20 +2529,61 @@ MAX_LUECKE = 8
 # tools/exercise-meta.json, dazu alles, dessen Fassung ohne Hanteln die
 # Klimmzugstange braucht. js/buero.js liest dasselbe Feld (über js/data.js),
 # und tests/test-heimabende.mjs hält beide Seiten zusammen. Was jemand in der
-# App für sich umstellt (`bueroWahl`), kennt der Plan nicht.
+# App für sich umstellt (`bueroWahl`), kennt die Rechnung hier nicht – die App
+# misst die fertigen Verteilungen aber mit seiner Zuordnung (js/lage.js).
 #
-# **Noch aus (Stand 20.12.2026).** Die ausgelieferten Pläne sind ohne die beiden
-# Kriterien verteilt, und ein Lauf ohne Schalter gibt sie Byte für Byte wieder.
-# Fest verteilt hilft es nur, solange die Einheiten auf Mo/Mi/Fr/Sa liegen –
-# nach einem ausgefallenen Tag wandern die Wochentage mit (catchUpPlan() in
-# js/plan.js), und die Einheit mit den meisten Heimübungen steht an einem
-# Werktag. Was daraus wird, steht in tools/entwurf/heimabende/STAND.md.
+# **Nicht im Plan, sondern daneben.** Die vier Pläne unter tools/plan*.json sind
+# ohne die beiden Kriterien verteilt und bleiben es: Ein Lauf ohne Schalter gibt
+# sie Byte für Byte wieder, und wer alles zu Hause macht, merkt von alldem
+# nichts. Für „Büro + Zuhause" entsteht je Plan eine eigene Verteilung derselben
+# Wochen – und zwar je **Lage**, weil die Wochentage nicht feststehen:
 #
-#     WK_HEIM=1 WK_NUR_TAGE=1 python3 tools/build-plan.py standard --report
+# Der Plan ist für Montag, Mittwoch, Freitag, Samstag gerechnet. Fällt ein
+# Trainingstag aus, schiebt die App den ganzen Rest um so viele Tage
+# (catchUpPlan() in js/plan.js) – die Abstände bleiben, die Wochentage wandern
+# mit. Tobi lag am 16.12.2026 im Takt, ließ Mittwoch und Donnerstag aus und
+# trainierte danach Mi/Fr/So/Mo: Die vierte Einheit der Woche, auf die eine
+# feste Verteilung die Heimübungen gelegt hätte, lag am Montag. Gemessen am
+# Cut: im Takt 3,00 → 2,05 Heim-Abende je Woche, um zwei Tage verschoben
+# 2,62 → 3,00, und 72 statt 47 Minuten Training zu Hause an Werktagen.
 #
-# rechnet mit den beiden Kriterien.
-HEIMABENDE = os.environ.get('WK_HEIM', '0') == '1'
+# Sieben Verschiebungen, fünf Lagen – es zählt nur, welche Einheiten der Woche
+# aufs Wochenende fallen:
+#
+#     WK_LAGE=4    Mo Mi Fr Sa   die vierte (im Takt)
+#     WK_LAGE=34   Di Do Sa So   die dritte und die vierte
+#     WK_LAGE=3    Mi Fr So Mo   die dritte
+#     WK_LAGE=2    Do Sa Mo Di · Fr So Di Mi   die zweite
+#     WK_LAGE=1    Sa Mo Mi Do · So Di Do Fr   die erste
+#
+#     WK_LAGE=4 python3 tools/build-plan.py cut
+#
+# schreibt tools/plan-buero/cut/4.json – nur die Tage neu, gegen den Plan
+# daneben gemessen (WK_NUR_TAGE gilt mit). tools/build-data.py bettet die Lagen
+# ein, und die App nimmt für jede noch nicht angefangene Woche die, die an den
+# echten Terminen am besten abschneidet (js/lage.js). tools/pruefung/
+# plan-buero.py hält jede Lage gegen ihren Plan.
+#
+# In einer Lage zählt auch der Umbau anders: nur, was zu Hause gemacht wird.
+# Im Büro wird nichts aufgebaut (siehe `ruest` in split_exakt()).
+LAGEN = {'4': 0, '34': 1, '3': 2, '2': 3, '1': 5}     # Lage -> Tage, um die der Plan verschoben ist
+LAGE = os.environ.get('WK_LAGE') or None
+if LAGE is not None and LAGE not in LAGEN:
+    sys.exit(f'Unbekannte Lage WK_LAGE={LAGE!r} – bekannt: {", ".join(LAGEN)}')
+HEIMABENDE = LAGE is not None
+VERSATZ = LAGEN.get(LAGE, 0)
 BUERO_TAGE = (0, 1, 2, 3, 4)     # Montag bis Freitag, wie bueroTag() in js/buero.js
+
+
+def buero_tag(datum):
+    """Liegt die Einheit mit diesem Plandatum auf einem Tag im Büro?
+
+    Ohne Lage der Wochentag des Plans. Mit Lage der Wochentag, auf dem die
+    Einheit dann wirklich liegt – der Plan um VERSATZ Tage verschoben.
+    """
+    return (datum.weekday() + VERSATZ) % 7 in BUERO_TAGE
+
+
 # Zum Nachmessen, was ein Abend mehr im Büro kosten würde: Mit WK_NUR_TAGE
 # behält jede Gruppe in jeder Woche mindestens ihre Termine aus dem Plan davor.
 # WK_TERMINE_MIN=2 verlangt davon höchstens zwei – dann darf eine Gruppe von
@@ -2557,12 +2604,35 @@ def zu_hause(v):
     return v.get('zuhause') or None
 
 
+def plan_stand(plan):
+    """Der Fingerabdruck eines Plans – welche Übung an welcher Nummer steht.
+
+    Dieselbe Rechnung wie `stand` in lies_plan() von tools/build-data.py; die
+    App vergleicht damit, ob sich hinter einer Nummer etwas geändert hat.
+    """
+    inhalt = ';'.join(f'{n + 1}:' + ','.join(it['id'] for it in e['ex']) for n, e in enumerate(plan))
+    return hashlib.sha256(inhalt.encode()).hexdigest()[:12]
+
+
+# Was die Verteilung einer Lage bestimmt: dieselben Felder, die
+# tools/pruefung/plan-frisch.py für die Pläne vergleicht, und dazu, was zu
+# Hause bleibt.
+LAGE_FELDER = ('dbShares', 'bwShares', 'tier', 'equip', 'dbWeight', 'bewegung', 'zuhause')
+
+
+def lage_eingaben(meta):
+    """Fingerabdruck der Eingaben, aus denen eine Lage gerechnet ist."""
+    daten = {k: {**{f: v.get(f) for f in LAGE_FELDER}, 'heim': zu_hause(v)} for k, v in sorted(meta.items())}
+    roh = json.dumps(daten, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
+    return hashlib.sha256(roh.encode('utf-8')).hexdigest()[:16]
+
+
 def heim_abende(plan, heim):
     """(Heim-Abende, Heimübungen an Werktagen, Heimübungen am Wochenende) eines Plans."""
     abende = werktags = wochenende = 0
     for s in plan:
         n = sum(1 for e in s['ex'] if e['id'] in heim)
-        if datetime.date.fromisoformat(s['date']).weekday() in BUERO_TAGE:
+        if buero_tag(datetime.date.fromisoformat(s['date'])):
             abende += 1 if n else 0
             werktags += n
         else:
@@ -3046,7 +3116,7 @@ def split_exakt(week, ids, shares, sessions, used, ruest_info, rang, termine, zu
                         M.zeile(terme, oben=grenze + 1e-6)
             for g, grenze in sorted(bezug.get('spitze_teil', {}).items()):
                 for d in T:
-                    if termine[d].weekday() not in BUERO_TAGE:
+                    if not buero_tag(termine[d]):
                         continue      # am Wochenende alles mit Hanteln – die Zeile oben
                     terme = {y[i, d]: G * (shares[i] if i in bezug['heim'] else BW_SHARES.get(i, {})).get(g, 0)
                              for i in alle}
@@ -3143,7 +3213,7 @@ def split_exakt(week, ids, shares, sessions, used, ruest_info, rang, termine, zu
         abende, daheim = {}, {}
         zu = [i for i in alle if i in heim]
         for d in T:
-            if not zu or termine[d].weekday() not in BUERO_TAGE:
+            if not zu or not buero_tag(termine[d]):
                 continue
             a = M.var()
             for i in zu:
@@ -3170,7 +3240,7 @@ def split_exakt(week, ids, shares, sessions, used, ruest_info, rang, termine, zu
             for d in T:
                 z = M.var()
                 for i in alle:
-                    if ruest_info[i][0] == p:
+                    if ruest_info[i][0] == p and aufgebaut(i, d):
                         M.zeile({z: 1, y[i, d]: -1}, 0)
                 ruest[z] = 1
         k['ruest'] = ruest
@@ -3180,6 +3250,16 @@ def split_exakt(week, ids, shares, sessions, used, ruest_info, rang, termine, zu
 
     def tage_aus(x, y):
         return [[i for i in alle if x[y[i, d]] > 0.5] for d in T]
+
+    def aufgebaut(i, d):
+        """Wird für Übung i am Tag d etwas aufgebaut?
+
+        Ohne Lage immer – der Plan zählt, als stünde jede Einheit ganz zu
+        Hause. In einer Lage (HEIMABENDE) nur, was zu Hause gemacht wird: an
+        einem Tag im Büro die Übungen für zu Hause, sonst alle. Die Übungen
+        fürs Büro laufen dort ohne Hanteln.
+        """
+        return not heim or i in heim or not buero_tag(termine[d])
 
     for locker in ((), ('abstand',), ('abstand', 'termine'), ('abstand', 'termine', 'erholung')):
         M, y, k = bauen(set(locker))
@@ -3195,17 +3275,24 @@ def split_exakt(week, ids, shares, sessions, used, ruest_info, rang, termine, zu
                 if not (ruest_fest or name == 'ruest'):
                     break
                 # Stimmt die Zählung der App an jedem Tag mit dem Programm?
+                # In einer Lage zählt nur, was an dem Tag zu Hause steht – und
+                # derselbe Tag ist im Büro etwas anderes als am Wochenende,
+                # deshalb gilt ein Aufschlag je Art des Tages.
                 neu = False
-                for tag in tage_aus(x, y):
-                    S = frozenset(tag)
-                    reihenfolge = sorted(tag, key=rang)
+                for d0, tag in enumerate(tage_aus(x, y)):
+                    art = bool(heim) and buero_tag(termine[d0])
+                    S = (frozenset(tag), art)
+                    daheim = [i for i in tag if aufgebaut(i, d0)]
+                    reihenfolge = sorted(daheim, key=rang)
                     echt = ruest_zaehlen(reihenfolge, ruest_info)
-                    naeherung = len({ruest_info[i][0] for i in tag if ruest_info[i][0]})
+                    naeherung = len({ruest_info[i][0] for i in daheim if ruest_info[i][0]})
                     if echt > naeherung and S not in aufschlag:
                         aufschlag[S] = echt - naeherung
                         for d in T:
+                            if (bool(heim) and buero_tag(termine[d])) != art:
+                                continue
                             u = M.var()
-                            M.zeile({u: 1, **{y[i, d]: (-1 if i in S else 1) for i in alle}}, 1 - len(S))
+                            M.zeile({u: 1, **{y[i, d]: (-1 if i in S[0] else 1) for i in alle}}, 1 - len(S[0]))
                             k['ruest'][u] = echt - naeherung
                         neu = True
                 if not neu:
@@ -3308,7 +3395,7 @@ def main():
     # sind; neu gerechnet wird allein Schritt 3, die Aufteilung jeder Woche auf
     # ihre Einheiten. Dafür reichen Sekunden statt einer Viertelstunde, und es
     # geht auch da, wo Schritt 1 heute nicht mehr reproduzierbar ist (Aufbau).
-    nur_tage = os.environ.get('WK_NUR_TAGE') == '1'
+    nur_tage = os.environ.get('WK_NUR_TAGE') == '1' or HEIMABENDE
     vergleichsplan = None
     if nur_tage:
         alt = json.loads(QUELLE.read_text(encoding='utf-8'))['plan']
@@ -3414,7 +3501,7 @@ def main():
     dichte_bw, dichte_teil = collections.Counter(), collections.Counter()
     for s in (vergleichsplan or []):
         tag, ohne, misch = collections.Counter(), collections.Counter(), collections.Counter()
-        werktag = datetime.date.fromisoformat(s['date']).weekday() in BUERO_TAGE
+        werktag = buero_tag(datetime.date.fromisoformat(s['date']))
         for it in s['ex']:
             for g, a in shares[it['id']].items():
                 tag[g] += it['sets'] * a
@@ -3580,7 +3667,17 @@ def main():
     if vergleichsplan:
         a0, w0, e0 = heim_abende(vergleichsplan, heim)
         zeile += f' (vorher {a0 / weeks:.2f} · {w0} · {e0})'
-    print(zeile + ('' if HEIMABENDE else ' – ohne die Kriterien gerechnet (WK_HEIM=1 schaltet sie ein)'))
+    print(zeile + (f' – Lage {LAGE}' if HEIMABENDE else ' – ohne die Kriterien gerechnet (WK_LAGE schaltet sie ein)'))
+
+    def umbau_daheim(p):
+        """Rüstvorgänge je Woche, wenn im Büro ohne Hanteln trainiert wird."""
+        n = 0
+        for s in p:
+            werktag = buero_tag(datetime.date.fromisoformat(s['date']))
+            n += ruest_zaehlen([it['id'] for it in s['ex'] if it['id'] in heim or not werktag], ruest_info)
+        return n / weeks
+    print(f'   Umbau je Woche, nur was zu Hause aufgebaut wird: {umbau_daheim(plan):.2f}'
+          + (f' (vorher {umbau_daheim(vergleichsplan):.2f})' if vergleichsplan else ''))
     if vorsorgen:
         print(f'   Vorsorge für die Folgewoche in {len(vorsorgen)} Woche(n): '
               + ', '.join(str(n + 1) for n in sorted(vorsorgen)))
@@ -3738,8 +3835,15 @@ def main():
     # Die Erholungsregel wandert ebenfalls mit: die App tauscht bei
     # Verletzungen Übungen aus und muss dabei dieselbe Schwelle einhalten wie
     # der Generator, sonst steht die Gruppe doch zweimal in 48 Stunden.
+    # Eine Lage sagt dazu, aus welchem Plan und aus welchen Eingaben sie
+    # gerechnet ist – tools/pruefung/plan-buero.py hält beides gegen den Stand
+    # von heute, damit ein neuer Plan nicht mit alten Lagen ausgeliefert wird.
+    herkunft = ({'lage': LAGE, 'basis': plan_stand(vergleichsplan), 'eingaben': lage_eingaben(meta)}
+                if HEIMABENDE else {})
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({'variante': VARIANTE,
                                'name': VARIANTEN[VARIANTE]['name'],
+                               **herkunft,
                                'target': ziele, 'derived': ergebnis, 'cap': CAP,
                                'rest': {'days': REST_DAYS, 'direct': DIRECT},
                                'plan': plan},

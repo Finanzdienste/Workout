@@ -194,7 +194,7 @@ const DEFAULT_STATE = {
   // vervollständigten – getrennt, weil beide Hinweise zugleich offen sein können.
   planUmbau: null,
   // { [workoutNo]: { db: {exId: [{w,done,wie}]}, bw: {...}, mode, startedOn,
-  //                   soll, nach, fest, festAus, festNetto, paare } }
+  //                   soll, nach, fest, festAus, festNetto, paare, lage } }
   // Je Satz:
   //   w    benutztes Gewicht, beim Abhaken mitgeschrieben
   //   done abgehakt
@@ -246,6 +246,15 @@ const DEFAULT_STATE = {
   //           Daran erkennt der Tagesabschluss, ob an einer Einheit von
   //           gestern eben noch trainiert wurde (über Mitternacht) oder ob sie
   //           liegt (lebenszeichen()). Gelesen nur über eintragZuletzt().
+  //   lage    nur an Planeinheiten, seit v297 und nur mit „Büro + Zuhause":
+  //           { l, p, ex } – die Verteilung, unter der diese Einheit
+  //           angefangen wurde ('b' für den Plan, sonst '4', '34', '3', '2',
+  //           '1'), ihre Stelle in der Woche (0 bis 3) und ihre Liste
+  //           [[id, sets, bwSets]] (js/lage.js). Fehlt, wenn es der Plan an
+  //           seiner eigenen Stelle war. Geschrieben mit dem ersten Handgriff
+  //           (syncStartedOn()), weg, wenn die Einheit wieder leer ist. Die
+  //           Einheit liest ihre Übungen ab da aus dem Vermerk, die übrigen
+  //           der Woche nehmen, was von der Verteilung noch offen ist.
   log: {},
 };
 
@@ -278,6 +287,22 @@ const ABGLEICH_HIER = ['tab', 'rest', 'fokusOffen', 'dauerhaft', 'lastBackup'];
 // Muss vor load() stehen: load() läuft schon bei der Modulauswertung, und eine
 // weiter unten deklarierte Variable wäre dort noch nicht initialisiert.
 let wandert = false;
+
+/**
+ * Zählt jede Änderung am Stand – für Zwischenergebnisse, die an ihm hängen und
+ * nicht bei jedem Lesen neu gerechnet werden sollen (wochenLagen() in
+ * js/lage.js). Zuhören allein reicht dafür nicht: Zwischen persist() und
+ * emit() wird schon gelesen.
+ *
+ * Auch das steht hier oben, aus demselben Grund wie `wandert`: Wandert beim
+ * Laden die Ablage einer früheren Runde in ihren eigenen Schlüssel, ruft die
+ * Modulauswertung persist() – und das zählt hier hoch. Weiter unten deklariert
+ * endete jeder Start mit einem solchen Stand in einem ReferenceError
+ * (gefunden von tests/test-heimabende.mjs, Abschnitt 9, bevor es ausgeliefert
+ * war).
+ */
+let standNummer = 0;
+export const standNr = () => standNummer;
 
 /**
  * Ein geschickter Stand, auf genau seine Felder und Typen gebracht.
@@ -665,6 +690,7 @@ function mitAblage(aendern) {
 }
 
 function persist() {
+  standNummer += 1;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(write, 120);
 }
@@ -941,11 +967,49 @@ export function startedOn(n) {
   return (e && e.startedOn) || null;
 }
 
+/**
+ * Wer sagt, unter welcher Verteilung eine Einheit gerade angefangen wird:
+ * `fn(n)` → { l, p, ex } oder null. Gesetzt von js/plan.js (der Speicher kennt
+ * den Plan nicht); ohne bleibt alles, wie es war.
+ */
+let lageGeber = null;
+export function setzeLageGeber(fn) { lageGeber = typeof fn === 'function' ? fn : null; }
+
+/**
+ * Büro + Zuhause (v297, js/lage.js): mit dem ersten Handgriff festhalten,
+ * unter welcher Verteilung die Einheit läuft – und wieder lösen, wenn sie leer
+ * ist.
+ *
+ * Vor dem Tag (`startedOn`): Gefragt wird, was vor diesem Handgriff galt. Eine
+ * Einheit, die schon einen Tag trägt, ist längst angefangen – für sie ist
+ * entschieden.
+ *
+ * Vermerkt wird nur, was nicht der Plan an seiner eigenen Stelle ist: Dann
+ * gibt der Geber null zurück. So steht bei allen, die nicht „Büro + Zuhause"
+ * trainieren, nichts Neues im Protokoll, und was vor v297 angefangen wurde,
+ * braucht keinen Umzug (lageFest() in js/lage.js liest „angefangen, ohne
+ * Vermerk" als den Plan selbst).
+ */
+function merkeLage(n, e) {
+  if (e.startedOn || !lageGeber || !/^\d+$/.test(String(n))) return;
+  const g = lageGeber(Number(n));
+  if (g && typeof g.l === 'string' && Array.isArray(g.ex) && g.ex.length) {
+    e.lage = { l: g.l, p: g.p, ex: g.ex.map((x) => [x[0], x[1], x[2]]) };
+  } else {
+    // Ein alter Vermerk an einer leeren Einheit (zurückgesetzt auf einem Gerät
+    // mit älterer App) gilt nicht mehr.
+    delete e.lage;
+  }
+}
+
 /** Hält fest, wann eine Einheit begonnen wurde, bzw. löst die Markierung wieder. */
 function syncStartedOn(n) {
   const e = state.log[n];
   if (!e) return;
-  if (isStarted(n)) {
+  const angefangen = isStarted(n);
+  if (angefangen || e.done) merkeLage(n, e);
+  else delete e.lage;
+  if (angefangen) {
     if (!e.startedOn) e.startedOn = todayISO();
   } else {
     delete e.startedOn;

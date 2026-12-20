@@ -52,6 +52,14 @@ jobs:
       - name: Pläne passen noch zu ihren Eingaben
         run: python3 tools/pruefung/plan-frisch.py
 
+      # Büro + Zuhause (v297): Neben jedem Plan liegen Verteilungen derselben
+      # Wochen, die Abende zu Hause sparen (tools/plan-buero/). Sie dürfen
+      # nichts kosten – dieselben Wochen, 48 Stunden, keine Gruppe seltener,
+      # mit längerer Pause oder stärkerem Tag – und müssen aus dem Plan
+      # gerechnet sein, der daneben liegt. Nachgemessen an den Dateien.
+      - name: Die Verteilungen für „Büro + Zuhause" kosten nichts
+        run: python3 tools/pruefung/plan-buero.py --bericht
+
       # Die Rechenschicht darf nicht wieder an der Anzeige hängen, und ein
       # neues Modul muss in beiden Listen stehen – im Bündel und im
       # Offline-Vorrat. Beides geht sonst still kaputt: js/ics.js fehlte

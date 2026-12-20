@@ -26,27 +26,34 @@ import * as store from './store.js';
 import { EX_BY_ID } from './uebung.js';
 import { addDays, parseISO, toISO } from './dates.js';
 
-/** Warum eine Übung von sich aus zu Hause bleibt – Schlüssel für BUERO_GRUND. */
-const HEIM_VORGABE = {
-  // Die Last ist hier der Reiz, und ohne Hantel gibt es keine, die reicht.
-  'goblet-squat': 'last',
-  'fersenerhoehter-goblet-squat': 'last',
-  'rumaenisches-kreuzheben': 'last',
-  'split-squat': 'last',
-  'hip-thrust': 'last',
-  'einarmiges-kh-rudern': 'last',
-  // Der Ersatz für Klimmzüge ohne Stange – „Flaschen usw … nie schwer genug".
-  'rucksack-rudern': 'last',
-  // Im Büro liegt Teppich, und auf Teppich rutscht nichts.
-  'sliding-leg-curl': 'boden',
-  'einbeiniger-sliding-leg-curl': 'boden',
-};
-
+/*
+ * Warum eine Übung von sich aus zu Hause bleibt, steht seit v297 bei der
+ * Übung selbst: `zuhause` in tools/exercise-meta.json (über js/data.js).
+ *
+ *   last   Die Last ist der Reiz, und ohne Hantel gibt es keine, die reicht:
+ *          Goblet Squat (beide), Rumänisches Kreuzheben, Split Squat, Hip
+ *          Thrust, Rudern – und das Rucksack-Rudern, der Ersatz für Klimmzüge
+ *          ohne Stange („Flaschen usw … nie schwer genug").
+ *   boden  Im Büro liegt Teppich, und auf Teppich rutscht nichts: beide
+ *          Sliding Leg Curls.
+ *
+ * Bis v296 stand die Tabelle hier. Umgezogen ist sie, weil die Wochen bei
+ * „Büro + Zuhause" jetzt nach ihr verteilt werden – möglichst wenige Abende
+ * zu Hause (HEIMABENDE in tools/build-plan.py, js/lage.js) – und zwei Listen
+ * irgendwann zwei Meinungen sind. tests/test-heimabende.mjs hält App und
+ * Generator zusammen.
+ */
 export const BUERO_GRUND = {
   stange: 'braucht die Klimmzugstange',
   last: 'mit Hanteln deutlich schwerer',
   boden: 'braucht glatten Boden',
 };
+
+/** Der Grund aus den Übungsdaten – oder null. */
+function heimVorgabe(exId) {
+  const ex = EX_BY_ID.get(exId);
+  return (ex && ex.zuhause) || null;
+}
 
 /** Braucht die Bodyweight-Fassung die Klimmzugstange? Dann nie im Büro. */
 export function bueroStange(exId) {
@@ -57,7 +64,7 @@ export function bueroStange(exId) {
 /** Der Grund, aus dem eine Übung von sich aus zu Hause bleibt – oder null. */
 export function bueroVorgabeGrund(exId) {
   if (bueroStange(exId)) return 'stange';
-  return HEIM_VORGABE[exId] || null;
+  return heimVorgabe(exId);
 }
 
 /** Gehört diese Übung ins Büro? Die eigene Wahl gilt vor der Vorgabe. */
@@ -66,7 +73,7 @@ export function bueroTauglich(exId) {
   const wahl = (store.getState().bueroWahl || {})[exId];
   if (wahl === 'buero') return true;
   if (wahl === 'heim') return false;
-  return !HEIM_VORGABE[exId];
+  return !heimVorgabe(exId);
 }
 
 /** Ist „Büro + Zuhause" gewählt? Nur mit Hanteln – ohne gibt es keinen zweiten Teil. */

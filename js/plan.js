@@ -20,6 +20,7 @@ import { esc } from './text.js';
 import { ruestOrderStabil } from './gewichte.js';
 import { nichtsAbgewaehlt, uebungGeht, vorratFassung } from './vorrat.js';
 import { BUERO_BIS, bueroAn, bueroTag, bueroTauglich } from './buero.js';
+import { lageBeimAnfang, lagePlan, lageSignatur } from './lage.js';
 import { satzZahlIm } from './stufen.js';
 import { figurGeraet } from './figure.js';
 
@@ -439,6 +440,11 @@ export const planCache = { key: null, list: null, notes: null };
 // innerhalb *eines* Renderdurchlaufs.
 store.subscribe(() => { planCache.key = null; bindung.key = null; });
 
+// Büro + Zuhause (v297, js/lage.js): Mit dem ersten Handgriff einer Einheit
+// hält der Speicher fest, unter welcher Verteilung sie läuft – samt ihrer
+// Liste. Der Speicher kennt den Plan nicht, deshalb fragt er hier.
+store.setzeLageGeber(lageBeimAnfang);
+
 export function adjustedPlan() {
   const act = activeInjuries();
   const term = termine();
@@ -446,7 +452,9 @@ export function adjustedPlan() {
   // hängen zusätzlich daran, wann tatsächlich trainiert wurde – deshalb wird
   // der Zwischenstand bei jeder Zustandsänderung verworfen (siehe oben),
   // statt hier eine Signatur über den ganzen Verlauf zu bilden.
-  const key = `${act.join(',')}|${store.getState().shift}|${term.length}`;
+  // … und die Verteilung der Wochen bei „Büro + Zuhause" (js/lage.js): Mit ihr
+  // steht hinter derselben Nummer eine andere Liste.
+  const key = `${act.join(',')}|${store.getState().shift}|${term.length}|${lageSignatur()}`;
   if (planCache.key === key) return planCache.list;
 
   const list = [];
@@ -818,7 +826,10 @@ function stufenFassung(ex, m, n) {
     const roh = m === 'bw' && it.bwSets ? it.bwSets : it.sets;
     // Getauscht wird über `from` (Beschwerde) und `statt` (Stufe); die
     // Satzzahl gehört zum Eintrag im Plan, also zu dessen Übung.
-    const sets = satzZahlIm(PLAN, n, it.from || it.statt || it.id, roh, m);
+    // Über den Plan, wie er jetzt gilt (lagePlan() in js/lage.js):
+    // satzZahlIm() merkt sich die Verteilung je Plan, und `PLAN` selbst
+    // liefert mit „Büro + Zuhause" je nach Woche andere Listen.
+    const sets = satzZahlIm(lagePlan(), n, it.from || it.statt || it.id, roh, m);
     return sets === it.sets ? it : { ...it, sets };
   });
 }

@@ -48,6 +48,7 @@ import {
 } from './plan.js';
 import { bilanzAus, pruefeAufstieg, rundenBilanz } from './bilanz.js';
 import { EX_BY_ID } from './uebung.js';
+import { lageEigeneListe } from './lage.js';
 import { satzZahl } from './stufen.js';
 import { ruestOrder, ruestSchritte } from './gewichte.js';
 import { paare } from './supersatz.js';
@@ -378,7 +379,10 @@ function festeListen(log, grundModus, vorher = null, protokollStand = '') {
  * was schon im Protokoll steht (vorherFassung() in js/plan.js).
  */
 function vorherListe(vorher, n, mode) {
-  const liste = vorher && vorher.ex[Number(n) - 1];
+  // Unter einer Verteilung für „Büro + Zuhause" angefangen (js/lage.js): Dann
+  // stand an jenem Tag nicht die Liste des Plans davor da, sondern die aus dem
+  // Vermerk der Einheit.
+  const liste = lageEigeneListe(Number(n)) || (vorher && vorher.ex[Number(n) - 1]);
   if (!liste) return null;
   const fassung = vorherFassung(Number(n), liste, mode);
   return fassung.length ? fassung : null;

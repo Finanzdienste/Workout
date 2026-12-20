@@ -5070,7 +5070,10 @@ Einheit):
 - „Heute zu Hause machen" verlegt eine Übung in den Heimteil – die Aufgabe
   wächst um sie (Tobis Fall: 2 im Büro, 3 zu Hause).
 - gleich zu Hause angefangen („Alles zu Hause") → die ganze Einheit.
-- Bliebe zu Hause nichts, gilt die ganze Einheit (kein Tag ohne Termin).
+- Bliebe zu Hause nichts, galt bis v296 die ganze Einheit (kein Tag ohne
+  Termin). Seit v297 steht an so einem Tag auf dem Handy nichts – das ist
+  seitdem keine Ausnahme mehr, sondern etwa jeder Freitag (unten, „Jede Woche
+  so gelegt, dass wenig für abends bleibt").
 - Der Termin ist entsprechend kürzer (`dauer`); „1 Übung" und „1 Satz"
   statt „1 Übungen" (`terminText()` in `js/ics.js`).
 
@@ -6624,6 +6627,229 @@ Geprüft in `tests/test-vorrat.mjs`: Tobis Fall mit frischem Zustand (Hanteln,
 Bänder und Stange abgewählt, in *Was da ist* auf *Bodyweight* – vorn
 „Bodyweight · …", der Startknopf sagt Bodyweight), dazu das Umstellen hin und
 zurück, die Liste je Modus und der Fokus; gegen v271 5 von 37 Prüfungen rot.
+
+### Büro + Zuhause: jede Woche so gelegt, dass wenig für abends bleibt (v297)
+
+    „Kann man nicht den ganzen Plan generell so umstellen dass möglichst viele
+     Übungen im Büro machen Kann und die Übungen die nicht im Büro gehen
+     möglichst aufs Wochenende schieben?" (Tobi, 18.12.2026)
+
+**Vorher** stand in jeder Einheit wenigstens eine Übung, die zu Hause bleibt
+(Klimmzugstange, schwere Hantel, glatter Boden): An jedem der drei Bürotage
+einer Woche war abends noch etwas dran, und am Samstag stand am wenigsten
+davon. Im Cut 166 Auftritte von Heimübungen an Werktagen, 15 am Samstag.
+
+**Der erste Vorschlag war falsch**, und die Antwort darauf steht seitdem als
+Regel in `CLAUDE.md` („Mehrere Ziele, eine Rangfolge"). Vorgeschlagen war,
+Beine und Rücken aufs Wochenende zu legen – Gesäß an zwei Tagen
+hintereinander:
+
+    „Ist das nicht komplett scheiße? „Gesäß zwei Tage hintereinander" Du
+     vergisst irgendwie immer, dass wir mehrere Ziele haben nach denen wir
+     optimieren. Immer wenn ich dir was neues nenne optimierst du danach und
+     lässt alles andere fast außen vor. Über allem steht möglichst großer
+     Muskelaufbau. Es geht nur darum, innerhalb dieses Ziels verschiedene
+     Unterziele gegeneinander zu optimieren, aber natürlich möglichst so dass
+     man möglichst wenig bei einem ziel aufgeben muss um was beim anderen ziel
+     erreichen zu können"
+
+Also: „möglichst wenige Abende zu Hause" ist ein Kriterium **unter** allem,
+was den Muskelaufbau trägt, und wird nur so weit erfüllt, wie es dort nichts
+kostet („ja bau das so", 20.12.).
+
+**Jetzt, in drei Schichten.**
+
+1. **Was zu Hause bleibt, steht an einer Stelle.** `zuhause` in
+   `tools/exercise-meta.json` (`last`: Goblet Squat, fersenerhöhter Goblet
+   Squat, Rumänisches Kreuzheben, Split Squat, Hip Thrust, einarmiges
+   KH-Rudern, Rucksack-Rudern; `boden`: beide Sliding Leg Curls), dazu alles,
+   was ohne Hanteln die Klimmzugstange braucht. Bis v296 lag die Tabelle in
+   `js/buero.js`; jetzt lesen sie der Generator und die App (`heimVorgabe()`
+   über `EX_BY_ID`).
+
+2. **Der Generator verteilt die Wochen neu – dieselben Wochen.**
+   `WK_LAGE=<lage> python3 tools/build-plan.py <plan>` (alle zusammen:
+   `sh tools/plan-buero.sh`, braucht scipy) nimmt den ausgelieferten Plan,
+   lässt jede Woche, wie sie ist – dieselben Übungen, dieselben Sätze,
+   dieselben Termine –, und verteilt nur neu, an welchem der vier Tage eine
+   Übung steht. Fest verlangt, Woche für Woche gegen den Plan: nicht öfter
+   dieselbe Bewegung zweimal in einer Einheit, keine Einheit länger oder
+   kürzer als die längste und kürzeste der Woche, 48 Stunden mit Hanteln,
+   ohne und geteilt, je Gruppe mindestens so viele Termine, kein größerer
+   Abstand als der größte im Plan, mit Hanteln kein stärkerer Tag je Gruppe
+   (`spitze`). Erst dahinter, in der Rangfolge von `split_exakt()`:
+   `heimabende` (Bürotage mit wenigstens einer Heimübung), dann
+   `heimuebungen` (Heimübungen an Bürotagen), dann wie bisher die Umbauten
+   (in einer Lage zählt nur, was zu Hause aufgebaut wird). Hält eine Woche den
+   Abstand nicht mehr, weil die davor zu viel nach hinten gelegt hat, geht der
+   Lauf eine Woche zurück und sorgt dort vor (`vorsorgen`), statt etwas zu
+   lockern – in keinem der 19 Läufe steht „gelockert". Das Ergebnis liegt
+   unter `tools/plan-buero/<plan>/<lage>.json`, nicht im Plan: Wer alles zu
+   Hause oder alles ohne Hanteln macht, bekommt den Plan, wie er dasteht –
+   `tools/plan*.json` und ihr Stand sind unverändert. Nachgerechnet am 20.12.
+   nach dem Umbau: Ohne `WK_LAGE` verteilt der Generator die Tage des Cut
+   wieder genau so (84 von 84 Einheiten gleich).
+
+3. **Fünf Lagen, weil die Wochentage wandern.** Der Plan ist für Montag,
+   Mittwoch, Freitag, Samstag gerechnet. Fällt ein Tag aus, schiebt
+   `catchUpPlan()` den ganzen Rest: Die Abstände bleiben, die Wochentage
+   nicht (Tobi lag am 16.12. im Takt, ließ Mittwoch und Donnerstag aus und
+   trainierte danach Mi/Fr/So/Mo). Eine einzige Verteilung „Heimübungen auf
+   die vierte Einheit" läge dann am Montagabend – in seiner Lage schlechter
+   als der alte Plan. Deshalb je Plan eine Verteilung für jede Lage des
+   Wochenendes, benannt nach der Einheit der Woche, die darauf fällt: `4`
+   (im Takt), `34` (einen Tag später: Di/Do/Sa/So), `3`, `2`, `1`.
+
+       „Mach 1 aber wenn du irgendwie nen weg findest, es schlauer zu machen,
+        mach es" (20.12., auf die Wahl „die App passt sich an" oder „so lassen")
+
+**Die App wählt nicht nach dem Wochentag, sie misst** (`js/lage.js`,
+`lagenRechnen()`). Für jede noch nicht angefangene Woche hält sie den Plan
+selbst und jede Lage an die echten Termine und nimmt die beste – in dieser
+Reihenfolge, kleiner ist besser:
+
+1. keine Gruppe an zwei Tagen hintereinander direkt (48 Stunden);
+2. keine Gruppe in dieser Woche seltener direkt dran, als der Plan sie an
+   denselben Tagen hätte;
+3. Tage über dem größten Abstand der Gruppe im Plan (`abstand` in
+   `js/data.js`), über alle Gruppen – und die Woche danach mitgedacht;
+4. kein Tag gibt einer Gruppe mehr als ihr stärkster im Plan (`spitze`);
+5. Abende zu Hause: Tage im Büro mit wenigstens einer Heimübung;
+6. Heimübungen an diesen Tagen;
+7. sonst der Plan selbst.
+
+1 bis 4 werden auf zwei Wegen gemessen, und beide zählen: so, wie die Woche
+geteilt läuft (im Büro ohne Hanteln), und ganz mit Hanteln (wer an einem
+Bürotag *Alles zu Hause* tippt). Der Plan ist immer unter den Bewerbern –
+schlechter als er kann die Wahl bei 1 bis 4 nie sein. Das ist der „schlauere
+Weg": Ein Feiertag am Freitag (`bueroTag()`), die eigene Zuordnung unter
+*Mehr* (`bueroWahl`) und das, was zuletzt wirklich trainiert wurde, zählen von
+selbst mit, und eine Lage wird auch dort genommen, wofür sie nicht gerechnet
+war, wenn sie dort besser liegt und nichts kostet. An den Rest der App kommt
+es über eine Stelle: `w.ex` jeder Einheit des Plans ist seit v297 eine
+berechnete Eigenschaft und liefert die Liste, die jetzt gilt – alle, die die
+Übungen einer Einheit lesen, sehen dieselbe.
+
+**Gerechnet wird selten.** Ein Durchgang misst rund tausend Wochen (jede
+Verteilung mit der Woche danach, auf zwei Wegen). Die erste Fassung ging dafür
+über die Datumsfunktionen und brauchte 120 ms – bei jedem abgehakten Satz;
+aufgefallen beim Nachmessen vor der Auslieferung. Jetzt stehen Tage, Bürotage
+und je Liste ihre Treffer auf Vorrat (`lageTag()`, `lageBild()`), ein
+Durchgang braucht 8 ms, und er läuft nur, wenn sich ändert, woran die Wahl
+hängt (`lageEingang()`: die Verschiebung, die Wahl unter *Mehr*, Tag und
+Vermerk der angefangenen Einheiten). Der zweite abgehakte Satz, ein Gewicht,
+die Pause kosten 0,01 ms.
+
+**Eine angefangene Woche behält ihre Übungen.** Mit dem ersten Handgriff
+schreibt `syncStartedOn()` (`js/store.js`) an die Einheit, unter welcher
+Verteilung sie läuft: `log[n].lage = { l, p, ex }` – Lage, Stelle in der
+Woche, Liste. Ab da liest die Einheit ihre Übungen aus dem Vermerk und hängt
+an keiner späteren Rechnung mehr; die übrigen Einheiten der Woche nehmen, was
+von der Verteilung noch offen ist. Nur wo es nicht der Plan an seiner eigenen
+Stelle ist: Ohne „Büro + Zuhause" entsteht nie ein Vermerk, und eine Woche,
+die vor v297 angefangen wurde (angefangen, ohne Vermerk), bleibt beim Plan.
+Zurückgenommen ist der Vermerk wieder weg. Bei einem Planwechsel wird eine so
+angefangene Einheit aus ihrer eigenen Liste festgeschrieben
+(`vorherListe()` in `js/tagstart.js`).
+
+**Fällt mittendrin ein Tag aus, tauschen die restlichen Einheiten.** Die
+Übungen der Woche stehen fest, die Reihenfolge der noch offenen Einheiten
+nicht: Die App probiert jede Reihenfolge der offenen Stellen und nimmt nach
+derselben Rangfolge die beste. Ganze Einheiten – Länge, Sätze und Bewegungen
+jeder Einheit bleiben, wie der Generator sie verteilt hat. Gemessen am Cut:
+Woche im Takt angefangen (Mo 2 Heimübungen, Mi 2, Fr 0, Sa 5), Mittwoch und
+Donnerstag verpasst → Mo 2, Fr 2, **So 5, Mo 0** statt So 0, Mo 5.
+
+**Ein Tag ganz im Büro** ist seitdem die Regel (im Cut im Takt etwa jeder
+vierte Bürotag, meist der Freitag – 16 in den 21 Wochen ab dem 14.12.). Der
+letzte Satz im Büro schließt dann den Tag ab (`heimOffen()`),
+und im Kalender „Workout" und in To Do steht für ihn nichts – zu Hause ist
+nichts dran (`zuHause()` in `js/kalender.js` gibt eine leere Liste zurück;
+bis v296 galt in dem Fall die ganze Einheit, „ein Tag ohne Termin sähe aus
+wie ein Ruhetag", das war damals die Ausnahme). Das Büro-Workout steht
+weiter als Aufgabe im Arbeits-Outlook. Wird im Büro nichts gemacht, steht ab
+16 Uhr die ganze Einheit da, wie bisher. Unter *Mehr → Womit trainierst du*
+sagt eine Zeile, was die laufende Woche für abends lässt („Diese Woche.
+Abends zu Hause: Montag 2 Übungen und Mittwoch 2 Übungen. Freitag ist ganz
+Büro. Samstag: alles zu Hause.", `bueroWocheZeile()`).
+
+**Was es bringt** (Abende zu Hause je Woche und Heimübungen an Bürotagen;
+links der Plan in derselben Lage, rechts die Verteilung – aus
+`python3 tools/pruefung/plan-buero.py --bericht`):
+
+| Lage | Aufbau | Bauch-Beine-Po | Cut | Oberkörper |
+|---|---|---|---|---|
+| `4` Mo Mi Fr Sa | 3,00 → 1,95 · 147 → 89 | 3,00 → 2,10 · 219 → 133 | 3,00 → 2,05 · 166 → 90 | 3,00 → 2,14 · 169 → 95 |
+| `34` Di Do Sa So | 2,00 → 1,86 · 99 → 82 | 2,00 → 2,00 · 139 → 107 | 2,00 → 2,00 · 107 → 73 | 2,00 → 2,00 · 105 → 92 |
+| `3` Mi Fr So Mo | 3,00 → 1,86 · 136 → 90 | – | 2,62 → 2,00 · 122 → 89 | 2,76 → 2,14 · 125 → 92 |
+| `2` Do Sa Mo Di | 3,00 → 1,86 · 136 → 99 | 3,00 → 2,10 · 184 → 151 | 2,62 → 2,00 · 134 → 98 | 2,76 → 2,05 · 138 → 116 |
+| `1` Sa Mo Mi Do | 3,00 → 1,81 · 133 → 99 | 3,00 → 2,10 · 187 → 152 | 2,62 → 2,00 · 121 → 97 | 2,76 → 2,05 · 135 → 107 |
+
+In der App, mit den echten Feiertagen (25.12. und 1.1. sind Freitage), im
+Takt: Aufbau 61 → 40 Abende in 21 Wochen, Bauch-Beine-Po 61 → 46, Cut 61 →
+45 (2,14 je Woche), Oberkörper 61 → 45. Cut mit 19 zufällig ausgefallenen
+Tagen: 54 → 44 Abende, 130 → 104 Heimübungen an Bürotagen, und 86 statt 110
+Tage über dem größten Abstand – weil die Wahl bei jedem Ausfall zuerst auf
+den Abstand sieht, steht der Muskelaufbau nach Ausfällen sogar etwas besser
+da als mit dem Plan allein.
+
+**Was nicht geht, und was es gekostet hätte.** Geschätzt war „vermutlich ein
+Abend statt drei" – es sind zwei. Das Gesäß kommt im Cut dreimal die Woche
+dran, alle seine Übungen bleiben zu Hause, und Freitag und Samstag liegen für
+dieselbe Gruppe zu dicht. Mit Abstrichen (`WK_TERMINE_MIN=2`: Gesäß 2,71 →
+2,19 Termine je Woche, Rücken 2,57 → 2,33) käme der Aufbau auf 1,33 Abende,
+der Cut nur auf 1,90 – nicht genommen, Tobi so gesagt. Für Bauch-Beine-Po
+gibt es die Lage `3` nicht: Mit ihren Tagen fand der Generator keine
+Verteilung der Sätze ohne Hanteln unter der stärksten Woche des Plans
+(`tools/plan-buero/bbp/3.fehlt` nennt den Grund). Lieber keine als eine, die
+etwas kostet – die App wählt in so einer Woche unter den übrigen. Der
+stärkste Tag *ohne Hanteln und geteilt* liegt in drei Lagen um Bruchteile
+eines Satzes über dem des Plans (Bauch-Beine-Po `4` und `1`: Schulter vorn
+5,65 statt 5,35, Nacken 5,70 statt 5,55; Oberkörper `4` ohne Hanteln: Bauch
+4,30 statt 4,20); der Generator nimmt das hin, wenn es mit den Tagen nicht
+anders geht („weniger geht mit diesen Tagen nicht"), und die App nimmt eine
+solche Woche nicht, solange es eine ohne gibt (Rang 4). Im Cut und im Aufbau
+kommt es nicht vor.
+
+**Ein Fehler, den der Test vor der Auslieferung fand:** Der Zähler der
+Änderungen (`standNummer`, daran hängt die gemerkte Wahl) stand in
+`js/store.js` unter `load()`. Wandert beim Start die Ablage einer früheren
+Runde in ihren eigenen Schlüssel, ruft schon die Modulauswertung `persist()`
+– jeder Start mit einem solchen Stand wäre in einem ReferenceError geendet.
+Er steht jetzt oben neben `wandert`.
+
+**Geprüft.**
+- `tools/pruefung/plan-buero.py` (neues Tor, in `tore.sh` und in CI): misst
+  jede Lage an der fertigen Datei gegen ihren Plan – dieselben Wochen und
+  Termine, Länge der Einheiten, 48 Stunden in allen drei Arten zu
+  trainieren, Termine je Gruppe und Woche, größter Abstand, stärkster Tag
+  mit Hanteln, ohne Hanteln Ziel, Obergrenze und stärkste Woche, doppelte
+  Bewegungen, nicht mehr Abende als der Plan – und ob sie aus dem Plan und
+  den Eingaben gerechnet ist, die daneben liegen (`basis`, `eingaben`). Eine
+  fehlende Lage braucht ihr `<lage>.fehlt` mit Grund. **Nach jedem
+  Planwechsel und nach jeder Änderung an Anteilen, Gerät, Bewegung oder
+  `zuhause`: `sh tools/plan-buero.sh`** (rund eine Stunde), dann
+  `build-data.py` und `build-single.py` – vorher schlägt das Tor an.
+- `tests/test-heimabende.mjs` (97 Prüfungen, gegen v296 rot – 18 davon,
+  dann fehlt dort das Modul): ohne die Wahl
+  steht in allen vier Plänen jede Einheit da wie in `tools/plan*.json`, und
+  ein Training schreibt keinen Vermerk; mit der Wahl im Takt und um 1 bis 6
+  Tage verschoben jede Woche vollständig, 48 Stunden, Abstände, Termine,
+  weniger Abende; Feiertag; der Vermerk über die Bedienung, ohne Netz; der
+  Tausch nach zwei verpassten Tagen; Tag für Tag durch den Plan mit 19
+  Ausfällen; der reine Büro-Tag samt Kalender; Altbestand, verwaister
+  Vermerk, zwei Geräte mit Vermerken, die nicht zusammenpassen;
+  „Fortgeschritten"; die Zeile unter *Mehr*.
+- `tests/test-buero.mjs` (Abschnitt 2: an einem Bürotag hat jede Einheit
+  etwas fürs Büro, am Wochenende gibt es Einheiten ganz für zu Hause;
+  Abschnitt 10 rechnet mit drei Büro-Übungen statt zwei) und
+  `tests/test-kalender-vorschau.mjs`, Abschnitt 8 (der Testtag hat drei
+  Übungen im Büro, reine Büro-Tage fehlen im Kalender).
+
+**Noch nicht gesehen:** eine echte Woche auf Tobis Handy. Seine laufende
+Woche (Einheiten 21 bis 24) ist vor v297 angefangen und bleibt beim Plan; die
+neue Verteilung gilt ab der nächsten, deren erste Einheit auf Mittwoch, den
+23.12. fällt.
 
 ### Büro + Zuhause: eine Einheit, zwei Workouts (v279, v281, v296)
 

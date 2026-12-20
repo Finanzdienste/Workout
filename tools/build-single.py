@@ -60,6 +60,10 @@ MODULES = ['js/dates.js',
            # buero.js vor plan.js: teilung() fragt dort, welche Uebung ins Buero
            # gehoert (v279).
            'js/buero.js',
+           # lage.js nach buero.js und vor plan.js (v297): Es fragt bueroTag()
+           # und bueroTauglich(), und es macht aus `ex` jeder Einheit eine
+           # berechnete Eigenschaft – das muss stehen, bevor plan.js rechnet.
+           'js/lage.js',
            # aktivitaeten.js vor termine.js: Der Katalog sagt, welche Gruppen
            # eine Aktivitaet an welchem Tag trifft; termine.js fragt ihn.
            'js/aktivitaeten.js',

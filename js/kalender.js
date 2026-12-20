@@ -97,8 +97,19 @@ function posten(n, zusatz) {
  *     fertig wurde (heimSicht): Was dort liegen blieb, kommt zu Hause dazu.
  *
  * Eine Übung, die „heute zu Hause" verlegt ist, zählt in teilung() schon zum
- * Heimteil. Bliebe zu Hause nichts übrig, gilt die ganze Einheit – ein Tag
- * ohne Termin sähe aus wie ein Ruhetag.
+ * Heimteil.
+ *
+ * Bleibt zu Hause nichts übrig, ist die Liste leer – und der Tag hat auf dem
+ * Handy keinen Termin und keine Aufgabe (seit v297). Bis v296 galt dann die
+ * ganze Einheit, „ein Tag ohne Termin sähe aus wie ein Ruhetag": Das war die
+ * Ausnahme (wer von Hand alles ins Büro gelegt hatte). Seit die Übungen jeder
+ * Woche so liegen, dass möglichst wenig für abends bleibt (js/lage.js), ist
+ * es die Regel – etwa jeder Freitag –, und „Workout · 5 Übungen" in To Do
+ * hieße an so einem Tag, zu Hause sei noch etwas zu tun. Das Büro-Workout
+ * steht weiter im Arbeits-Outlook (bueroText() in js/kalender-vorschau.js).
+ * Wird im Büro nicht trainiert, steht ab 16 Uhr wieder die ganze Einheit da
+ * (bueroVorgabe() gibt dann null zurück), und was im Büro liegen blieb, steht
+ * nach dessen Ende im Rest (heimSicht).
  */
 function zuHause(n) {
   let heim = null;
@@ -109,7 +120,7 @@ function zuHause(n) {
     const t = bueroVorgabe(n);
     if (t) heim = t.heim;
   }
-  return heim && heim.length ? heim.map((it) => resolve(it, 'db')) : null;
+  return heim ? heim.map((it) => resolve(it, 'db')) : null;
 }
 
 /**
