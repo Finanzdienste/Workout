@@ -1,0 +1,343 @@
+{
+ "goblet-squat": {
+  "db": "Goblet Squat",
+  "bw": "1½-Wdh. Bodyweight Squat",
+  "bwEquip": "Ohne Gerät",
+  "braucht": [],
+  "grund": "last",
+  "nurErsatz": false
+ },
+ "sliding-leg-curl": {
+  "db": "Sliding Leg Curl",
+  "bw": "Sliding Leg Curl",
+  "bwEquip": "Handtuch, glatter Boden",
+  "braucht": [],
+  "grund": "boden",
+  "nurErsatz": false
+ },
+ "gewichtete-liegestuetze": {
+  "db": "Gewichtete Liegestütze",
+  "bw": "Langsame Liegestütze (3 s ablassen)",
+  "bwEquip": "Ohne Gerät (optional zwei Bücherstapel)",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "chin-ups": {
+  "db": "Chin-ups",
+  "bw": "Chin-ups",
+  "bwEquip": "Klimmzugstange (+ Stuhl)",
+  "braucht": [
+   "stange"
+  ],
+  "grund": "stange",
+  "nurErsatz": false
+ },
+ "sitzendes-seitheben": {
+  "db": "Sitzendes Seitheben",
+  "bw": "Sitzendes Band-Seitheben",
+  "bwEquip": "Loop-Band + Stuhl",
+  "braucht": [
+   "band"
+  ],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "liegende-trizepsstrecker": {
+  "db": "Überkopf-Trizepsstrecker",
+  "bw": "Überkopf-Trizepsstrecker am Band",
+  "bwEquip": "Loop-Band + Stuhl",
+  "braucht": [
+   "band"
+  ],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "einbeiniges-stehendes-wadenheben": {
+  "db": "Einbeiniges stehendes Wadenheben",
+  "bw": "Einbeiniges Wadenheben",
+  "bwEquip": "Treppenstufe",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "wadenheben-gebeugtes-knie": {
+  "db": "Sitzendes Wadenheben",
+  "bw": "Einbeiniges Wadenheben mit gebeugtem Knie",
+  "bwEquip": "Treppenstufe",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "fersenerhoehter-goblet-squat": {
+  "db": "Fersenerhöhter Goblet Squat",
+  "bw": "Fersenerhöhter 1½-Wdh. Bodyweight Squat",
+  "bwEquip": "festes Buch",
+  "braucht": [],
+  "grund": "last",
+  "nurErsatz": false
+ },
+ "sz-curls": {
+  "db": "SZ-Curls",
+  "bw": "Band-Curls",
+  "bwEquip": "Loop-Band",
+  "braucht": [
+   "band"
+  ],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "gewichtete-crunches": {
+  "db": "Gewichtete Crunches",
+  "bw": "Crunches",
+  "bwEquip": "Ohne Gerät",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "einbeiniger-sliding-leg-curl": {
+  "db": "Einbeiniger Sliding Leg Curl",
+  "bw": "Einbeiniger Sliding Leg Curl",
+  "bwEquip": "Handtuch, glatter Boden",
+  "braucht": [],
+  "grund": "boden",
+  "nurErsatz": false
+ },
+ "fuesse-erhoehte-liegestuetze": {
+  "db": "Füße-erhöhte Liegestütze",
+  "bw": "Füße-erhöhte Liegestütze",
+  "bwEquip": "Stuhl",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "floor-press": {
+  "db": "Floor Press",
+  "bw": "Liegestütze",
+  "bwEquip": "Ohne Gerät",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "einarmiges-kh-rudern": {
+  "db": "Langhantelrudern",
+  "bw": "Vorgebeugtes Band-Rudern",
+  "bwEquip": "Loop-Band",
+  "braucht": [
+   "band"
+  ],
+  "grund": "last",
+  "nurErsatz": false
+ },
+ "hip-thrust": {
+  "db": "Hip Thrust",
+  "bw": "Einbeiniger Hip Thrust",
+  "bwEquip": "Sofakante",
+  "braucht": [],
+  "grund": "last",
+  "nurErsatz": false
+ },
+ "reverse-fly": {
+  "db": "Reverse Fly",
+  "bw": "Vorgebeugtes Band-Reverse-Fly",
+  "bwEquip": "Loop-Band",
+  "braucht": [
+   "band"
+  ],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "pull-ups": {
+  "db": "Pull-ups",
+  "bw": "Pull-ups",
+  "bwEquip": "Klimmzugstange (+ Stuhl)",
+  "braucht": [
+   "stange"
+  ],
+  "grund": "stange",
+  "nurErsatz": false
+ },
+ "band-seitheben": {
+  "db": "Band-Seitheben",
+  "bw": "Band-Seitheben",
+  "bwEquip": "Loop-Band",
+  "braucht": [
+   "band"
+  ],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "hammer-curls": {
+  "db": "Hammercurls",
+  "bw": "Band-Hammercurls",
+  "bwEquip": "Loop-Band",
+  "braucht": [
+   "band"
+  ],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "sitzendes-schulterdruecken": {
+  "db": "Sitzendes Schulterdrücken",
+  "bw": "Band-Schulterdrücken",
+  "bwEquip": "Loop-Band",
+  "braucht": [
+   "band"
+  ],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "rumaenisches-kreuzheben": {
+  "db": "Rumänisches Kreuzheben",
+  "bw": "Einbeiniges Kreuzheben (Standwaage)",
+  "bwEquip": "Ohne Gerät",
+  "braucht": [],
+  "grund": "last",
+  "nurErsatz": false
+ },
+ "split-squat": {
+  "db": "Split Squat",
+  "bw": "Split Squat ohne Gewicht",
+  "bwEquip": "Ohne Gerät",
+  "braucht": [],
+  "grund": "last",
+  "nurErsatz": false
+ },
+ "haengendes-knieheben": {
+  "db": "Hängendes Knieheben",
+  "bw": "Hängendes Knieheben",
+  "bwEquip": "Klimmzugstange",
+  "braucht": [
+   "stange"
+  ],
+  "grund": "stange",
+  "nurErsatz": false
+ },
+ "band-pull-apart": {
+  "db": "Band-Pull-Apart",
+  "bw": "Band-Pull-Apart",
+  "bwEquip": "Loop-Band",
+  "braucht": [
+   "band"
+  ],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "inverted-row": {
+  "db": "Inverted Row",
+  "bw": "Inverted Row",
+  "bwEquip": "Klimmzugstange tief",
+  "braucht": [
+   "stange"
+  ],
+  "grund": "stange",
+  "nurErsatz": false
+ },
+ "einbeiniges-kreuzheben": {
+  "db": "Einbeiniges Kreuzheben",
+  "bw": "Einbeiniges Kreuzheben",
+  "bwEquip": "Ohne Gerät",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "pike-liegestuetze": {
+  "db": "Pike-Liegestütze",
+  "bw": "Pike-Liegestütze",
+  "bwEquip": "Ohne Gerät",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "kurzhantel-bodenpresse": {
+  "db": "Kurzhantel-Bodenpresse",
+  "bw": "Enge Liegestütze",
+  "bwEquip": "Ohne Gerät",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "reverse-snow-angel": {
+  "db": "Reverse Snow Angel",
+  "bw": "Reverse Snow Angel",
+  "bwEquip": "Ohne Gerät",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "liegendes-knieheben": {
+  "db": "Knieheben im Liegen",
+  "bw": "Knieheben im Liegen",
+  "bwEquip": "Ohne Gerät",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "flaschen-seitheben": {
+  "db": "Seitheben mit Flaschen",
+  "bw": "Seitheben mit Flaschen",
+  "bwEquip": "zwei volle Flaschen",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "rucksack-curls": {
+  "db": "Rucksack-Curls",
+  "bw": "Rucksack-Curls",
+  "bwEquip": "Rucksack",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "rucksack-rudern": {
+  "db": "Rucksack-Rudern",
+  "bw": "Rucksack-Rudern",
+  "bwEquip": "Rucksack",
+  "braucht": [],
+  "grund": "last",
+  "nurErsatz": false
+ },
+ "sitzendes-flaschen-seitheben": {
+  "db": "Sitzendes Seitheben mit Flaschen",
+  "bw": "Sitzendes Seitheben mit Flaschen",
+  "bwEquip": "zwei volle Flaschen",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "face-pull": {
+  "db": "Face Pull",
+  "bw": "Face Pull",
+  "bwEquip": "Loop-Band + Klimmzugstange",
+  "braucht": [
+   "band",
+   "stange"
+  ],
+  "grund": "stange",
+  "nurErsatz": false
+ },
+ "trizeps-strecken-stange": {
+  "db": "Trizepsstrecken an der Tischkante",
+  "bw": "Trizepsstrecken an der Tischkante",
+  "bwEquip": "Tischkante",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "langhantel-beckenheben": {
+  "db": "Beckenheben mit Langhantel",
+  "bw": "Beckenheben",
+  "bwEquip": "Ohne Gerät",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ },
+ "beckenheben": {
+  "db": "Beckenheben",
+  "bw": "Beckenheben",
+  "bwEquip": "Ohne Gerät",
+  "braucht": [],
+  "grund": null,
+  "nurErsatz": false
+ }
+}

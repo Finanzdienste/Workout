@@ -969,7 +969,36 @@ def bw_woche_max():
     return dict(bef.get(f'{VARIANTE}/bw', {}).get('woche_max', {}))
 
 
-def bw_verteilen(plan, gesamt, lo=2, hi=4, woche_max=None, vergleich=None):
+def tages_spitzen(plan, shares, heim):
+    """Der stärkste Tag je Gruppe in einem Plan, in UNIT – ohne Hanteln und in der Mischung.
+
+    „Mischung" ist, was bei „Büro + Zuhause" wirklich trainiert wird: an einem
+    Werktag die bürotauglichen Übungen ohne Hanteln (mit `bwSets`), alles
+    andere mit (js/plan.js, teilung()). Zurück kommt ({gruppe: bw}, {gruppe:
+    mischung}).
+    """
+    bw, teil = collections.Counter(), collections.Counter()
+    for e in plan:
+        werktag = datetime.date.fromisoformat(e['date']).weekday() in BUERO_TAGE
+        b, t = collections.Counter(), collections.Counter()
+        for it in e['ex']:
+            ohne = it.get('bwSets', it['sets'])
+            for m, a in BW_SHARES.get(it['id'], {}).items():
+                b[m] += ohne * round(a * UNIT)
+            if werktag and it['id'] not in heim:
+                for m, a in BW_SHARES.get(it['id'], {}).items():
+                    t[m] += ohne * round(a * UNIT)
+            else:
+                for m, a in shares[it['id']].items():
+                    t[m] += it['sets'] * round(a * UNIT)
+        for m, x in b.items():
+            bw[m] = max(bw[m], x)
+        for m, x in t.items():
+            teil[m] = max(teil[m], x)
+    return dict(bw), dict(teil)
+
+
+def bw_verteilen(plan, gesamt, lo=2, hi=4, woche_max=None, vergleich=None, spitzen=None):
     """Die Plansumme je Übung auf ihre Auftritte verteilen – so, dass die Einheit gleich lang bleibt.
 
     bw_gleichmaessig() sieht nur die Übung, nicht die Einheit. Gemessen am
@@ -993,10 +1022,22 @@ def bw_verteilen(plan, gesamt, lo=2, hi=4, woche_max=None, vergleich=None):
       * mit `woche_max` (Sätze je Gruppe, aus bw_woche_max()): keine Woche
         einer Gruppe stärker als dort. Das ist die Zahl, gegen die
         plan-pruefen.py den Plan hält; die Spanne der gleichmäßigen
-        Verteilung reicht dafür nicht, sie liegt oft darüber.
+        Verteilung reicht dafür nicht, sie liegt oft darüber;
+      * mit `spitzen` (der stärkste Tag je Gruppe im Vergleichsplan, aus
+        tages_spitzen(), dazu die Übungen für zu Hause und die Anteile mit
+        Hanteln): kein Tag gibt einer Gruppe mehr als dort – ohne Hanteln und
+        in der Mischung „Büro + Zuhause". Seit den Heim-Abenden: Wer die
+        Übungen fürs Büro auf weniger Tage zieht, stapelt sonst Drücken auf
+        Drücken (vordere Schulter im Aufbau 7,15 → 7,6 an einem Tag). Das
+        ist das erste Ziel der Suche und keine harte Zeile – siehe unten.
 
     Gesucht wird lexikografisch:
 
+      0. mit `spitzen`: möglichst wenig über dem stärksten Tag des
+         Vergleichsplans, je Gruppe, zusammengezählt über alle Tage. In drei
+         von vier Plänen geht null auf; im Bauch-Beine-Po-Plan nicht – als
+         harte Zeile gab es dort gar keine Verteilung. Zurück kommt der
+         Überschuss in Sätzen, und der Bericht nennt ihn;
       1. möglichst wenige Sätze außerhalb der Spanne, die die Einheiten
          **derselben Woche mit Hanteln** haben (bei 15 bis 18 also keine 14
          und keine 19);
@@ -1086,6 +1127,32 @@ def bw_verteilen(plan, gesamt, lo=2, hi=4, woche_max=None, vergleich=None):
                      if w * WEEK <= k < (w + 1) * WEEK and anteil[it['id'], m]}
             if terme:
                 M.zeile(terme, oben=round(saetze * UNIT))
+    # Kein Tag stärker als der stärkste im Vergleichsplan – als erstes Ziel der
+    # Suche, nicht als harte Zeile: Jede Zeile bekommt einen Überschuss, und
+    # der wird vor allem anderen klein gemacht. Wo null geht, ist es dasselbe
+    # wie eine harte Zeile; wo nicht, bleibt es beim kleinsten Überschuss
+    # statt bei gar keiner Lösung.
+    ueber = {}
+    if spitzen:
+        bw_alt, teil_alt, heim, mit_hanteln = spitzen
+        for k, js in sorted(je_einheit.items()):
+            werktag = datetime.date.fromisoformat(plan[k]['date']).weekday() in BUERO_TAGE
+            for m in gruppen:
+                ohne = {s[j]: anteil[auftritte[j][1]['id'], m] for j in js if anteil[auftritte[j][1]['id'], m]}
+                if ohne and m in bw_alt:
+                    u = M.var(0, math.inf, ganz=False)
+                    M.zeile({**ohne, u: -1}, oben=bw_alt[m])
+                    ueber[u] = 1
+                if not werktag or m not in teil_alt:
+                    continue      # am Wochenende steht alles mit Hanteln da, das hält split_exakt()
+                buero = {s[j]: anteil[auftritte[j][1]['id'], m] for j in js
+                         if auftritte[j][1]['id'] not in heim and anteil[auftritte[j][1]['id'], m]}
+                fest = sum(auftritte[j][1]['sets'] * round(mit_hanteln[auftritte[j][1]['id']].get(m, 0) * UNIT)
+                           for j in js if auftritte[j][1]['id'] in heim)
+                if buero:
+                    u = M.var(0, math.inf, ganz=False)
+                    M.zeile({**buero, u: -1}, oben=teil_alt[m] - fest)
+                    ueber[u] = 1
     band = {}
     for w in range(wochen):
         laengen = [sum(it['sets'] for it in e['ex']) for e in plan[w * WEEK:(w + 1) * WEEK]]
@@ -1132,8 +1199,11 @@ def bw_verteilen(plan, gesamt, lo=2, hi=4, woche_max=None, vergleich=None):
             M.zeile({d: 1, s[j]: 1}, n_alt)
             naehe[d] = 1
     x = None
-    for ziel in (raus, gemischt, anders, alle_drueber, weg) + ((naehe,) if naehe else ()):
+    ueberschuss = 0.0
+    for ziel in ((ueber,) if ueber else ()) + (raus, gemischt, anders, alle_drueber, weg) + ((naehe,) if naehe else ()):
         x = M.loese(ziel)
+        if ziel is ueber and x is not None:
+            ueberschuss = wert_von(ueber, x) / UNIT
         if x is None:
             sys.exit('bw_verteilen: keine Verteilung gefunden, die unter woche_max aus '
                      'tools/pruefung/befunde.json bleibt – der Vergleichsplan hält sie, '
@@ -1143,7 +1213,7 @@ def bw_verteilen(plan, gesamt, lo=2, hi=4, woche_max=None, vergleich=None):
         M.zeile(ziel, oben=wert_von(ziel, x) + 1e-6)
     for j, (_, it) in enumerate(auftritte):
         it['bwSets'] = int(round(x[s[j]]))
-    return plan
+    return ueberschuss
 
 
 def hantel_saetze(plan, weeks, shares, ruest_info):
@@ -2410,6 +2480,95 @@ def clash(slot, dset, direkt, tight, prev):
 # nur ganz am Rand. Siehe split().
 MAX_LUECKE = 8
 
+# ---- Büro + Zuhause: so wenige Abende zu Hause wie möglich ---------------
+#
+#     „Kann man nicht den ganzen Plan generell so umstellen dass möglichst
+#      viele Übungen im Büro machen Kann und die Übungen die nicht im Büro
+#      gehen möglichst aufs Wochenende schieben?"
+#
+# Wer „Büro + Zuhause" trainiert (js/buero.js), macht an Werktagen im Büro,
+# was ohne Hanteln so gut geht wie mit, und abends zu Hause den Rest: was die
+# Klimmzugstange braucht, was die Last braucht, was glatten Boden braucht. Bis
+# v295 wusste der Aufteiler davon nichts – in jedem der vier Pläne stand an
+# jedem Werktag wenigstens eine solche Übung, drei Heim-Abende in jeder Woche,
+# und am Samstag, dem einen Tag zu Hause, standen die wenigsten.
+#
+# Der erste Vorschlag dazu war falsch herum gedacht – Beine und Rücken ganz
+# aufs Wochenende, dafür jede Gruppe nur noch einmal die Woche und das Gesäß an
+# zwei Tagen hintereinander:
+#
+#     „Du vergisst irgendwie immer, dass wir mehrere Ziele haben nach denen
+#      wir optimieren. […] Über allem steht möglichst großer Muskelaufbau. Es
+#      geht nur darum, innerhalb dieses Ziels verschiedene Unterziele
+#      gegeneinander zu optimieren, aber natürlich möglichst so dass man
+#      möglichst wenig bei einem ziel aufgeben muss um was beim anderen ziel
+#      erreichen zu können"
+#
+# Deshalb sind es zwei Kriterien in der Rangfolge von split_exakt() und keine
+# neue Regel: `heimabende` zählt die Werktage einer Woche, an denen wenigstens
+# eine Übung für zu Hause steht, `heimuebungen` die Auftritte solcher Übungen
+# an Werktagen (was am Samstag steht, kostet nichts). Beide stehen **hinter
+# allem, was den Muskelaufbau trägt** – dieselbe Bewegung nicht zweimal am Tag,
+# jede Gruppe an zwei Tagen, keine Lücke über MAX_LUECKE, und davor die harten
+# Regeln (48 Stunden; mit WK_NUR_TAGE dazu: je Gruppe mindestens so viele
+# Termine wie bisher, kein größerer Abstand, keine längere Einheit, kein
+# stärkerer Tag je Gruppe) – und vor dem, was nur bequem ist: Zahl der Übungen
+# je Einheit, Umbau. Ein Kriterium weiter hinten kann keines weiter vorn
+# verschlechtern; mehr Büro gibt es also nur, wo es an alldem nichts kostet.
+#
+# Wochensätze je Muskel fasst das ohnehin nicht an: Schritt 3 legt nur fest, an
+# welchem Tag einer Woche eine Übung steht, nicht wie oft.
+#
+# Welche Übung zu Hause bleibt, steht an einer Stelle – `zuhause` in
+# tools/exercise-meta.json, dazu alles, dessen Fassung ohne Hanteln die
+# Klimmzugstange braucht. js/buero.js liest dasselbe Feld (über js/data.js),
+# und tests/test-heimabende.mjs hält beide Seiten zusammen. Was jemand in der
+# App für sich umstellt (`bueroWahl`), kennt der Plan nicht.
+#
+# **Noch aus (Stand 20.12.2026).** Die ausgelieferten Pläne sind ohne die beiden
+# Kriterien verteilt, und ein Lauf ohne Schalter gibt sie Byte für Byte wieder.
+# Fest verteilt hilft es nur, solange die Einheiten auf Mo/Mi/Fr/Sa liegen –
+# nach einem ausgefallenen Tag wandern die Wochentage mit (catchUpPlan() in
+# js/plan.js), und die Einheit mit den meisten Heimübungen steht an einem
+# Werktag. Was daraus wird, steht in tools/entwurf/heimabende/STAND.md.
+#
+#     WK_HEIM=1 WK_NUR_TAGE=1 python3 tools/build-plan.py standard --report
+#
+# rechnet mit den beiden Kriterien.
+HEIMABENDE = os.environ.get('WK_HEIM', '0') == '1'
+BUERO_TAGE = (0, 1, 2, 3, 4)     # Montag bis Freitag, wie bueroTag() in js/buero.js
+# Zum Nachmessen, was ein Abend mehr im Büro kosten würde: Mit WK_NUR_TAGE
+# behält jede Gruppe in jeder Woche mindestens ihre Termine aus dem Plan davor.
+# WK_TERMINE_MIN=2 verlangt davon höchstens zwei – dann darf eine Gruppe von
+# drei Tagen auf zwei fallen, und der Bericht zeigt, was das an Abenden bringt
+# und an Terminen kostet. Ohne Angabe gilt die volle Zahl.
+TERMINE_MIN = int(os.environ.get('WK_TERMINE_MIN', 99))
+
+
+def zu_hause(v):
+    """Warum eine Übung von sich aus zu Hause bleibt – oder None.
+
+    Dieselbe Regel wie bueroVorgabeGrund() in js/buero.js: die Stange hängt zu
+    Hause (jeder Gerätetext mit „Klimmzugstange" wird in tools/build-data.py zu
+    `braucht: ['stange']`), der Rest steht als `zuhause` in exercise-meta.json.
+    """
+    if 'Klimmzugstange' in (v.get('bwEquip') or ''):
+        return 'stange'
+    return v.get('zuhause') or None
+
+
+def heim_abende(plan, heim):
+    """(Heim-Abende, Heimübungen an Werktagen, Heimübungen am Wochenende) eines Plans."""
+    abende = werktags = wochenende = 0
+    for s in plan:
+        n = sum(1 for e in s['ex'] if e['id'] in heim)
+        if datetime.date.fromisoformat(s['date']).weekday() in BUERO_TAGE:
+            abende += 1 if n else 0
+            werktags += n
+        else:
+            wochenende += n
+    return abende, werktags, wochenende
+
 
 def direkt_in_beiden(ex, shares):
     """Direkte Gruppen in beiden Modi, als Paare (Modus, Gruppe).
@@ -2731,8 +2890,27 @@ RANGFOLGE = {
 RANGFOLGE_SONST = ('gleich', 'doppelt', 'selten', 'luecke', 'laengste', 'imbalance', 'ruest', 'count')
 
 
+def mit_heim(reihe):
+    """Die beiden Büro-Kriterien an ihre Stelle in einer Rangfolge.
+
+    Direkt vor `laengste`, in jeder Reihung: Davor stehen überall `gleich`,
+    `selten` und `luecke` (und, wo es sie gibt, `ausreisser`) – was den
+    Muskelaufbau trägt. Ab `laengste` kommt, was nur bequem ist. Siehe
+    HEIMABENDE.
+    """
+    if not HEIMABENDE:
+        return reihe
+    k = reihe.index('laengste')
+    return reihe[:k] + ('heimabende', 'heimuebungen') + reihe[k:]
+
+
+RANGFOLGE = {name: mit_heim(reihe) for name, reihe in RANGFOLGE.items()}
+RANGFOLGE_SONST = mit_heim(RANGFOLGE_SONST)
+
+
 def split_exakt(week, ids, shares, sessions, used, ruest_info, rang, termine, zuletzt, zuletzt_beide,
-                tight=(), prev=frozenset(), bew=None, bezug=None, abstand=None):
+                tight=(), prev=frozenset(), bew=None, bezug=None, abstand=None, heim=frozenset(),
+                vorsorge=None):
     """Eine Woche auf ihre Einheiten aufteilen – exakt statt durch Probieren.
 
     split() zieht je Woche 2000 Zufallsaufteilungen und behält die beste. Das
@@ -2759,12 +2937,31 @@ def split_exakt(week, ids, shares, sessions, used, ruest_info, rang, termine, zu
         (`prev` und `zuletzt_beide` tragen deshalb Paare (Modus, Gruppe));
       * mit `bezug` (der eingecheckte Plan, WK_NUR_TAGE): nicht mehr doppelte
         Bewegungen als dessen Woche, Einheitenlängen in deren Spanne und je
-        Gruppe und Modus mindestens so viele Termine;
+        Gruppe und Modus mindestens so viele Termine; dazu bekommt keine
+        Gruppe an einem Tag mehr als an ihrem stärksten Tag in jenem Plan
+        (`spitze`, seit den Heim-Abenden – wer Übungen auf weniger Tage zieht,
+        soll sie nicht auf einem stapeln);
       * mit `abstand` (tools/pruefung/befunde.json): kein größerer Abstand
-        zwischen zwei Terminen einer Gruppe als dort festgehalten.
+        zwischen zwei Terminen einer Gruppe als dort festgehalten – und mit
+        `vorsorge` kommt jede Gruppe in dieser Woche spät genug zuletzt dran,
+        dass das auch in der nächsten noch geht (siehe unten).
 
     Geht das nicht auf, fallen erst der Abstand, dann die Termine und zuletzt
     die 48 Stunden – in dieser Reihenfolge, und der Bericht sagt es.
+
+    **Vorsorge für die nächste Woche.** Die Wochen werden nacheinander gelegt,
+    und der Abstand reicht über die Wochengrenze: Was diese Woche früh zuletzt
+    drankommt, muss die nächste früh wieder bringen – oder kann es nicht mehr.
+    Solange jede Woche nah am Plan davor blieb, ging das von selbst auf. Mit
+    den Heim-Abenden nicht mehr: Im Cut stand das Rumänische Kreuzheben in
+    Woche 20 am Mittwoch statt am Freitag, in Woche 21 ging der Abstand der
+    Hüftstreckung (höchstens 7 Tage) damit nicht mehr auf, die Regel fiel für
+    die ganze Woche, und es wurden 9. `vorsorge` nennt deshalb je Gruppe den
+    Tag, ab dem sie in dieser Woche noch einmal drankommen muss: ihr erster
+    Termin danach im Plan davor, minus dem erlaubten Abstand. Damit passt die
+    nächste Woche des Plans davor immer noch dahinter – es gibt also in jeder
+    Woche eine Lösung, und gelockert werden muss nichts. Die Woche des Plans
+    davor selbst erfüllt die Zeile immer.
 
     Der Umbau (`ruest`) zählt wie die App: verschiedene (Gerät, Gewicht) je
     Tag, und wo die App die Geräte nicht zusammenhängend sortieren kann (eine
@@ -2772,6 +2969,10 @@ def split_exakt(week, ids, shares, sessions, used, ruest_info, rang, termine, zu
     ruest_zaehlen() dort misst. Der Aufschlag kommt erst dazu, wenn eine
     Lösung genau diesen Tag enthält – so bleibt das Programm klein, und das
     Ergebnis ist trotzdem das Minimum der echten Zählung.
+
+    `heim` sind die Übungen, die bei „Büro + Zuhause" zu Hause bleiben: Je
+    weniger Werktage eine davon tragen, desto mehr Abende sind frei
+    (`heimabende`, dann `heimuebungen` – siehe HEIMABENDE).
 
     Zurück kommt dasselbe wie bei split(), dazu was gelockert werden musste.
     """
@@ -2826,7 +3027,32 @@ def split_exakt(week, ids, shares, sessions, used, ruest_info, rang, termine, zu
             if 'termine' not in locker:
                 for g in gruppen:
                     if bezug['termine'].get(g):
-                        M.zeile({h[g, d]: 1 for d in T}, bezug['termine'][g])
+                        M.zeile({h[g, d]: 1 for d in T}, min(bezug['termine'][g], TERMINE_MIN))
+            # Kein Tag gibt einer Gruppe mehr als ihr stärkster im Plan davor.
+            for g, grenze in sorted(bezug.get('spitze', {}).items()):
+                for d in T:
+                    terme = {y[i, d]: G * shares[i][g] for i in alle if shares[i].get(g)}
+                    if terme:
+                        M.zeile(terme, oben=grenze + 1e-6)
+            # Dasselbe ohne Hanteln und in der Mischung „Büro + Zuhause" – dort
+            # stehen die Sätze noch nicht fest (bw_verteilen() legt sie danach,
+            # zwei bis vier je Auftritt, und hält dann die echte Zahl). Hier
+            # zählt deshalb jeder Auftritt mit G Sätzen, im Plan davor wie in
+            # diesem: Die Tage sollen nicht dichter gepackt sein als dort.
+            for g, grenze in sorted(bezug.get('spitze_bw', {}).items()):
+                for d in T:
+                    terme = {y[i, d]: G * BW_SHARES[i][g] for i in alle if BW_SHARES.get(i, {}).get(g)}
+                    if terme:
+                        M.zeile(terme, oben=grenze + 1e-6)
+            for g, grenze in sorted(bezug.get('spitze_teil', {}).items()):
+                for d in T:
+                    if termine[d].weekday() not in BUERO_TAGE:
+                        continue      # am Wochenende alles mit Hanteln – die Zeile oben
+                    terme = {y[i, d]: G * (shares[i] if i in bezug['heim'] else BW_SHARES.get(i, {})).get(g, 0)
+                             for i in alle}
+                    terme = {j: c for j, c in terme.items() if c}
+                    if terme:
+                        M.zeile(terme, oben=grenze + 1e-6)
         if abstand and 'abstand' not in locker:
             for g in gruppen:
                 erlaubt = abstand.get(g)
@@ -2842,6 +3068,11 @@ def split_exakt(week, ids, shares, sessions, used, ruest_info, rang, termine, zu
                         if (termine[e] - termine[d]).days > erlaubt:
                             M.zeile({h[g, d]: 1, h[g, e]: 1, **{h[g, x]: -1 for x in range(d + 1, e)}},
                                     oben=1)
+            # Und spät genug zuletzt, dass die nächste Woche es auch noch hält.
+            for g in gruppen:
+                ab = (vorsorge or {}).get(g)
+                if ab is not None:
+                    M.zeile({h[g, d]: 1 for d in T if termine[d] >= ab}, 1)
         # ---- Kriterien ----
         gleich, je_modus, paare = {}, {'db': {}, 'bw': {}}, {}
         for a, b, modi in bewpaare:
@@ -2907,6 +3138,20 @@ def split_exakt(week, ids, shares, sessions, used, ruest_info, rang, termine, zu
                     M.zeile({L: 1, h[g, d]: -strafe, **{h[g, x]: strafe for x in range(d)}}, 0)
             luecke[L] = 1
         k['luecke'] = luecke
+        # Büro + Zuhause: ein Werktag mit einer Übung für zu Hause ist ein
+        # Abend, an dem noch trainiert wird – und jede weitere macht ihn länger.
+        abende, daheim = {}, {}
+        zu = [i for i in alle if i in heim]
+        for d in T:
+            if not zu or termine[d].weekday() not in BUERO_TAGE:
+                continue
+            a = M.var()
+            for i in zu:
+                M.zeile({a: 1, y[i, d]: -1}, 0)
+                daheim[y[i, d]] = 1
+            abende[a] = 1
+        k['heimabende'] = abende
+        k['heimuebungen'] = daheim
         laengste = M.var(0, math.inf)
         kuerzeste = M.var(0, math.inf)
         for d in T:
@@ -3055,6 +3300,8 @@ def main():
             return frozenset({('db', b), ('bw', b)})
         return frozenset((m, b[m]) for m in ('db', 'bw') if b.get(m))
     bew = {k: bewegungen(v) for k, v in meta.items()}
+    # Was bei „Büro + Zuhause" zu Hause bleibt – siehe HEIMABENDE.
+    heim = frozenset(k for k, v in meta.items() if zu_hause(v))
 
     # **Nur die Tage neu verteilen** (WK_NUR_TAGE=1). Plansummen und
     # Wochenmengen kommen aus dem eingecheckten Plan und bleiben exakt, wie sie
@@ -3157,6 +3404,51 @@ def main():
         abstand = {(modus, g): v for modus in ('db', 'bw')
                    for g, v in bef.get(f'{VARIANTE}/{modus}', {}).get('abstand_max', {}).items()}
 
+    # Der stärkste Tag je Gruppe im Vergleichsplan, gewichtet wie die Ziele
+    # und mit den Sätzen der Hantel-Fassung (die ohne Hanteln verteilt
+    # bw_verteilen() erst danach, mit eigener Schranke).
+    spitze_alt = collections.Counter()
+    # … und wie dicht seine Tage ohne Hanteln und in der Mischung „Büro +
+    # Zuhause" gepackt sind, jeder Auftritt mit PER_SET[0] Sätzen gezählt
+    # (siehe split_exakt()).
+    dichte_bw, dichte_teil = collections.Counter(), collections.Counter()
+    for s in (vergleichsplan or []):
+        tag, ohne, misch = collections.Counter(), collections.Counter(), collections.Counter()
+        werktag = datetime.date.fromisoformat(s['date']).weekday() in BUERO_TAGE
+        for it in s['ex']:
+            for g, a in shares[it['id']].items():
+                tag[g] += it['sets'] * a
+            for g, a in BW_SHARES.get(it['id'], {}).items():
+                ohne[g] += PER_SET[0] * a
+            for g, a in (BW_SHARES.get(it['id'], {}) if werktag and it['id'] not in heim
+                         else shares[it['id']]).items():
+                misch[g] += PER_SET[0] * a
+        for g, x in tag.items():
+            spitze_alt[g] = max(spitze_alt[g], x)
+        for g, x in ohne.items():
+            dichte_bw[g] = max(dichte_bw[g], x)
+        for g, x in misch.items():
+            dichte_teil[g] = max(dichte_teil[g], x)
+
+    # Wann jede Gruppe im Vergleichsplan drankommt, je (Modus, Gruppe) – für
+    # die Vorsorge in split_exakt().
+    alte_termine = collections.defaultdict(list)
+    for s in (vergleichsplan or []):
+        for g in set().union(*[direkt_in_beiden(it['id'], shares) for it in s['ex']]):
+            alte_termine[g].append(datetime.date.fromisoformat(s['date']))
+
+    def vorsorge_der_woche(k):
+        """Je Gruppe der Tag, ab dem sie in Woche k noch einmal drankommen muss."""
+        ende = day[(k + 1) * WEEK - 1]
+        out = {}
+        for g, erlaubt in (abstand or {}).items():
+            if erlaubt is None:
+                continue
+            danach = next((d for d in alte_termine.get(g, ()) if d > ende), None)
+            if danach is not None:
+                out[g] = danach - datetime.timedelta(days=erlaubt)
+        return out
+
     def bezug_der_woche(k):
         alte = alt[k * WEEK:(k + 1) * WEEK]
         termine_b = collections.Counter()
@@ -3174,9 +3466,21 @@ def main():
                             gleich_b[m] += 1
         laengen = [sum(it['sets'] for it in s['ex']) for s in alte]
         return {'tage': [frozenset(it['id'] for it in s['ex']) for s in alte],
-                'laenge': (min(laengen), max(laengen)), 'termine': termine_b, 'gleich': gleich_b}
+                'laenge': (min(laengen), max(laengen)), 'termine': termine_b, 'gleich': gleich_b,
+                'spitze': dict(spitze_alt), 'spitze_bw': dict(dichte_bw),
+                'spitze_teil': dict(dichte_teil), 'heim': heim}
 
-    for k, w in enumerate(per_week):
+    # Vorsorge erst, wo sie gebraucht wird: Jede Woche wird zuerst ohne gelegt.
+    # Muss die Woche danach deshalb etwas lockern, geht der Lauf eine Woche
+    # zurück und legt die mit Vorsorge neu (siehe split_exakt()). Immer
+    # eingeschaltet kostete sie im Oberkörper 0,2 Heim-Abende je Woche, ohne
+    # dass eine Woche sie gebraucht hätte.
+    vorsorgen, merk = set(), {}
+    k = 0
+    while k < len(per_week):
+        w = per_week[k]
+        merk[k] = (set(used), dict(zuletzt), dict(zuletzt_beide), prev, prev_beide,
+                   collections.Counter(gelockert), offen, len(plan))
         block = day[k * WEEK:(k + 1) * WEEK]
         # Welche Einheiten dieses Blocks liegen zu dicht beieinander? Bei vier
         # Terminen in sieben Tagen ist das genau einer – meist der Übergang zur
@@ -3199,7 +3503,17 @@ def main():
             sess_list, direkt, beide, konflikte, locker = split_exakt(
                 w, ids, shares, WEEK, used, ruest_info, rang, block, zuletzt, zuletzt_beide,
                 tight, prev_beide if eng_am_anfang else frozenset(), bew,
-                bezug_der_woche(k) if nur_tage else None, abstand)
+                bezug_der_woche(k) if nur_tage else None, abstand,
+                heim if HEIMABENDE else frozenset(),
+                vorsorge_der_woche(k) if nur_tage and k in vorsorgen else None)
+            if locker and nur_tage and k > 0 and k - 1 not in vorsorgen:
+                vorsorgen.add(k - 1)
+                k -= 1
+                alt_used, zuletzt, zuletzt_beide, prev, prev_beide, gelockert, offen, laenge = merk[k]
+                used.clear()
+                used.update(alt_used)
+                del plan[laenge:]
+                continue
             gelockert.update(locker)
             prev_beide = frozenset(beide[-1])
             for slot, gruppen_am_tag in enumerate(beide):
@@ -3228,6 +3542,7 @@ def main():
         for d, sess in zip(block, sess_list):
             sess.sort(key=lambda x: rang(x[0]))
             plan.append({'date': d.isoformat(), 'ex': [{'id': e, 'sets': s} for e, s in sess]})
+        k += 1
 
     if SAETZE != (3, 3):
         saetze = hantel_saetze(plan, weeks, shares, ruest_info)
@@ -3258,6 +3573,18 @@ def main():
               f'{name} in {n} Wochen' for name, n in sorted(gelockert.items())) if gelockert else '')
              + ')' if TAGE == 'exakt' else ''))
 
+    # ---- Büro + Zuhause: am fertigen Plan gezählt ----
+    abende, werktags, wochenende = heim_abende(plan, heim)
+    zeile = (f'Büro + Zuhause: {abende / weeks:.2f} Heim-Abende je Woche, '
+             f'{werktags} Auftritte von Heimübungen an Werktagen, {wochenende} am Wochenende')
+    if vergleichsplan:
+        a0, w0, e0 = heim_abende(vergleichsplan, heim)
+        zeile += f' (vorher {a0 / weeks:.2f} · {w0} · {e0})'
+    print(zeile + ('' if HEIMABENDE else ' – ohne die Kriterien gerechnet (WK_HEIM=1 schaltet sie ein)'))
+    if vorsorgen:
+        print(f'   Vorsorge für die Folgewoche in {len(vorsorgen)} Woche(n): '
+              + ', '.join(str(n + 1) for n in sorted(vorsorgen)))
+
     # ---- Erholung: am fertigen Plan nachgemessen, nicht dem Verfahren geglaubt ----
     def direkt_am_tag(sess):
         out = set()
@@ -3280,6 +3607,20 @@ def main():
     for datum, ms in doppelt[:5]:
         print(f'   {datum} -> Folgetag: {", ".join(ms)}')
     print()
+
+    # Zum Nachmessen der Tagesaufteilung allein: Die Sätze ohne Hanteln kosten
+    # Minuten (bw_saetze(), bw_verteilen()) und ändern an den Tagen nichts.
+    #
+    #     WK_STOPP=tage WK_OUT=/tmp/t.json WK_NUR_TAGE=1 python3 tools/build-plan.py standard
+    #
+    # schreibt den Plan nach WK_OUT, wie er nach Schritt 3 dasteht – ohne
+    # `bwSets`, also nichts zum Ausliefern.
+    if os.environ.get('WK_STOPP') == 'tage':
+        if os.environ.get('WK_OUT'):
+            OUT.write_text(json.dumps({'variante': VARIANTE, 'plan': plan}, ensure_ascii=False, indent=1) + '\n',
+                           encoding='utf-8')
+            print(f'{OUT} geschrieben – nur die Tage, ohne Sätze ohne Hanteln')
+        return
 
     print(f'{"Muskelgruppe":16s} {"Ziel":>5s} {"Schnitt":>9s} {"min":>6s} {"max":>6s}')
     for g, m in enumerate(groups):
@@ -3317,8 +3658,9 @@ def main():
     # stärker als die, gegen die plan-pruefen.py misst, und unter Gleichstand
     # seine Sätze. Ein ganz neuer Plan hat andere Wochen, und dort entscheidet
     # das Tor danach.
-    bw_verteilen(plan, bw_total, woche_max=bw_woche_max() if nur_tage else None,
-                 vergleich=vergleichsplan)
+    spitzen = (*tages_spitzen(vergleichsplan, shares, heim), heim, shares) if vergleichsplan else None
+    bw_ueber = bw_verteilen(plan, bw_total, woche_max=bw_woche_max() if nur_tage else None,
+                            vergleich=vergleichsplan, spitzen=spitzen)
 
     nachher = {}
     for i, n in bw_total.items():
@@ -3347,6 +3689,10 @@ def main():
                     sys.exit(f'\nFEHLER: {LABEL.get(m, m)} bekommt am {e["date"]} '
                              f'{x:.2f} Sätze ({feld}) – mehr als die Wochenobergrenze {CAP}.')
 
+    if spitzen:
+        print('\nStärkster Tag je Gruppe ohne Hanteln und bei „Büro + Zuhause": '
+              + ('nicht über dem Vergleichsplan.' if bw_ueber < 1e-6 else
+                 f'zusammen {bw_ueber:.2f} Sätze über dem Vergleichsplan – weniger geht mit diesen Tagen nicht.'))
     anders = sum(1 for e in plan for it in e['ex'] if it['bwSets'] != it['sets'])
     gesamt_bw = sum(it['bwSets'] for e in plan for it in e['ex'])
     print(f'\nBodyweight-Modus: eigene Satzzahl, {anders} von '

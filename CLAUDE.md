@@ -229,12 +229,24 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Dehnung; Figur `calfbent1`. Tobi: „ist iwie null anstrengend. Da merk ich
   iwie fast garnichts". Kein Plan ändert sich. README „Ohne Hanteln
   einbeinig, auf der Stufe", Test `tests/test-wade-sitzend.mjs` W5.
-  **Offen:** Tobis Frage, den Plan so umzustellen, dass möglichst viel im
-  Büro geht und der Rest möglichst am Wochenende – Vorschlag: ein Kriterium
-  „Heimabende" in `split_exakt()` *unter* allen Muskelaufbau-Kriterien
-  (erwartet: Beine/Rücken auf Mi + Sa, Mo und Fr ganz Büro); wartet auf sein
-  Ja. Sonntag 20.12. 07:32 fragte er nach Ruhestörung – Sonntagsruhe,
-  leise trainieren geht.
+  Sonntag 20.12. 07:32 fragte er nach Ruhestörung – Sonntagsruhe, leise
+  trainieren geht.
+- **Heim-Abende (in Arbeit, nichts ausgeliefert):** Tobi am 20.12. „ja bau
+  das so" zum Kriterium „möglichst wenige Abende zu Hause" unter allen
+  Muskelaufbau-Kriterien. Stand, Zahlen und was offen ist stehen in
+  `tools/entwurf/heimabende/STAND.md`. Kurz: Der Generator kann es
+  (`HEIMABENDE` in `tools/build-plan.py`: `heimabende`, `heimuebungen`,
+  Vorsorge, stärkster Tag; `zuhause` in `tools/exercise-meta.json`), die neu
+  verteilten Pläne liegen im Entwurfsordner, ausgeliefert ist der alte Plan.
+  Ohne Abstriche gehen im Takt Mo/Mi/Fr/Sa im Cut (Tobis Plan) 2,05 statt 3
+  Heim-Abende je Woche, im Aufbau 1,76 – nicht 1, wie geschätzt. **Der
+  Haken:** Fällt ein Tag aus, schiebt `catchUpPlan()` die Wochentage mit
+  (Tobi seit 18.12. Mi/Fr/So/Mo), und dann liegt die „Samstags-Einheit" auf
+  einem Werktag – fest verteilt wäre es in seiner Lage schlechter als heute.
+  Nötig wäre, dass die App die Verteilung jeder neuen Woche nach den echten
+  Wochentagen wählt (fünf Verteilungen je Plan, nur für „Büro + Zuhause").
+  **Wartet auf Tobis Entscheidung** (ihm am 20.12. so vorgelegt). scipy ist
+  in einer neuen Sitzung nicht installiert: `pip install scipy`.
 - Davor v294: **Arbeits-PC: Autostart statt geplanter Aufgabe** – die
   Aufgabe „WorkoutHaken" war am 17.12. weg („Das System kann die angegebene
   Datei nicht finden"), vermutlich räumt die Firma sie ab. Jetzt startet

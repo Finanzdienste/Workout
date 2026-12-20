@@ -1,0 +1,112 @@
+diff --git a/js/buero.js b/js/buero.js
+index ad108bb..b90b13d 100644
+--- a/js/buero.js
++++ b/js/buero.js
+@@ -26,28 +26,34 @@ import * as store from './store.js';
+ import { EX_BY_ID } from './uebung.js';
+ import { addDays, parseISO, toISO } from './dates.js';
+ 
+-/** Warum eine Übung von sich aus zu Hause bleibt – Schlüssel für BUERO_GRUND. */
+-const HEIM_VORGABE = {
+-  // Die Last ist hier der Reiz, und ohne Hantel gibt es keine, die reicht.
+-  'goblet-squat': 'last',
+-  'fersenerhoehter-goblet-squat': 'last',
+-  'rumaenisches-kreuzheben': 'last',
+-  'split-squat': 'last',
+-  'hip-thrust': 'last',
+-  'einarmiges-kh-rudern': 'last',
+-  // Der Ersatz für Klimmzüge ohne Stange – „Flaschen usw … nie schwer genug".
+-  'rucksack-rudern': 'last',
+-  // Im Büro liegt Teppich, und auf Teppich rutscht nichts.
+-  'sliding-leg-curl': 'boden',
+-  'einbeiniger-sliding-leg-curl': 'boden',
+-};
+-
++/*
++ * Warum eine Übung von sich aus zu Hause bleibt, steht seit v296 bei der
++ * Übung selbst: `zuhause` in tools/exercise-meta.json (über js/data.js).
++ *
++ *   last   Die Last ist der Reiz, und ohne Hantel gibt es keine, die reicht:
++ *          Goblet Squat (beide), Rumänisches Kreuzheben, Split Squat, Hip
++ *          Thrust, Rudern – und das Rucksack-Rudern, der Ersatz für Klimmzüge
++ *          ohne Stange („Flaschen usw … nie schwer genug").
++ *   boden  Im Büro liegt Teppich, und auf Teppich rutscht nichts: beide
++ *          Sliding Leg Curls.
++ *
++ * Bis v295 stand die Tabelle hier. Umgezogen ist sie, weil der Plan jetzt
++ * nach ihr verteilt wird – möglichst wenige Abende zu Hause (HEIMABENDE in
++ * tools/build-plan.py) – und zwei Listen irgendwann zwei Meinungen sind.
++ * tests/test-heimabende.mjs hält App und Generator zusammen.
++ */
+ export const BUERO_GRUND = {
+   stange: 'braucht die Klimmzugstange',
+   last: 'mit Hanteln deutlich schwerer',
+   boden: 'braucht glatten Boden',
+ };
+ 
++/** Der Grund aus den Übungsdaten – oder null. */
++function heimVorgabe(exId) {
++  const ex = EX_BY_ID.get(exId);
++  return (ex && ex.zuhause) || null;
++}
++
+ /** Braucht die Bodyweight-Fassung die Klimmzugstange? Dann nie im Büro. */
+ export function bueroStange(exId) {
+   const ex = EX_BY_ID.get(exId);
+@@ -57,7 +63,7 @@ export function bueroStange(exId) {
+ /** Der Grund, aus dem eine Übung von sich aus zu Hause bleibt – oder null. */
+ export function bueroVorgabeGrund(exId) {
+   if (bueroStange(exId)) return 'stange';
+-  return HEIM_VORGABE[exId] || null;
++  return heimVorgabe(exId);
+ }
+ 
+ /** Gehört diese Übung ins Büro? Die eigene Wahl gilt vor der Vorgabe. */
+@@ -66,7 +72,7 @@ export function bueroTauglich(exId) {
+   const wahl = (store.getState().bueroWahl || {})[exId];
+   if (wahl === 'buero') return true;
+   if (wahl === 'heim') return false;
+-  return !HEIM_VORGABE[exId];
++  return !heimVorgabe(exId);
+ }
+ 
+ /** Ist „Büro + Zuhause" gewählt? Nur mit Hanteln – ohne gibt es keinen zweiten Teil. */
+diff --git a/tools/build-data.py b/tools/build-data.py
+index fc394b9..bfff031 100644
+--- a/tools/build-data.py
++++ b/tools/build-data.py
+@@ -175,6 +175,11 @@ GERAET_AUS_TEXT = {
+ }
+ 
+ 
++# Die Gründe, aus denen eine Übung von sich aus zu Hause bleibt – dieselben
++# Schlüssel wie BUERO_GRUND in js/buero.js ('stange' kommt aus dem Gerät).
++ZUHAUSE_GRUENDE = {'last', 'boden'}
++
++
+ def braucht(text, wo):
+     if text not in GERAET_AUS_TEXT:
+         sys.exit(f'{wo}: unbekanntes Geraet {text!r}. Eintragen in GERAET_AUS_TEXT '
+@@ -347,6 +352,22 @@ def main():
+             e[variante]['braucht'] = braucht(e[variante]['equip'],
+                                              f'{key}.{variante}Equip')
+ 
++    # Warum eine Übung bei „Büro + Zuhause" von sich aus zu Hause bleibt
++    # (js/buero.js) – nur ausgeben, wo es einen Grund gibt. Die Klimmzugstange
++    # steht nicht hier: Die ergibt sich aus `braucht`. Bis v295 lag diese
++    # Tabelle in js/buero.js; seit der Plan nach ihr verteilt wird
++    # (HEIMABENDE in tools/build-plan.py), steht sie an der einen Stelle, die
++    # beide lesen, und tools/pruefung/plan-frisch.py merkt, wenn sie sich
++    # ändert.
++    for key, e in catalog.items():
++        grund = meta[key].get('zuhause')
++        if grund is None:
++            continue
++        if grund not in ZUHAUSE_GRUENDE:
++            sys.exit(f'{key}.zuhause: unbekannter Grund {grund!r} – bekannt: '
++                     f'{", ".join(sorted(ZUHAUSE_GRUENDE))} (BUERO_GRUND in js/buero.js)')
++        e['zuhause'] = grund
++
+     # Der Trainingsplan darf komplett aus tools/plan.json kommen: Termine,
+     # Auswahl und Satzzahlen. Die Excel bleibt Quelle für die Übungen selbst –
+     # Namen, Wiederholungen, Hinweise und das Bodyweight-Äquivalent. Datei

@@ -72,7 +72,8 @@
       "hamstringsHip": 0.15
     },
     "equip": "goblet",
-    "bewegung": "kniebeuge"
+    "bewegung": "kniebeuge",
+    "zuhause": "last"
   },
   "fersenerhoehter-goblet-squat": {
     "group": "Beine",
@@ -139,7 +140,8 @@
       "abs": 0.15
     },
     "equip": "goblet",
-    "bewegung": "kniebeuge"
+    "bewegung": "kniebeuge",
+    "zuhause": "last"
   },
   "sliding-leg-curl": {
     "group": "Beinbeuger",
@@ -195,7 +197,8 @@
       "abs": 0.3
     },
     "equip": null,
-    "bewegung": "beinbeuger"
+    "bewegung": "beinbeuger",
+    "zuhause": "boden"
   },
   "einbeiniger-sliding-leg-curl": {
     "group": "Beinbeuger",
@@ -247,7 +250,8 @@
       "abs": 0.35
     },
     "equip": null,
-    "bewegung": "beinbeuger"
+    "bewegung": "beinbeuger",
+    "zuhause": "boden"
   },
   "hip-thrust": {
     "group": "Gesäß",
@@ -321,7 +325,8 @@
       "hamstringsHip": 0.6
     },
     "equip": "hipbar",
-    "bewegung": "hueftstreckung"
+    "bewegung": "hueftstreckung",
+    "zuhause": "last"
   },
   "gewichtete-liegestuetze": {
     "group": "Brust",
@@ -618,7 +623,8 @@
     "bwReps": "10–20",
     "name": "Langhantelrudern",
     "reps": "8–12",
-    "bewegung": "rudern"
+    "bewegung": "rudern",
+    "zuhause": "last"
   },
   "chin-ups": {
     "group": "Rücken/Bizeps",
@@ -1479,7 +1485,8 @@
       "abs": 0.3
     },
     "equip": "barbell",
-    "bewegung": "kreuzheben"
+    "bewegung": "kreuzheben",
+    "zuhause": "last"
   },
   "split-squat": {
     "group": "Beine",
@@ -1547,7 +1554,8 @@
       "hamstringsHip": 0.3,
       "abs": 0.15
     },
-    "equip": "dumbbells"
+    "equip": "dumbbells",
+    "zuhause": "last"
   },
   "haengendes-knieheben": {
     "group": "Bauch",
@@ -2207,7 +2215,8 @@
     },
     "equip": "backpack",
     "nurErsatz": true,
-    "bewegung": "rudern"
+    "bewegung": "rudern",
+    "zuhause": "last"
   },
   "sitzendes-flaschen-seitheben": {
     "group": "Schulter",

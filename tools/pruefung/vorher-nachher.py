@@ -13,10 +13,16 @@ Bewegung zweimal in einer Einheit und die Sätze mit Rucksack. Bis zum 03.10.
 standen diese Tabellen von Hand im README, aus Zahlen verschiedener Skripte;
 jetzt kommen sie aus einem Lauf, und wer sie nachrechnen will, ruft ihn auf.
 
+Seit v296 dazu, was „Büro + Zuhause" davon hat: Heim-Abende je Woche (Werktage
+mit wenigstens einer Übung, die zu Hause bleibt), wo diese Übungen stehen, und
+der Umbau je Woche, wenn im Büro ohne Hanteln trainiert wird. Darunter in
+Worten, wo sich der stärkste Tag einer Gruppe bewegt.
+
 Ein Bericht, kein Tor: Rückgabewert immer 0. Die Tore sind plan-pruefen.py,
 wochen-cap.py und bewegung.py.
 """
 import collections
+import datetime
 import importlib.util
 import json
 import pathlib
@@ -56,6 +62,30 @@ def lies(rev, v):
 
 def zahl(x, stellen=2):
     return f'{x:.{stellen}f}'.replace('.', ',')
+
+
+def zu_hause(i):
+    """Bleibt die Übung bei „Büro + Zuhause" zu Hause? Wie zu_hause() in tools/build-plan.py."""
+    return 'Klimmzugstange' in (META[i].get('bwEquip') or '') or bool(META[i].get('zuhause'))
+
+
+def buero(plan):
+    """Heim-Abende, Heimübungen werktags und samstags, Umbau – alles je Woche."""
+    wochen = len(plan) // WEEK
+    abende = werktags = samstags = umbau = 0
+    for e in plan:
+        werktag = datetime.date.fromisoformat(e['date']).weekday() < 5
+        daheim = [it['id'] for it in e['ex'] if zu_hause(it['id'])]
+        if werktag:
+            abende += 1 if daheim else 0
+            werktags += len(daheim)
+        else:
+            samstags += len(daheim)
+        # Umgebaut wird nur, was zu Hause gemacht wird: werktags der Rest, sonst alles.
+        ids = daheim if werktag else [it['id'] for it in e['ex']]
+        umbau += sum(ra.ruesten(ra.sortiere(ids))[:2]) if ids else 0
+    return {'abende': abende / wochen, 'werktags': werktags / wochen,
+            'samstags': samstags / wochen, 'umbau': umbau / wochen}
 
 
 def kennzahlen(daten, v, modus):
@@ -129,6 +159,8 @@ def kennzahlen(daten, v, modus):
         'abstand': {g: m['abstand'][g][1] for g in m['gruppen'] if m['abstand'][g][1] is not None},
         'doppelt': doppelt,
         'rucksack': rucksack,
+        'buero': buero(plan) if modus == 'db' else None,
+        'spitze': dict(m['spitze']),
     }
 
 
@@ -157,6 +189,13 @@ def tabelle(v, alt, neu):
     zeile('größter Abstand (Tage)', lambda k: str(max(k['abstand'].values())))
     zeile('dieselbe Bewegung zweimal in einer Einheit', lambda k: str(k['doppelt']))
     zeile('Rucksack (Sätze je Woche)', lambda k: zahl(k['rucksack'], 1))
+    zeile('Büro + Zuhause: Heim-Abende je Woche',
+          lambda k: '–' if k['buero'] is None else zahl(k['buero']['abende']))
+    zeile('Büro + Zuhause: Übungen für zu Hause je Woche, an Werktagen / am Samstag',
+          lambda k: '–' if k['buero'] is None
+          else f'{zahl(k["buero"]["werktags"], 1)} / {zahl(k["buero"]["samstags"], 1)}')
+    zeile('Büro + Zuhause: Rüstvorgänge je Woche',
+          lambda k: '–' if k['buero'] is None else zahl(k['buero']['umbau'], 1))
     # Wo sich der größte Abstand einer Gruppe bewegt, in Worten darunter.
     anders = []
     for modus, wort in (('db', 'mit Hanteln'), ('bw', 'ohne Hanteln')):
@@ -164,11 +203,21 @@ def tabelle(v, alt, neu):
             x, y = a[modus]['abstand'].get(g), n[modus]['abstand'][g]
             if x is not None and x != y:
                 anders.append(f'{pp.NAMEN.get(g, g)} {wort} {x} → {y}')
+    # Ebenso der stärkste Tag einer Gruppe – die Zahl, auf die es ankommt, wenn
+    # Übungen auf weniger Tage rücken.
+    spitzen = []
+    for modus, wort in (('db', 'mit Hanteln'), ('bw', 'ohne Hanteln')):
+        for g in sorted(n[modus]['spitze']):
+            x, y = a[modus]['spitze'].get(g, 0), n[modus]['spitze'][g]
+            if abs(x - y) > 0.005:
+                spitzen.append(f'{pp.NAMEN.get(g, g)} {wort} {zahl(x)} → {zahl(y)}')
     kopf = ('| | vorher, mit Hanteln | nachher, mit Hanteln | vorher, ohne Hanteln | nachher, ohne Hanteln |\n'
             '| --- | --- | --- | --- | --- |')
     return (f'#### {NAME[v]}\n\n{kopf}\n' + '\n'.join(zeilen) + '\n\n'
             + ('Größter Abstand je Gruppe, wo er sich ändert (Tage): ' + '; '.join(anders) + '.\n'
-               if anders else 'Der größte Abstand ändert sich bei keiner Gruppe.\n'))
+               if anders else 'Der größte Abstand ändert sich bei keiner Gruppe.\n')
+            + ('\nStärkster Tag je Gruppe, wo er sich ändert (Sätze): ' + '; '.join(spitzen) + '.\n'
+               if spitzen else '\nDer stärkste Tag ändert sich bei keiner Gruppe.\n'))
 
 
 def main():
