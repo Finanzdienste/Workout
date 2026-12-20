@@ -28,6 +28,8 @@
  *    4. Die Vorgabe des Tages: Montag bis Freitag vor 16 Uhr steht das
  *       Büro-Workout da (Startseite und Liste), ab 16 Uhr, am Wochenende und
  *       am Feiertag alles für zu Hause – der andere Weg ist der kleine Knopf.
+ *       Am Wochenende und am Feiertag gibt es den nicht (v296: „Heute ist
+ *       Sonntag. Da brauch ich den „Büro" Button nicht").
  *       Im Protokoll und im Kalender „Workout" ändert die Uhrzeit nichts.
  *    5. Im Büro: nur das Büro-Workout, ohne Hanteln, für sich gezählt; der
  *       Rest steht als Liste darunter und im Kalender.
@@ -67,6 +69,7 @@ const MO_FRUEH = '2026-12-14T09:00:00';
 const MO_ABEND = '2026-12-14T17:30:00';
 const DI_FRUEH = '2026-12-15T09:00:00';
 const SAMSTAG = '2026-12-12T10:00:00';
+const SONNTAG = '2026-12-20T16:46:00';     // Tobis Bildschirmfoto zu v296
 const WEIHNACHTEN = '2026-12-25T09:00:00'; // ein Freitag
 
 /** Frischer Zustand = neuer Kontext (siehe CLAUDE.md, „Tests"), die Uhr gestellt. */
@@ -290,17 +293,41 @@ for (const fokus of ['cut', 'standard']) {
   await ctx.close();
 
   // Montag, 17:30: alles für zu Hause – und der Kalender ist derselbe.
-  for (const [wann, name] of [[MO_ABEND, 'Montag 17:30'], [SAMSTAG, 'Samstag'], [WEIHNACHTEN, 'Freitag, 25.12.']]) {
+  //
+  // „Heute ist Sonntag. Da brauch ich den „Büro" Button nicht" (v296): Der
+  // kleine Knopf „Im Büro starten" steht nur noch an einem Tag im Büro da –
+  // am Montagabend ja (doch noch dort), am Samstag, Sonntag und am Feiertag
+  // nicht. Bis v295 stand er an allen vieren.
+  for (const [wann, name, imBuero] of [[MO_ABEND, 'Montag 17:30', true], [SAMSTAG, 'Samstag', false],
+    [SONNTAG, 'Sonntag', false], [WEIHNACHTEN, 'Freitag, 25.12.', false]]) {
     const a = await frisch({ teilen: true }, wann);
     const k = await N(a.page);
     const knopf = a.page.locator('.ov .btn-start');
     const kopf = (await a.page.locator('.ov .hero-sub').allInnerTexts());
     check(await knopf.getAttribute('data-act') === 'start-session' && kopf.length === 1 && kopf[0].includes('Hanteln'),
       `${name}: der große Knopf startet alles zu Hause (${kopf[0]})`);
-    check(await a.page.locator('.ov [data-act="buero-start"]').count() === 1
-      && !(await a.page.locator('.ov [data-act="buero-start"]').getAttribute('class')).includes('btn-start'),
-    `${name}: „Im Büro starten" bleibt als kleiner Knopf`);
+    if (imBuero) {
+      check(await a.page.locator('.ov [data-act="buero-start"]').count() === 1
+        && !(await a.page.locator('.ov [data-act="buero-start"]').getAttribute('class')).includes('btn-start'),
+      `${name}: „Im Büro starten" bleibt als kleiner Knopf`);
+    } else {
+      check(await a.page.locator('[data-act="buero-start"]').count() === 0
+        && await a.page.locator('.ov [data-act="start-session"]').count() === 1,
+      `${name}: kein „Im Büro starten" – ein Startknopf, wie ohne Büro`);
+      check((await knopf.innerText()).includes('Hanteln'), `${name}: … und der sagt „Start · Hanteln"`);
+    }
     check(await ueber(a.page) <= 0, `${name}: eine Bildschirmseite`);
+    {
+      // In der Liste dasselbe: die Zeile „Im Büro gehen davon …" nur am Büro-Tag.
+      await a.page.click('[data-act="show-list"]');
+      await a.page.waitForTimeout(150);
+      const zeile = await a.page.locator('.buero-vorab').count();
+      check(zeile === (imBuero ? 1 : 0), `${name}: in der Liste ${imBuero ? 'steht' : 'steht nicht'}, was davon ins Büro ginge`);
+      check(await a.page.locator('article.ex').count() >= 4
+        && await a.page.locator('.btn-row [data-act="start-session"]').count() === 1
+        && await a.page.locator('.btn-row [data-act="buero-start"]').count() === 0,
+      `${name}: die Liste zeigt die ganze Einheit und startet sie zu Hause`);
+    }
     if (wann === MO_ABEND) {
       const kalSpaet = await a.page.evaluate(async (x) => {
         const { kalenderTermine } = await import('./js/kalender.js');

@@ -103,7 +103,7 @@ import {
 import { vorneUm } from './muster.js';
 import { GERAETE, ausUebungen, bandFarbe, fehlt, nichtsAbgewaehlt, setzeUebung, setzeVorrat, uebungGeht } from './vorrat.js';
 import { termine, terminLabel } from './termine.js';
-import { BUERO_BIS, BUERO_GRUND, bueroAn, bueroStange, bueroTauglich, bueroVorgabeGrund } from './buero.js';
+import { BUERO_BIS, BUERO_GRUND, bueroAn, bueroStange, bueroTag, bueroTauglich, bueroVorgabeGrund } from './buero.js';
 import { AKTIVITAETEN, AKT_BY_ID, familien, gruppenAm, nachwirkung } from './aktivitaeten.js';
 
 /*
@@ -3122,11 +3122,23 @@ function planVorziehen(n) {
 /**
  * Die Teilung einer noch nicht angefangenen Einheit, wenn „Büro + Zuhause"
  * gewählt ist und an diesem Tag etwas fürs Büro dabei ist – sonst null.
+ *
+ * **Nur an einem Tag im Büro (v296).** Bis v295 stand der kleine Knopf
+ * „🏢 Im Büro starten" auch am Wochenende und am Feiertag unter dem Start,
+ * und in der Liste die Zeile „Im Büro gehen davon …":
+ *
+ *     „Heute ist Sonntag. Da brauch ich den „Büro" Button nicht"
+ *
+ * Der andere Weg ist für den Tag da, an dem man im Büro sein könnte – nach
+ * 16 Uhr doch noch dort, oder die Einheit von morgen. Am Samstag, Sonntag und
+ * am bundesweiten Feiertag ist niemand dort. Der Tag ist der, auf dem die
+ * Einheit liegt, frühestens heute (heimHeuteTag(), wie bei bueroVorgabe()).
  */
 function bueroVorschau(n, mode) {
   if (!bueroAn() || mode !== 'db' || istCustom(n) || store.isStarted(n) || store.istGeteilt(n)) return null;
   const e = store.getState().log[n];
   if (e && e.done) return null;
+  if (!bueroTag(heimHeuteTag(n))) return null;
   const t = teilung(n);
   return t && t.buero.length ? t : null;
 }
@@ -3239,7 +3251,8 @@ function startBlock(n, mode, prog, vor = null) {
   // Weg: Homeoffice, Urlaub, oder doch noch im Büro. In v279 standen immer
   // beide gleich da („▶︎ Im Büro" / „🏠 Alles zu Hause"), und Tobi: „Find es
   // sollte an Wochentagen schon voreingestellt sein". Ohne Büro-Übung an
-  // diesem Tag bleibt es bei dem einen Knopf.
+  // diesem Tag bleibt es bei dem einen Knopf – und seit v296 auch am
+  // Wochenende und am Feiertag (bueroVorschau()).
   const vorschau = bueroVorschau(n, mode);
   // Im Büro gestartet, noch kein Satz, und zur Startseite zurückgeblättert:
   // Dann geht es dort weiter – nicht mit „Start · Bodyweight".

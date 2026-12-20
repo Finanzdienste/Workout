@@ -6625,7 +6625,7 @@ Bänder und Stange abgewählt, in *Was da ist* auf *Bodyweight* – vorn
 „Bodyweight · …", der Startknopf sagt Bodyweight), dazu das Umstellen hin und
 zurück, die Liste je Modus und der Fokus; gegen v271 5 von 37 Prüfungen rot.
 
-### Büro + Zuhause: eine Einheit, zwei Workouts (v279, v281)
+### Büro + Zuhause: eine Einheit, zwei Workouts (v279, v281, v296)
 
     „Hab im büro immer nichts zu tun und hab n einzelbüro und kann tun und
      lassen was ich will. Dann könnte ich ja theoretisch bodyweight Workout
@@ -6668,6 +6668,20 @@ zwei Workouts, eins fürs Büro und eins für zu Hause:
   nur das eigene Bundesland hat. In v279 standen immer beide Starts gleich da.
   Die Einheit von morgen zeigt schon am Abend davor, was morgen früh dran ist
   (ihr Tag zählt, `bueroVorgabe()` in `js/plan.js`).
+* **Am Wochenende und am Feiertag kein „Im Büro starten" (v296).** Bis v295
+  stand der kleine Knopf auch dort unter dem Start, und in der Übungsliste
+  die Zeile „Im Büro gehen davon …":
+
+      „Heute ist Sonntag. Da brauch ich den „Büro" Button nicht" (20.12.)
+
+  Der andere Weg ist für den Tag da, an dem man im Büro sein könnte – nach
+  16 Uhr doch noch dort, oder die Einheit von morgen, schon heute angesehen.
+  Am Samstag, Sonntag und am bundesweiten Feiertag steht deshalb nur noch der
+  eine Knopf *▶︎ Start · Hanteln*, wie ohne „Büro + Zuhause"
+  (`bueroVorschau()` in `js/app.js` fragt `bueroTag()` für den Tag, auf dem
+  die Einheit liegt, frühestens heute). *🏠 Alles zu Hause* an einem Büro-Tag
+  bleibt, wie es ist. `tests/test-buero.mjs`, Abschnitt 4: Montag 17:30 mit
+  dem kleinen Knopf, Samstag, Sonntag und der 25.12. ohne.
 * **Die Vorgabe ist eine Ansicht, kein Zustand** (`sicht()` in `js/app.js`).
   Im Protokoll steht nichts, bis der erste Handgriff kommt (Start im Büro,
   oder ein Haken in der Liste des Büro-Workouts). Deshalb schreibt die Uhrzeit
