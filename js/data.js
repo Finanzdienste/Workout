@@ -653,6 +653,11 @@ export const EXERCISES = [
         "db"
       ],
       [
+        "Warum einbeinig",
+        "Beidbeinig trägt jede Wade nur das halbe Körpergewicht – das tut sie beim Gehen den ganzen Tag, und so fühlte es sich auch an („ist iwie null anstrengend. Da merk ich iwie fast garnichts\"). Auf einem Bein trägt sie das ganze. Ohne Hantel ist das die einzige Last, die es im Büro gibt, und sie ist schwerer als die Hantel auf den Knien zu Hause.",
+        "bw"
+      ],
+      [
         "Warum gebeugt",
         "Der Zwillingsmuskel läuft über das Knie; je weiter es gebeugt ist, desto weniger kann er mitarbeiten. Was dann drückt, ist der Schollenmuskel darunter – der macht den Umfang der Wade und wird sonst nie direkt getroffen.",
         "bw"
@@ -663,8 +668,18 @@ export const EXERCISES = [
         "bw"
       ],
       [
+        "Unten zählt",
+        "Die Wade wächst vor allem in der Dehnung. Deshalb die Stufe: Die Ferse sinkt unter die Kante, und dort 2 s bleiben, ohne zu federn. Flach auf dem Boden fehlt genau dieser Teil – und mit ihm der halbe Reiz.",
+        "bw"
+      ],
+      [
         "Die Hand an der Wand",
         "Sie hält nur das Gleichgewicht und drückt nicht mit. Ohne sie geht die halbe Aufmerksamkeit ins Wackeln statt in die Wade, und beim Ausgleichen wandert das Knie.",
+        "bw"
+      ],
+      [
+        "Zu leicht?",
+        "Schaffst du sauber mehr als 20 je Bein, mit 2 s unten und 1 s oben: einen Rucksack mit Ordnern in die freie Hand. Die letzten zwei Wiederholungen eines Satzes sollen schwer werden.",
         "bw"
       ]
     ],
@@ -702,12 +717,12 @@ export const EXERCISES = [
       ]
     },
     "bw": {
-      "name": "Wadenheben mit gebeugtem Knie",
-      "reps": "15–30",
-      "equip": "Ohne Gerät",
-      "cue": "Stehend, eine Hand flach an der Wand fürs Gleichgewicht – sie hält nur, sie drückt nicht. Knie etwa 30° beugen und dort halten, die Bewegung kommt allein aus dem Sprunggelenk. Fersen so hoch es geht, oben 1 s halten, in 3 s absenken.",
+      "name": "Einbeiniges Wadenheben mit gebeugtem Knie",
+      "reps": "10–20 je Bein",
+      "equip": "Treppenstufe",
+      "cue": "Einbeinig: Ballen des Standbeins auf die Treppenstufe – im Büro ein dicker Ordner oder ein Stapel Bücher an der Wand –, das andere Bein hängt angewinkelt hinten. Eine Hand flach an der Wand, sie hält nur das Gleichgewicht. Knie etwa 30° beugen und dort halten. Ferse in 3 s ganz tief unter die Kante, unten 2 s in der Dehnung bleiben, dann so hoch es geht und oben 1 s halten.",
       "rest": 90,
-      "pattern": "calfbent",
+      "pattern": "calfbent1",
       "shares": {
         "calves": 1.0
       },

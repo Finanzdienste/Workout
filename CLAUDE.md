@@ -107,6 +107,22 @@ offline funktionieren.“ Das gilt für jede Änderung und jede neue Funktion:
   optimal?“ war ein Hinweis zur Pause gebaut worden; nicht ausgeliefert).
 - Nachfragen nur, wenn die Antwort etwas ändert – meist Zahlen, die nur er
   kennt („Wie viele saubere Chin-ups schaffst du?“).
+- **Mehrere Ziele, eine Rangfolge** (Tobi, Dezember 2026, auf den Vorschlag,
+  Beine und Rücken aufs Wochenende zu legen – Gesäß zwei Tage hintereinander:
+  „Du vergisst irgendwie immer, dass wir mehrere Ziele haben nach denen wir
+  optimieren. Immer wenn ich dir was neues nenne optimierst du danach und
+  lässt alles andere fast außen vor. Über allem steht möglichst großer
+  Muskelaufbau. Es geht nur darum, innerhalb dieses Ziels verschiedene
+  Unterziele gegeneinander zu optimieren, aber natürlich möglichst so dass
+  man möglichst wenig bei einem ziel aufgeben muss um was beim anderen ziel
+  erreichen zu können"). Also: Ein neuer Wunsch (Büro, Zeit, Wochenende …)
+  kommt als weiteres Kriterium *unter* alles, was den Muskelaufbau trägt
+  (Wochensätze je Muskel, 48 h, Termine je Woche, Lücken, keine doppelte
+  Bewegung), und wird nur so weit erfüllt, wie es davon nichts kostet. Kostet
+  es doch etwas, das vorher beziffert sagen und ihn entscheiden lassen – nie
+  stillschweigend Muskelaufbau gegen Bequemlichkeit tauschen. Der Generator
+  (`tools/build-plan.py`, `split_exakt()`, lexikografische RANGFOLGE) arbeitet
+  schon so.
 - Was er selbst tun muss (in der App einstellen, im Apps-Script-Editor
   einspielen), als genaue Klickfolge sagen.
 
@@ -207,8 +223,19 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   ältere Code. Der stündliche Lauf kommt bei Tobi zur halben Stunde; eine
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
-## Stand (16.12.2026)
-- Workout v294: **Arbeits-PC: Autostart statt geplanter Aufgabe** – die
+## Stand (20.12.2026)
+- Workout v295: **Wadenheben mit gebeugtem Knie ohne Hanteln einbeinig**,
+  auf der Stufe (im Büro ein Ordner), 10–20 je Bein, 2 s unten in der
+  Dehnung; Figur `calfbent1`. Tobi: „ist iwie null anstrengend. Da merk ich
+  iwie fast garnichts". Kein Plan ändert sich. README „Ohne Hanteln
+  einbeinig, auf der Stufe", Test `tests/test-wade-sitzend.mjs` W5.
+  **Offen:** Tobis Frage, den Plan so umzustellen, dass möglichst viel im
+  Büro geht und der Rest möglichst am Wochenende – Vorschlag: ein Kriterium
+  „Heimabende" in `split_exakt()` *unter* allen Muskelaufbau-Kriterien
+  (erwartet: Beine/Rücken auf Mi + Sa, Mo und Fr ganz Büro); wartet auf sein
+  Ja. Sonntag 20.12. 07:32 fragte er nach Ruhestörung – Sonntagsruhe,
+  leise trainieren geht.
+- Davor v294: **Arbeits-PC: Autostart statt geplanter Aufgabe** – die
   Aufgabe „WorkoutHaken" war am 17.12. weg („Das System kann die angegebene
   Datei nicht finden"), vermutlich räumt die Firma sie ab. Jetzt startet
   eine Verknüpfung im Autostart-Ordner `schleife.ps1` (alle 5 Minuten

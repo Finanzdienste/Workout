@@ -1491,6 +1491,25 @@ export const PATTERNS = {
       { lean: 4, arm: A(4, 8, 8), leg: L(14, 6, 34), heel: 1 },
     ],
   },
+  calfbent1: {
+    /*
+     * Dasselbe auf einem Bein, auf der Stufe (v295).
+     *
+     *     „also das „Wadenheben mit gebeugtem Knie" ist iwie null anstrengend.
+     *      Da merk ich iwie fast garnichts"
+     *
+     * Ohne Hantel ist das Körpergewicht die einzige Last, und beidbeinig trägt
+     * jede Wade nur die Hälfte davon. Das Standbein hat die Winkel von
+     * `calfbent` (Knie 34°), das freie Bein hängt wie bei `calf1` angewinkelt
+     * hinten. Von der Seite – von vorn wäre die Kniebeugung nicht zu sehen.
+     */
+    daumen: 'vorn', hantelLaengs: true,
+    label: 'Wadenheben einbeinig, gebeugtes Knie', stance: 'R', stufe: 'R', view: [62, 6],
+    poses: [
+      { lean: 4, arm: A(4, 8, 8), legR: L(14, 5, 34), legL: L(-14, 7, 72), heel: 0 },
+      { lean: 4, arm: A(4, 8, 8), legR: L(14, 5, 34), legL: L(-14, 7, 72), heel: 1 },
+    ],
+  },
   squatbw: {
     // Ohne Hantel greifen die Hände nichts – die Arme gehen zum Ausgleich nach
     // vorn. Mit der Goblet-Haltung sah es aus, als hielte die Figur eine

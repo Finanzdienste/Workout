@@ -14,7 +14,15 @@
  * deutlich mehr Last.
  *
  * Ohne Hanteln bleibt sie stehend mit gebeugtem Knie: Ohne Last ist sitzend
- * zu leicht. Dort hält eine Hand an der Wand das Gleichgewicht.
+ * zu leicht. Dort hält eine Hand an der Wand das Gleichgewicht. Seit v295
+ * einbeinig, auf der Stufe (W5):
+ *
+ *     „also das „Wadenheben mit gebeugtem Knie" ist iwie null anstrengend.
+ *      Da merk ich iwie fast garnichts"
+ *
+ * Beidbeinig trug jede Wade das halbe Körpergewicht – das tut sie beim Gehen
+ * den ganzen Tag. Gegen v294 rot in W1 (Name, Muster), W2 (Wiederholungen),
+ * W4 (Karte ohne Hanteln) und W5.
  *
  * Was sich dabei nicht ändern darf, ist ebenso Prüfgegenstand: Schlüssel,
  * Muskelanteile, Gerät, Gewicht – und damit die Pläne. Ein neuer Fingerabdruck
@@ -65,9 +73,9 @@ const f2 = (v) => v.toFixed(3);
 check(!!ex, `die Übung behält ihren Schlüssel ${ID} – an ihm hängen Gewichte und Protokoll`);
 if (ex) {
   check(ex.db.name === 'Sitzendes Wadenheben', `mit Hanteln heißt sie „Sitzendes Wadenheben" (${ex.db.name})`);
-  check(ex.bw.name === 'Wadenheben mit gebeugtem Knie', `ohne Hanteln weiter „Wadenheben mit gebeugtem Knie" (${ex.bw.name})`);
-  check(ex.db.pattern === 'calfseated' && ex.bw.pattern === 'calfbent',
-    `Figur: mit Hanteln sitzend, ohne stehend (${ex.db.pattern} / ${ex.bw.pattern})`);
+  check(ex.bw.name === 'Einbeiniges Wadenheben mit gebeugtem Knie', `ohne Hanteln „Einbeiniges Wadenheben mit gebeugtem Knie" (v295; ${ex.bw.name})`);
+  check(ex.db.pattern === 'calfseated' && ex.bw.pattern === 'calfbent1',
+    `Figur: mit Hanteln sitzend, ohne stehend auf einem Bein (${ex.db.pattern} / ${ex.bw.pattern})`);
 
   const cue = ex.db.cue;
   check(/sitz|setz/i.test(cue) && /90/.test(cue), 'der Hinweis sagt: sitzen, Knie 90°');
@@ -120,8 +128,9 @@ if (ex) {
     'Anteile unverändert: Waden 1,0 in beiden Fassungen');
   check(ex.equip === 'onehand' && ex.weightNote === 'eine Hantel' && ex.weight === 12 && ex.step === 2 && ex.tier === 4,
     'Gerät, Gewichtshinweis, Startgewicht, Schritt und Stufe unverändert');
-  check(ex.db.rest === 90 && ex.bw.rest === 90 && ex.db.reps === '12–20' && ex.bw.reps === '15–30',
-    'Pause und Wiederholungen unverändert');
+  // Ohne Hanteln seit v295 einbeinig: 10–20 je Bein statt 15–30 beidbeinig (W5).
+  check(ex.db.rest === 90 && ex.bw.rest === 90 && ex.db.reps === '12–20' && ex.bw.reps === '10–20 je Bein',
+    `Pause und Wiederholungen: mit Hanteln unverändert, ohne einbeinig (${ex.bw.reps})`);
 }
 // Die Pläne sind aus wenigen Feldern je Übung gerechnet – genau denen, die
 // tools/pruefung/plan-frisch.py als FELDER vergleicht – und je Fokus ist in
@@ -282,6 +291,40 @@ if (spec) {
   check(RIG.thigh > 0, 'Körpermaße da');
 }
 
+/* --- W5. Ohne Hanteln einbeinig (v295) ------------------------------------ */
+// „also das „Wadenheben mit gebeugtem Knie" ist iwie null anstrengend. Da merk
+// ich iwie fast garnichts" – beidbeinig trug jede Wade das halbe Körpergewicht.
+if (ex) {
+  check(/je Bein/.test(ex.bw.reps) && ex.bw.equip === 'Treppenstufe',
+    `ohne Hanteln je Bein, auf der Treppenstufe wie das einbeinige Wadenheben (${ex.bw.reps}, ${ex.bw.equip})`);
+  const cue = ex.bw.cue;
+  check(/[Ee]inbeinig/.test(cue) && /Ordner/.test(cue) && /30/.test(cue) && /2 s/.test(cue) && /1 s/.test(cue) && /3 s/.test(cue),
+    'der Hinweis: einbeinig, im Büro ein Ordner, Knie 30°, 3 s ab, 2 s unten in der Dehnung, 1 s oben');
+  const bwd = ex.detail.filter((d) => d[2] === 'bw');
+  const warum = (bwd.find((d) => d[0] === 'Warum einbeinig') || [])[1] || '';
+  check(/halbe/.test(warum) && /null anstrengend/.test(warum), `„Warum einbeinig" nennt den Grund mit Tobis Worten („${warum.slice(0, 60)}…")`);
+  const leicht = (bwd.find((d) => d[0] === 'Zu leicht?') || [])[1] || '';
+  check(/Rucksack/.test(leicht) && /20/.test(leicht), 'und was zu tun ist, wenn es zu leicht wird: ein Rucksack in die freie Hand');
+  check(bwd.some((d) => /Dehnung/.test(d[1]) && /Stufe/.test(d[1])), 'und warum die Stufe: die Dehnung unten');
+}
+// Sie bleibt im Büro – keine Vorgabe schiebt sie nach Hause.
+const bueroQuelle = readFileSync(path.join(ROOT, 'js', 'buero.js'), 'utf8');
+check(!bueroQuelle.includes(`'${ID}'`), 'sie bleibt eine Übung fürs Büro (kein Eintrag in HEIM_VORGABE)');
+// Die Figur: das Standbein wie bei calfbent gebeugt, das freie Bein hängt hinten in der Luft.
+const s1 = PATTERNS.calfbent1;
+check(!!s1 && s1.stufe === 'R' && s1.stance === 'R' && Array.isArray(s1.view) && Math.abs(s1.view[0]) >= 55,
+  'eigenes Muster calfbent1: Stufe unter dem rechten Ballen, von der Seite');
+if (s1) {
+  const beug = (j, s) => grad(Math.acos(punkt(einheit(minus(j[`knee${s}`], j[`hip${s}`])), einheit(minus(j[`ankle${s}`], j[`knee${s}`])))));
+  const js1 = T.map((t) => skelett(s1, t));
+  const stand = js1.map((j) => beug(j, 'R'));
+  check(stand.every((w) => w >= 25 && w <= 40), `das Standbein bleibt gebeugt, etwa 30° (${stand[0].toFixed(0)}°–${stand[stand.length - 1].toFixed(0)}°)`);
+  const frei = js1.map((j) => Math.min(j.ankleL[1], j.toeL[1]) + 0.62);
+  check(frei.every((h) => h > 0.2), `der freie Fuß hängt in der Luft, nicht am Boden (mindestens ${f2(Math.min(...frei))} darüber)`);
+  const hub = js1[js1.length - 1].hipC[1] - js1[0].hipC[1];
+  check(hub >= 0.1, `die Ferse hebt den ganzen Körper (Hüfte steigt ${f2(hub)})`);
+}
+
 /* --- W4. In der App --------------------------------------------------------- */
 const TOBI = {
   greeted: true, setupDone: true, name: 'Tobi', focus: 'cut', mode: 'db', level: 'geuebt',
@@ -411,18 +454,25 @@ try {
   await page.screenshot({ path: `${SHOT}/wade-sitzend-fokus.png` });
   await ctx.close();
 
-  // Ohne Hanteln: stehend, die Hand an der Wand.
+  // Ohne Hanteln: stehend auf einem Bein, auf der Stufe, die Hand an der Wand (v295).
   const bw = await seite({ ...TOBI, mode: 'bw' });
   await bw.page.locator('[data-act="show-list"]').first().click();
   await bw.page.waitForTimeout(250);
-  const kb = bw.page.locator('article.ex').filter({ has: bw.page.locator('.ex-name', { hasText: /^\s*Wadenheben mit gebeugtem Knie\s*$/ }) });
-  check(await kb.count() === 1, 'ohne Hanteln heißt sie weiter „Wadenheben mit gebeugtem Knie"');
+  const kb = bw.page.locator('article.ex').filter({ has: bw.page.locator('.ex-name', { hasText: /^\s*Einbeiniges Wadenheben mit gebeugtem Knie\s*$/ }) });
+  check(await kb.count() === 1, 'ohne Hanteln heißt sie „Einbeiniges Wadenheben mit gebeugtem Knie"');
+  check(/10–20 je Bein/.test(await txt(kb.locator('.ex-meta').first())), 'und in der Karte steht „10–20 je Bein"');
   await kb.locator('.ex-head').click();
   await bw.page.waitForTimeout(300);
   const ob = bw.page.locator('article.ex.open');
-  check(/Wand/.test(await txt(ob.locator('.cue'))), 'der Hinweis nennt die Hand an der Wand');
+  const cueText = await txt(ob.locator('.cue'));
+  check(/Wand/.test(cueText) && /Ordner/.test(cueText) && /2 s/.test(cueText), 'der Hinweis nennt die Hand an der Wand, den Ordner im Büro und die 2 s unten');
   const b = await fig(ob.locator('.ex-fig'));
-  check(b.beine === 0 && b.buch === 0 && b.scheiben === 0, `die Figur steht, ohne Bank, Buch und Hantel (${JSON.stringify(b)})`);
+  check(b.beine === 0 && b.buch > 0 && b.scheiben === 0, `die Figur steht auf einem Bein, die Stufe unter dem Ballen, ohne Bank und Hantel (${JSON.stringify(b)})`);
+  await ob.locator('[data-act="toggle-detail"]').click();
+  await bw.page.waitForTimeout(200);
+  const bwTitel = await bw.page.locator('article.ex.open .detail-h').allTextContents();
+  check(bwTitel.includes('Warum einbeinig') && bwTitel.includes('Zu leicht?'), `„Mehr zur Ausführung" erklärt es (${bwTitel.join(', ')})`);
+  await bw.page.screenshot({ path: `${SHOT}/wade-einbeinig-karte.png` });
   await bw.ctx.close();
 } catch (e) {
   check(false, `W4 abgebrochen: ${String(e.message || e).split('\n')[0]}`);

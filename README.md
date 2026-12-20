@@ -10074,6 +10074,42 @@ festgehaltenen Stand. In `tests/test-figur.mjs` zählen beim Sitzen auf dem Buch
 (`ballen`) die Zehen auf der Buchoberkante statt des tiefsten Punkts am Boden;
 darunter darf trotzdem nichts im Boden stecken.
 
+
+### Ohne Hanteln einbeinig, auf der Stufe (v295)
+
+Tobi, nach dem Büro-Workout vom 17.12.2026: „also das „Wadenheben mit gebeugtem
+Knie" ist iwie null anstrengend. Da merk ich iwie fast garnichts".
+
+**Warum.** Die Fassung ohne Hanteln stand beidbeinig da, flach auf dem
+Boden, 15–30 Wiederholungen. Beidbeinig trägt jede Wade das halbe
+Körpergewicht – das tut sie beim Gehen den ganzen Tag –, und flach fehlt die
+Dehnung unten, in der die Wade vor allem wächst. Weit weg vom Muskelversagen
+wächst nichts, egal wie viele Wiederholungen.
+
+**Jetzt** heißt sie *Einbeiniges Wadenheben mit gebeugtem Knie*, 10–20 je
+Bein (zwei Haken je Satz wie bei jeder einseitigen Übung), auf der
+Treppenstufe – im Büro ein dicker Ordner oder ein Stapel Bücher an der Wand.
+Knie 30° gebeugt und dort halten (so bleibt es beim Schollenmuskel), 3 s ab,
+**2 s unten in der Dehnung**, 1 s oben. Auf einem Bein trägt die Wade das
+ganze Körpergewicht – mehr als die Hantel auf den Knien zu Hause. Wird das zu
+leicht (mehr als 20 sauber), kommt ein Rucksack mit Ordnern in die freie
+Hand. Die Figur ist neu (`calfbent1`): das Standbein wie bei `calfbent`, das
+freie Bein hängt wie bei `calf1` hinten, der Klotz unter dem Ballen, von der
+Seite.
+
+Sie bleibt eine Übung fürs Büro, und an den Plänen ändert sich nichts: Name,
+Wiederholungen, Gerät, Hinweis und Figur der Fassung ohne Hanteln gehen in
+keinen Plan ein (`bwName`, `bwReps`, `bwEquip`, `bwCue`, `bwPattern`); die
+Felder, aus denen die Pläne gerechnet sind, bleiben dieselben – keine
+Planwechsel-Meldung. Mit Hanteln bleibt sie, wie sie ist (sitzend).
+
+**Geprüft.** `tests/test-wade-sitzend.mjs`, W5 (neu) und die Stellen in W1,
+W2 und W4, die bis v294 die beidbeinige Fassung verlangten: Name, je Bein,
+Treppenstufe, Hinweis mit Ordner und 2 s unten, „Warum einbeinig" mit Tobis
+Worten, „Zu leicht?", bleibt im Büro, Figur (Standbein 25–40° gebeugt, freier
+Fuß über 0,2 in der Luft, Hüfte steigt), Karte ohne Hanteln mit Stufe unter
+dem Ballen. Gegen v294 rot.
+
 ### Jede Übung muss einen Weg nach unten nennen
 
 Der Plan gibt Wiederholungsbereiche vor. Wer sie nicht erreicht, braucht eine
