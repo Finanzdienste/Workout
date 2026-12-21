@@ -294,6 +294,41 @@ check(!!engel && engel.cues.length === 2 && engel.cues.every((c) => !/Handrücke
   && /Handflächen nach außen, nicht nach unten/.test(engel.detail) && /Woran du es merkst/.test(engel.detail),
 'Reverse Snow Angel: Daumen zur Decke, Handflächen nach außen – kein „Handrücken nach oben" mehr, dazu woran man es merkt');
 
+// „Ists normal dass ich Sitzendes Band-Seitheben größtenteils im Nacken
+// merke?" (v298) – am Band ist der Zug oben am größten, und genau dort zieht
+// der Nacken die Schulter hoch. Das stand bis v297 nur beim Band-Seitheben im
+// Stehen unter „Mehr", und der Nacken-Hinweis riet „zwei Kilo weniger". Jetzt
+// steht es an beiden Band-Fassungen dort, wo man beim Training hinsieht.
+const seitheben = await page.evaluate(async () => {
+  const { EXERCISES } = await import('./js/data.js');
+  return ['sitzendes-seitheben', 'band-seitheben'].map((id) => {
+    const e = EXERCISES.find((x) => x.id === id);
+    return {
+      id,
+      band: e ? e.bw.cue || '' : '',
+      hantel: e ? e.db.cue || '' : '',
+      detail: e ? (e.detail || []).map(([t, x]) => `${t}: ${x}`).join(' ') : '',
+      nacken: e ? ((e.schmerz || []).find((x) => x.ort === 'Nacken') || { text: '' }).text : '',
+    };
+  });
+});
+check(seitheben.every((x) => /Schultern nach unten ziehen, weg von den Ohren/.test(x.band)
+  && /Merkst du es vor allem im Nacken/.test(x.band) && /Füße enger zusammen oder das leichtere Band/.test(x.band)),
+'Seitheben am Band (sitzend und stehend): Der Hinweis sagt „Schultern nach unten" und was hilft, wenn es im Nacken ankommt');
+const sitzend = seitheben.find((x) => x.id === 'sitzendes-seitheben');
+check(/nur so hoch, wie die Schultern unten bleiben/.test(sitzend.band) && !/bis sie waagerecht sind/.test(sitzend.band),
+  'Sitzendes Band-Seitheben: nur so hoch, wie die Schultern unten bleiben – nicht mehr „bis sie waagerecht sind"');
+check(/Wenn du es im Nacken merkst/.test(sitzend.detail) && /mit dem Band die Füße enger zusammen oder das leichtere Band/.test(sitzend.detail),
+  'Sitzendes Seitheben: „Wenn du es im Nacken merkst" steht unter „Mehr zur Übung", für Hanteln und Band');
+check(seitheben.every((x) => /Zwei Kilo weniger/.test(x.nacken) && /mit dem Band: die Füße enger zusammen oder das leichtere Band/.test(x.nacken)),
+  'Nacken-Hinweis an beiden: nicht nur „zwei Kilo weniger", auch was mit dem Band hilft');
+check(!/Band/.test(sitzend.hantel), 'der Hinweis mit Hanteln bleibt, wie er war');
+// „ich bekomms iwie nicht hin die schultern unten zu lassen" – „Schultern unten
+// lassen" allein hilft dann nicht. Unter „Mehr zur Übung" steht, wie es geht.
+check(seitheben.every((x) => /Die Schultern bleiben nicht unten/.test(x.detail) && /die freie Hand oben auf die Schulter/.test(x.detail)
+  && /zur Seite wegschieben statt hochheben/.test(x.detail) && /Probe ohne Widerstand/.test(x.detail)),
+'beide Seitheben: „Die Schultern bleiben nicht unten" – einarmig mit der freien Hand auf der Schulter, zur Seite schieben, die Probe ohne Widerstand');
+
 check(errs.length === 0, `keine Fehler${errs.length ? ': ' + errs[0] : ''}`);
 console.log(`\n${fails ? fails + ' FEHLER' : 'alle Prüfungen bestanden'}`);
 await browser.close();

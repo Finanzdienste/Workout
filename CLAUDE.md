@@ -231,8 +231,23 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   ältere Code. Der stündliche Lauf kommt bei Tobi zur halben Stunde; eine
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
-## Stand (20.12.2026)
-- Workout v297: **Büro + Zuhause: jede Woche so gelegt, dass wenig für abends
+## Stand (21.12.2026)
+- Workout v298: **Seitheben am Band: Schultern unten, sonst arbeitet der
+  Nacken.** Tobi am 21.12.: „Ists normal dass ich Sitzendes
+  Band-Seitheben größtenteils im Nacken merke?" – „ja mach". Nur Texte in
+  `tools/exercise-meta.json`: `bwCue` beider Band-Fassungen (Schultern nach
+  unten, am sitzenden nur so hoch, wie sie unten bleiben, bei Nacken Füße
+  enger oder das leichtere Band), „Wenn du es im Nacken merkst" unter „Mehr
+  zur Übung" am sitzenden, der Nacken-Hinweis nennt das Band. Kurz darauf:
+  „ich bekomms iwie nicht hin die schultern unten zu lassen" – dafür an
+  beiden der Absatz „Die Schultern bleiben nicht unten" (einarmig, freie
+  Hand auf die Schulter; zur Seite schieben; Probe ohne Widerstand). Ob es
+  bei ihm damit klappt, ist offen – sonst die Übung nach Hause, mit leichten
+  Hanteln. Kein Plan ändert sich. README „Seitheben am Band", Test `tests/test-katalog.mjs`.
+  Der 21.12. (Montag) ist in seinem Plan ein reiner Büro-Tag und der erste
+  Tag unter v297; ob Kalender und To Do dafür leer blieben, ist noch nicht
+  gesehen.
+- Davor v297: **Büro + Zuhause: jede Woche so gelegt, dass wenig für abends
   bleibt.** Tobi: „Kann man nicht den ganzen Plan generell so umstellen dass
   möglichst viele Übungen im Büro machen Kann und die Übungen die nicht im
   Büro gehen möglichst aufs Wochenende schieben?" – „ja bau das so" – und auf

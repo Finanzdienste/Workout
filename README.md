@@ -10315,6 +10315,53 @@ festgehaltenen Stand. In `tests/test-figur.mjs` zählen beim Sitzen auf dem Buch
 darunter darf trotzdem nichts im Boden stecken.
 
 
+### Seitheben am Band: Schultern unten, sonst arbeitet der Nacken (v298)
+
+    „Ists normal dass ich Sitzendes Band-Seitheben größtenteils im Nacken
+     merke?" (Tobi, 21.12.2026) – „ja mach"
+    „ich bekomms iwie nicht hin die schultern unten zu lassen" (kurz darauf)
+
+**Vorher** sagte der Hinweis am Sitzenden Band-Seitheben nur „Arme fast
+gestreckt zur Seite heben, bis sie waagerecht sind". Dass am Band der Zug
+oben am größten ist – genau dort, wo der obere Trapezmuskel die Schulter
+gern zum Ohr zieht –, stand allein beim Band-Seitheben im Stehen, und dort
+unter „Mehr zur Übung" („Wenn du es im Nacken merkst"). Der Nacken-Hinweis
+unter „Wenn es wehtut" riet an beiden „zwei Kilo weniger" – am Band gibt es
+keine Kilo.
+
+**Jetzt** steht es an beiden Band-Fassungen im Hinweis selbst, also dort, wo
+man beim Training hinsieht (Liste und Fokusansicht, `bwCue` in
+`tools/exercise-meta.json`):
+
+- **Sitzendes Band-Seitheben:** erst die Schultern nach unten ziehen, weg von
+  den Ohren, und dort lassen; Arme leicht vor dem Körper; **nur so hoch, wie
+  die Schultern unten bleiben** (meist knapp unter Schulterhöhe) statt „bis
+  sie waagerecht sind"; und was hilft, wenn es vor allem im Nacken ankommt:
+  Füße enger zusammen (weniger Vorspannung) oder das leichtere Band.
+- **Band-Seitheben** (im Stehen): dieselbe erste Regel und derselbe Ausweg;
+  „bis sie waagerecht sind, nicht höher" bleibt.
+- **Mehr zur Übung** am Sitzenden Seitheben: der Absatz „Wenn du es im Nacken
+  merkst", für Hanteln (zwei Kilo weniger) und Band.
+- **Wenn es wehtut → Nacken**, an beiden: „… – mit dem Band: die Füße enger
+  zusammen oder das leichtere Band."
+- **„Die Schultern bleiben nicht unten"** unter „Mehr zur Übung", an beiden:
+  „Schultern unten lassen" hilft nicht, wenn man es nicht hinbekommt. Dort
+  steht, wie es geht – einarmig mit der freien Hand oben auf der arbeitenden
+  Schulter (man spürt sofort, wenn sie hochkommt), zur Seite wegschieben statt
+  hochheben und aufhören, wo die Schulter steigt, und die Probe ohne
+  Widerstand: Bleiben die Schultern ohne Band unten, war es zu schwer. Geht es
+  mit dem Band gar nicht, ist es mit leichten Hanteln besser aufgehoben.
+
+Der Hinweis mit Hanteln und die Pläne bleiben, wie sie sind; die Anteile der
+Übung (Nacken 15 %) auch – ein wenig Nacken gehört dazu, der größte Teil soll
+in der Schulter ankommen. Verkürzt ist der Weg nur dort, wo ihn ohnehin der
+Nacken macht: Über die Höhe, bis zu der die Schultern unten bleiben, hebt die
+seitliche Schulter nicht mehr allein.
+
+**Geprüft.** `tests/test-katalog.mjs` (sechs Prüfungen, fünf davon gegen
+v297 rot): beide Band-Hinweise, die Höhe am sitzenden, die beiden Absätze
+unter „Mehr", der Nacken-Hinweis; der Hinweis mit Hanteln unverändert.
+
 ### Ohne Hanteln einbeinig, auf der Stufe (v295)
 
 Tobi, nach dem Büro-Workout vom 17.12.2026: „also das „Wadenheben mit gebeugtem
