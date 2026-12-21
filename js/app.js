@@ -83,7 +83,7 @@ import {
   erfahrungStand, gesamtKarte, lastLoggedFor, musterKarte, progressSeries,
 } from './ansicht-statistik.js';
 import {
-  eigeneGriffe, gruppeVon, naechsterOffen, naechsterSchritt, paarBelegung, paare, scheibenReichen, schritte,
+  eigeneGriffe, gruppeVon, leihbar, leihtBei, naechsterWechsel, paarBelegung, paare, scheibenReichen, schritte,
 } from './supersatz.js';
 import {
   PLAN_WEEKS, WEEK_SESSIONS, ZUSATZ_NAME,
@@ -2204,7 +2204,11 @@ const ui = {
 function firstOpenExercise(n, mode) {
   const w = einheitSicht(n, mode);
   if (superAn()) {
-    const ziel = naechsterOffen(superGruppen(n, mode), satzSteht(n, mode));
+    // Mit der Übung von eben (zuletztDran()): Läuft ein Rest gerade im Wechsel
+    // mit einer späteren Übung (naechsterWechsel()), steht nach dem Neuladen
+    // dieselbe da wie davor.
+    const ziel = naechsterWechsel(superGruppen(n, mode), satzSteht(n, mode), zuletztDran(n, mode),
+      (a, b) => leihbar(a, b, mode), true);
     const idx = ziel ? w.ex.findIndex((x) => x.id === ziel.id) : -1;
     if (idx >= 0) return idx;
   }
@@ -2646,6 +2650,29 @@ function paarungFesthalten(n, mode) {
   });
 }
 
+/**
+ * Welche Übung dieser Einheit zuletzt einen Satz bekommen hat – aus der Uhr
+ * der Supersätze (satzUhr), nur unter Übungen, in denen schon etwas steht.
+ */
+function zuletztDran(n, mode) {
+  let id = null;
+  let wann = 0;
+  einheitSicht(n, mode).ex.forEach((x) => {
+    const t = satzUhr.get(x.id) || 0;
+    if (t > wann && saetzeErledigt(n, x.id, x.sets) > 0) { wann = t; id = x.id; }
+  });
+  return id;
+}
+
+/**
+ * Bei wem diese Übung ihre übrigen Sätze im Wechsel macht, wenn ihr Partner
+ * fertig ist (oder sie keinen hat) – leihtBei() in js/supersatz.js.
+ */
+function superRest(n, mode, id) {
+  if (!superAn()) return null;
+  return leihtBei(superGruppen(n, mode), satzSteht(n, mode), id, (a, b) => leihbar(a, b, mode));
+}
+
 /** Steht diese Übung im Wechsel, und mit wem? */
 function superPartner(n, mode, id) {
   if (!superAn()) return null;
@@ -2789,13 +2816,24 @@ function satzSteht(n, mode) {
 function superWeiter(n, mode, id) {
   if (!superAn() || !ui.focus) return false;
   const w = einheitSicht(n, mode);
-  const g = gruppeVon(superGruppen(n, mode), id);
-  if (!g || g.length < 2) return false;
+  const gruppen = superGruppen(n, mode);
+  const g = gruppeVon(gruppen, id);
+  if (!g) return false;
 
-  const ziel = naechsterSchritt(g, satzSteht(n, mode));
-  if (!ziel) return false;              // Paar durch – der normale Weg greift
+  // Seit v299 über die Gruppe hinaus: Ist nur noch diese Übung offen, füllt
+  // eine spätere ihre Pause, und danach geht es zurück (naechsterWechsel()).
+  const ziel = naechsterWechsel(gruppen, satzSteht(n, mode), id, (a, b) => leihbar(a, b, mode));
+  if (!ziel) return false;              // alles durch – der normale Weg greift
+  const zielGruppe = gruppeVon(gruppen, ziel.id);
+  // Die Gruppe ist durch, und es geht nach hinten weiter: der normale Weg –
+  // wie bisher. Nach vorn heißt dagegen: zurück zu einem Rest, der sich hier
+  // einen Satz geliehen hat, und dessen Pause läuft schon (die Uhr unten).
+  const offen = g.some((x) => saetzeErledigt(n, x.id, x.sets) < x.sets);
+  if (!offen && gruppen.indexOf(zielGruppe) > gruppen.indexOf(g)) return false;
+  // Eine Übung ohne Partner, die allein weitermacht: auch der normale Weg.
+  if (ziel.id === id && g.length < 2) return false;
 
-  const v = g.find((x) => x.id === ziel.id);
+  const v = zielGruppe.find((x) => x.id === ziel.id);
   const idx = w.ex.findIndex((x) => x.id === ziel.id);
   if (idx >= 0) ui.focusIdx = idx;
 
@@ -2980,6 +3018,10 @@ function renderFocus() {
       // Im Wechsel muss dastehen, mit wem – sonst wirkt der Sprung zur nächsten
       // Übung wie ein Fehler statt wie der Plan.
       const partner = superPartner(n, mode, it.id);
+      // Der Partner ist fertig (oder es gab keinen), und die übrigen Sätze
+      // laufen im Wechsel mit einer späteren Übung (v299) – dann steht die da.
+      const rest = superRest(n, mode, it.id);
+      if (rest) return `<div class="super-hin super-rest">↔ Die übrigen Sätze im Wechsel mit ${esc(rest.name)}</div>`;
       if (!partner) return '';
       // Das Paar bleibt, auch wenn ein Gewicht inzwischen so gestiegen ist,
       // dass die Scheiben nicht mehr für beide reichen – dann muss man es

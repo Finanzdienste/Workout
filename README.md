@@ -10315,6 +10315,60 @@ festgehaltenen Stand. In `tests/test-figur.mjs` zählen beim Sitzen auf dem Buch
 darunter darf trotzdem nichts im Boden stecken.
 
 
+### Supersatz: die übrigen Sätze im Wechsel mit der nächsten Übung (v299)
+
+    „Die letzten beiden Sitzendes Band-Seitheben seitheben sätze könnte ich
+     doch im Wechsel mit crunches machen" (Tobi, 21.12.2026, mit Bildschirmfoto:
+     Liegestütze 3 von 3, Seitheben 3 von 5, unten läuft „Pause 1:55")
+
+**Vorher** kannte der Wechsel nur das eigene Paar (`schritte()` in
+`js/supersatz.js`): A1 B1 A2 B2 A3 B3, und hat B mehr Sätze, „macht B allein
+zu Ende" – mit voller Pause vor jedem Satz. Ohne Hanteln ist das häufig, weil
+die Satzzahl dort je Auftritt zwei bis vier beträgt, und mit Nacharbeit erst
+recht (bei Tobi fünf Sätze Seitheben neben drei Liegestützen). Dahinter
+standen Crunches und Wadenheben und warteten.
+
+**Jetzt** füllt eine spätere Übung diese Pausen (`naechsterWechsel()`): Ist
+in der Gruppe nur noch eine Übung offen und war sie eben dran, kommt ein Satz
+aus der nächsten Gruppe, die eine passende offene Übung hat – dort die mit
+den meisten offenen Sätzen, damit ihr eigenes Paar im Gleichgewicht bleibt –,
+und danach geht es zurück zum Rest. Aus
+
+    A1 B1 A2 B2 A3 B3 B4 B5 · C1 D1 C2 D2 C3 D3 D4      (3 Sätze allein)
+
+wird
+
+    A1 B1 A2 B2 A3 B3 D1 B4 C1 B5 · C2 D2 C3 D3 D4      (1 Satz allein)
+
+Es wechseln weiter immer nur zwei, kein Satz fällt weg oder kommt dazu, und
+die Pause jeder Übung rechnet sich wie bisher aus ihrer eigenen Uhr
+(`satzUhr`): Sie wird gefüllt, nicht gekürzt. In der Gruppe, die verliehen
+hat, kommt danach nie die Übung, die eben dran war, solange die andere noch
+etwas offen hat – ihre feste Folge stellte sonst zwei Sätze derselben Übung
+hintereinander. An der Übung steht statt „Im Wechsel mit <fertiger Partner>"
+dann **„↔ Die übrigen Sätze im Wechsel mit …"** (`superRest()` in
+`js/app.js`).
+
+**Wer leihen darf** (`leihbar()`): dieselben Regeln wie für ein Paar – kein
+gemeinsamer Muskel ab Anteil 0,5, kein gemeinsames Gerät –, und mit Hanteln
+eine mehr: Höchstens eine der beiden hat einen Aufbau. Die verleihende Übung
+steht sonst neben zwei Partnern, und die Belegung der Scheiben ist nur je Paar
+gerechnet; so bleibt es bei „beide Aufbauten bleiben stehen". Gezählt über die
+84 Einheiten: Ohne Hanteln laufen im Cut 126 statt 163 Sätze allein (21
+Einheiten kürzer), im Aufbau 55 statt 70; mit Hanteln ändert sich nichts
+(dort haben die Übungen gleich viele Sätze, und fast jede hat einen Aufbau).
+Die Paarung selbst (`paare()`) und die Übersicht davor bleiben, wie sie sind.
+
+**Geprüft.** `tests/test-supersatz.mjs`, Abschnitt 16 (zehn Prüfungen, gegen
+v298 rot): ohne Leihen dieselbe Folge wie bisher; die Folge oben; nichts
+gestrichen; eine Übung ohne Partner; die Regeln; und eine echte Einheit ohne
+Hanteln Satz für Satz in der Fokusansicht, mit der Zeile an der Übung.
+`tests/test-fortsetzen.mjs`: „nur A fertig, ein Satz B" verlangte, dass die
+App bei B bleibt – jetzt: nie zurück zu A, B macht weiter oder wechselt mit
+dem nächsten Paar. Volle Suite wegen `js/app.js`: 148 Dateien, 14 040
+Prüfungen, rot die 12 in `test-kalender-sync` und eine Zeitprüfung in
+`test-tagesabschluss` (Abschnitt 10), allein gestartet 218 grün.
+
 ### Seitheben am Band: Schultern unten, sonst arbeitet der Nacken (v298)
 
     „Ists normal dass ich Sitzendes Band-Seitheben größtenteils im Nacken

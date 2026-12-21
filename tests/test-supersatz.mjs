@@ -1340,5 +1340,105 @@ check(schulterGeprueft === 2, `im Cut gibt es mit und ohne Hanteln ein Paar aus 
     `mit vier 10ern 10 + 2 je Seite, und kein Grund (${vier.ru.ruest})`);
 }
 
+// --- 16. Die übrigen Sätze im Wechsel mit der nächsten Übung (v299) -----------
+//
+//     „Die letzten beiden Sitzendes Band-Seitheben seitheben sätze könnte ich
+//      doch im Wechsel mit crunches machen"
+//
+// Liegestütze (3 Sätze) im Wechsel mit Seitheben (5): Die Sätze 4 und 5 liefen
+// allein, mit voller Pause, und dahinter warteten Crunches und Wadenheben.
+{
+  const p = await neueSeite();
+  await mitStand(p, { greeted: true, name: 'T', level: 'geuebt', shift: 0, log: {}, supersatz: true, mode: 'bw', focus: 'cut' });
+  const rechnung = await p.evaluate(async () => {
+    const S = await import('./js/supersatz.js');
+    const { EX_BY_ID } = await import('./js/uebung.js');
+    const { PLAN } = await import('./js/data.js');
+    const { einheitSicht, resolve } = await import('./js/plan.js');
+    // Die Folge einer Einheit, Satz für Satz abgehakt, wie die App sie geht.
+    const folge = (gruppen, leiht) => {
+      const fertig = new Set();
+      const out = [];
+      let zuletzt = null;
+      for (let i = 0; i < 99; i++) {
+        const z = S.naechsterWechsel(gruppen, (id, k) => fertig.has(`${id}|${k}`), zuletzt, leiht);
+        if (!z) break;
+        fertig.add(`${z.id}|${z.satz}`);
+        out.push(`${z.id}${z.satz + 1}`);
+        zuletzt = z.id;
+      }
+      return out;
+    };
+    const allein = (f) => f.filter((x, i) => i > 0 && x.replace(/\d+$/, '') === f[i - 1].replace(/\d+$/, '')).length;
+    const g = [[{ id: 'A', sets: 3 }, { id: 'B', sets: 5 }], [{ id: 'C', sets: 3 }, { id: 'D', sets: 4 }]];
+    const alt = g.flatMap((x) => S.schritte(x).map((k) => `${k.id}${k.satz + 1}`));
+    const v = (id, m) => ({ id, ...EX_BY_ID.get(id)[m] });
+    // Eine echte Einheit ohne Hanteln, in der es etwas zu leihen gibt.
+    let echt = null;
+    for (const w of PLAN) {
+      const items = einheitSicht(w.n, 'bw').ex.map((x) => resolve(x, 'bw'));
+      const gruppen = S.paare(items, 'bw');
+      const vorher = gruppen.flatMap((x) => S.schritte(x).map((k) => `${k.id}${k.satz + 1}`));
+      const nachher = folge(gruppen, (a, b) => S.leihbar(a, b, 'bw'));
+      if (allein(nachher) < allein(vorher) && !items.some((x) => /je (Bein|Seite|Arm)/.test(x.reps || ''))) {
+        echt = { n: w.n, vorher, nachher, alleinVorher: allein(vorher), alleinNachher: allein(nachher), namen: Object.fromEntries(items.map((x) => [x.id, x.name])) };
+        break;
+      }
+    }
+    return {
+      alt, ohne: folge(g, null), mit: folge(g, () => true), nie: folge(g, () => false),
+      alleinAlt: allein(alt), alleinMit: allein(folge(g, () => true)),
+      einzeln: folge([[{ id: 'A', sets: 3 }], [{ id: 'B', sets: 2 }, { id: 'C', sets: 2 }]], () => true),
+      regeln: {
+        ohneHanteln: S.leihbar(v('sitzendes-seitheben', 'bw'), v('gewichtete-crunches', 'bw'), 'bw'),
+        gleicherMuskel: S.leihbar(v('floor-press', 'bw'), v('fuesse-erhoehte-liegestuetze', 'bw'), 'bw'),
+        einAufbau: S.leihbar(v('chin-ups', 'db'), v('band-seitheben', 'db'), 'db'),
+        zweiAufbauten: [S.passtZusammen(v('goblet-squat', 'db'), v('einarmiges-kh-rudern', 'db'), 'db'), S.leihbar(v('goblet-squat', 'db'), v('einarmiges-kh-rudern', 'db'), 'db')],
+      },
+      echt,
+    };
+  });
+  console.log('     vorher:', rechnung.alt.join(' '));
+  console.log('     jetzt: ', rechnung.mit.join(' '));
+  check(rechnung.ohne.join(' ') === rechnung.alt.join(' ') && rechnung.nie.join(' ') === rechnung.alt.join(' '),
+    'ohne etwas zu leihen ist die Folge dieselbe wie bisher (A1 B1 A2 B2 A3 B3 B4 B5 …)');
+  check(rechnung.mit.join(' ') === 'A1 B1 A2 B2 A3 B3 D1 B4 C1 B5 C2 D2 C3 D3 D4',
+    `die Sätze B4 und B5 laufen im Wechsel mit der nächsten Gruppe, danach wechselt die weiter (${rechnung.mit.join(' ')})`);
+  check(rechnung.mit.length === rechnung.alt.length && [...rechnung.mit].sort().join() === [...rechnung.alt].sort().join(),
+    'kein Satz fällt weg, keiner kommt dazu – nur die Reihenfolge ändert sich');
+  check(rechnung.alleinAlt === 3 && rechnung.alleinMit === 1,
+    `allein hintereinander bleiben ${rechnung.alleinMit} statt ${rechnung.alleinAlt} Sätze`);
+  check(rechnung.einzeln.join(' ') === 'A1 B1 A2 C1 A3 B2 C2',
+    `auch eine Übung ohne Partner füllt ihre Pausen bei der nächsten Gruppe (${rechnung.einzeln.join(' ')})`);
+  check(rechnung.regeln.ohneHanteln === true && rechnung.regeln.gleicherMuskel === false,
+    'geliehen wird nach denselben Regeln wie gepaart: Seitheben und Crunches ja, zweimal Brust nein');
+  check(rechnung.regeln.einAufbau === true && rechnung.regeln.zweiAufbauten[0] === true && rechnung.regeln.zweiAufbauten[1] === false,
+    'mit Hanteln nur, wenn höchstens eine der beiden einen Aufbau hat – sonst stünde ein Aufbau neben zwei Partnern');
+  check(!!rechnung.echt, `es gibt eine Einheit ohne Hanteln, in der das etwas bringt (Einheit ${rechnung.echt && rechnung.echt.n}: ${rechnung.echt && rechnung.echt.alleinVorher} → ${rechnung.echt && rechnung.echt.alleinNachher} Sätze allein)`);
+  if (rechnung.echt) {
+    // In der App, Satz für Satz: Die Fokusansicht geht genau diese Folge.
+    const e = rechnung.echt;
+    await starte(p, e.n);
+    const gegangen = [];
+    let zeile = '';
+    for (let i = 0; i < e.nachher.length + 2; i++) {
+      if (!(await p.locator('.focus-set:not(.on)').count())) break;
+      const vor = await p.evaluate((n) => JSON.stringify(JSON.parse(localStorage.getItem('workout.state.v1')).log[n] || {}), e.n);
+      const hin = await p.locator('.super-rest').count() ? (await p.locator('.super-rest').first().textContent()).trim() : '';
+      if (hin && !zeile) zeile = hin;
+      const nm = await name(p);
+      await haken(p);
+      const id = Object.keys(e.namen).find((k) => e.namen[k] === nm);
+      gegangen.push(id);
+      void vor;
+    }
+    const soll = e.nachher.map((x) => x.replace(/\d+$/, ''));
+    console.log('     Einheit', e.n, 'gegangen:', gegangen.map((x) => e.namen[x]).join(' → '));
+    check(gegangen.join(' ') === soll.join(' '), `in der Fokusansicht geht es genau diese Folge (${gegangen.length} von ${soll.length} Sätzen)`);
+    check(/Die übrigen Sätze im Wechsel mit /.test(zeile), `und an der Übung steht, mit wem ihr Rest wechselt („${zeile}")`);
+  }
+  await p.context().close();
+}
+
 console.log(`\n${fails ? fails + ' FEHLER' : 'alle Prüfungen bestanden'}`);
 await browser.close();

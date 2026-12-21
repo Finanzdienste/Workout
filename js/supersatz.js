@@ -360,6 +360,105 @@ export function naechsterOffen(gruppen, erledigt) {
   return null;
 }
 
+/**
+ * Dürfen sich diese beiden Sätze leihen – also die übrigen Sätze von `a` im
+ * Wechsel mit Sätzen von `b` laufen, obwohl `b` zu einem anderen Paar gehört?
+ *
+ * Dieselben Regeln wie für ein Paar (passtZusammen()), und mit Hanteln eine
+ * mehr: Höchstens eine der beiden hat einen Aufbau. `b` steht sonst neben zwei
+ * Partnern – erst neben `a`, dann neben ihrem eigenen –, und die Belegung der
+ * Scheiben ist nur je Paar gerechnet (paarBelegung()). Ohne Aufbau auf einer
+ * Seite gibt es nichts umzustecken, egal wer daneben steht.
+ */
+export function leihbar(a, b, mode) {
+  if (!passtZusammen(a, b, mode)) return false;
+  return mode === 'bw' || !geraet(a.id, mode) || !geraet(b.id, mode);
+}
+
+/**
+ * Der nächste Schritt der Einheit, wenn eben `zuletzt` dran war (v299).
+ *
+ *     „Die letzten beiden Sitzendes Band-Seitheben seitheben sätze könnte ich
+ *      doch im Wechsel mit crunches machen"
+ *
+ * Im Paar aus Liegestützen (3 Sätze) und Seitheben (5) liefen die Sätze 4 und
+ * 5 allein, mit voller Pause – und dahinter warteten Crunches und Wadenheben,
+ * die mit beiden nichts teilen. schritte() kennt nur die eigene Gruppe: „Hat B
+ * nur zwei Sätze und A drei, macht A den dritten allein zu Ende."
+ *
+ * Jetzt füllt eine spätere Übung diese Pausen: Ist in der Gruppe nur noch eine
+ * Übung offen und war sie eben dran, kommt ein Satz aus der nächsten Gruppe,
+ * die eine passende offene Übung hat (`leiht(a, b)`, siehe leihbar()) – dort
+ * die mit den meisten offenen Sätzen, damit ihr eigenes Paar im Gleichgewicht
+ * bleibt. Danach geht es zurück zum Rest. Es wechseln weiter immer nur zwei,
+ * nichts wird gestrichen oder hinzugefügt, nur die Reihenfolge ändert sich.
+ *
+ * In der Gruppe, die verliehen hat, zählt danach nicht mehr die feste Folge
+ * A1 B1 A2 B2: Ihr fehlen vorn Sätze, und die Folge stellte zwei von A
+ * hintereinander. Dort kommt deshalb nie die Übung, die eben dran war, solange
+ * die andere noch etwas offen hat.
+ *
+ * `vorn`: ohne die Gruppe des letzten Satzes zu bevorzugen – für das Öffnen
+ * und Fortsetzen, wo die erste offene Gruppe zählt (wie naechsterOffen()).
+ * Gibt { id, satz } zurück, oder null, wenn nichts mehr offen ist.
+ */
+export function naechsterWechsel(gruppen, erledigt, zuletzt, leiht, vorn = false) {
+  const offen = (x) => {
+    for (let s = 0; s < x.sets; s++) if (!erledigt(x.id, s)) return s;
+    return -1;
+  };
+  const rest = (x) => {
+    let k = 0;
+    for (let s = 0; s < x.sets; s++) if (!erledigt(x.id, s)) k += 1;
+    return k;
+  };
+  const schritt = (x) => ({ id: x.id, satz: offen(x) });
+  const da = (g) => g.filter((x) => offen(x) >= 0);
+  const eben = zuletzt === null || zuletzt === undefined ? -1 : gruppen.findIndex((g) => g.some((x) => x.id === zuletzt));
+  // Ein angefangener Rest weiter vorn, der sich bei der Übung von eben Sätze
+  // leiht: zurück zu ihm.
+  if (!vorn && leiht && eben > 0) {
+    const von = gruppen[eben].find((x) => x.id === zuletzt);
+    for (let k = 0; k < eben; k++) {
+      const offene = da(gruppen[k]);
+      if (offene.length === 1 && rest(offene[0]) < offene[0].sets && leiht(offene[0], von)) return schritt(offene[0]);
+    }
+  }
+  const start = !vorn && eben >= 0 && da(gruppen[eben]).length ? eben : gruppen.findIndex((g) => da(g).length > 0);
+  if (start < 0) return null;
+  const offene = da(gruppen[start]);
+  if (offene.length > 1) {
+    const s = naechsterSchritt(gruppen[start], erledigt);
+    return s.id !== zuletzt ? s : schritt(offene.find((x) => x.id !== zuletzt));
+  }
+  const x = offene[0];
+  if (x.id !== zuletzt || !leiht) return schritt(x);
+  for (let k = start + 1; k < gruppen.length; k++) {
+    const kandidaten = da(gruppen[k]).filter((y) => leiht(x, y));
+    if (kandidaten.length) return schritt(kandidaten.reduce((a, y) => (rest(y) > rest(a) ? y : a)));
+  }
+  return schritt(x);
+}
+
+/**
+ * Bei wem sich die Übung `id` für ihre übrigen Sätze die Pausen füllt – die
+ * Übung aus einer späteren Gruppe, oder null. Für die Zeile in der
+ * Fokusansicht („Rest im Wechsel mit …"): Sie soll dasselbe sagen, was
+ * naechsterWechsel() nach dem nächsten Satz tut.
+ */
+export function leihtBei(gruppen, erledigt, id, leiht) {
+  const k = gruppen.findIndex((g) => g.some((x) => x.id === id));
+  if (k < 0) return null;
+  const offen = (x) => Array.from({ length: x.sets }, (_, s) => s).filter((s) => !erledigt(x.id, s)).length;
+  const offene = gruppen[k].filter((x) => offen(x) > 0);
+  if (offene.length !== 1 || offene[0].id !== id || offen(offene[0]) >= offene[0].sets) return null;
+  for (let j = k + 1; j < gruppen.length; j++) {
+    const kandidaten = gruppen[j].filter((y) => offen(y) > 0 && leiht(offene[0], y));
+    if (kandidaten.length) return kandidaten.reduce((a, y) => (offen(y) > offen(a) ? y : a));
+  }
+  return null;
+}
+
 /** Zu welcher Gruppe gehört diese Übung? */
 export function gruppeVon(gruppen, id) {
   return gruppen.find((g) => g.some((x) => x.id === id)) || null;

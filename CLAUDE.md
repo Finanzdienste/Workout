@@ -232,7 +232,21 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (21.12.2026)
-- Workout v298: **Seitheben am Band: Schultern unten, sonst arbeitet der
+- Workout v299: **Supersatz: die übrigen Sätze im Wechsel mit der nächsten
+  Übung.** Tobi: „Die letzten beiden Sitzendes Band-Seitheben seitheben sätze
+  könnte ich doch im Wechsel mit crunches machen" (Liegestütze 3 Sätze fertig,
+  Seitheben 3 von 5). `naechsterWechsel()`, `leihbar()`, `leihtBei()` in
+  `js/supersatz.js`; `superWeiter()`, `firstOpenExercise()`, `superRest()`,
+  `zuletztDran()` in `js/app.js`. Ist in einer Gruppe nur noch eine Übung
+  offen und war sie eben dran, kommt ein Satz der nächsten passenden Übung
+  dazwischen; mit Hanteln nur, wenn höchstens eine der beiden einen Aufbau
+  hat (dort ändert sich praktisch nichts). README „Die übrigen Sätze im
+  Wechsel mit der nächsten Übung", Test `tests/test-supersatz.mjs` Abschnitt
+  16. Am selben Vormittag gefragt und nur beantwortet: unterer Rücken bei
+  Crunches (nur einrollen, steht unter „Wenn es wehtut"), Curls gestern und
+  Liegestütze heute (kein Bizeps), Liegestütze und Seitheben im Wechsel
+  (vordere gegen seitliche Schulter, Anteile 0,6/0,1 und 0,15/1,0).
+- Davor v298: **Seitheben am Band: Schultern unten, sonst arbeitet der
   Nacken.** Tobi am 21.12.: „Ists normal dass ich Sitzendes
   Band-Seitheben größtenteils im Nacken merke?" – „ja mach". Nur Texte in
   `tools/exercise-meta.json`: `bwCue` beider Band-Fassungen (Schultern nach

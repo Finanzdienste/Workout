@@ -446,8 +446,12 @@ const bFast = await imPaar(ein.db[0][1].sets - 1);
 check(bFast.vorher.ex === paar1[1] && bFast.danach.ex === paar2[0] && !bFast.pause,
   `B mit Hanteln fast fertig, nach dem Umschalten der letzte Satz: weiter zu Paar 2, keine Pause (${bFast.vorher.ex} → ${bFast.danach.ex}, Pause ${bFast.pause})`);
 const nurA = await imPaar(0);
-check(nurA.vorher.ex === paar1[1] && nurA.danach.ex === paar1[1],
-  `nur A mit Hanteln fertig, nach dem Umschalten ein Satz B: die App bleibt bei B, nicht zurück zu A (${nurA.vorher.ex} → ${nurA.danach.ex})`);
+// Seit v299 füllt eine Übung aus dem nächsten Paar die Pause von B, wenn A
+// fertig ist (naechsterWechsel() in js/supersatz.js) – bis v298 blieb die App
+// bei B. Worum es hier geht, gilt weiter: nie zurück zur fertigen Übung A.
+check(nurA.vorher.ex === paar1[1] && nurA.danach.ex !== paar1[0]
+  && (nurA.danach.ex === paar1[1] || paar2.includes(nurA.danach.ex)),
+`nur A mit Hanteln fertig, nach dem Umschalten ein Satz B: nicht zurück zu A – B macht weiter oder wechselt mit dem nächsten Paar (${nurA.vorher.ex} → ${nurA.danach.ex})`);
 
 // --- 10. Verlauf, wenn die App nach dem Neuladen nicht weitergeht ----------
 // Der Verlauf stand auf der Fokusansicht, die App bleibt aber auf dem
