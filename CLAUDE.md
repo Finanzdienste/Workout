@@ -301,14 +301,15 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   ist Feiertag, das rechnet die App ein). Wer Tests mit `teilen: true`
   schreibt: Die Listen der Einheiten hängen dann an den Terminen – nicht an
   festen Übungen einer Nummer festmachen.
-- **Offen (20.12., 20:21):** Tobi fragte mitten im Training zum einbeinigen
-  Wadenheben im Büro-Workout: „Meint ich nicht das ist im Büro irgendwie
-  scheiße?" Gesagt hatte er das über das Wadenheben mit gebeugtem Knie
-  (v295). Gefragt ist er, wie viele saubere Wiederholungen je Bein er
-  einbeinig auf der Stufe schafft: über 30 → beide Waden-Übungen fest nach
-  Hause (`zuhause` in `tools/exercise-meta.json`, danach
-  `sh tools/plan-buero.sh`); der Preis wäre an fast jedem Bürotag abends eine
-  kurze Übung. **Wartet auf seine Zahl.**
+- **Waden bleiben im Büro (21.12., erledigt ohne Änderung):** Am 20.12.
+  fragte Tobi zum einbeinigen Wadenheben im Büro-Workout: „Meint ich nicht
+  das ist im Büro irgendwie scheiße?" (gesagt hatte er das über das
+  Wadenheben mit gebeugtem Knie, v295). Am 21.12. im Büro auf einem 4 cm
+  hohen Buch: „beim Wadenheben im Büro hab ich tatsächlich grad was gemerkt.
+  Vllt können wir die Übung also doch bei der Arbeit lassen". Also nichts
+  nach Hause verlegt. Mehr Höhe (6–8 cm, etwa ein Paket Kopierpapier unter
+  dem Buch) wäre besser – ihm so gesagt, sonst hat er dort nichts zum
+  Draufstellen.
 - Davor v296: **Am Wochenende und am Feiertag kein „Im Büro starten"** –
   Tobi am Sonntag: „Heute ist Sonntag. Da brauch ich den „Büro" Button
   nicht". `bueroVorschau()` in `js/app.js` fragt `bueroTag()`.
