@@ -309,7 +309,9 @@ if (ex) {
 }
 // Sie bleibt im Büro – keine Vorgabe schiebt sie nach Hause.
 const bueroQuelle = readFileSync(path.join(ROOT, 'js', 'buero.js'), 'utf8');
-check(!bueroQuelle.includes(`'${ID}'`), 'sie bleibt eine Übung fürs Büro (kein Eintrag in HEIM_VORGABE)');
+// Seit v300 bei „Büro + Zuhause" zu Hause („im Büro irgendwie komisch ohne
+// Gewicht") – mit eigenem Grund; ohne Hanteln überall bleibt sie einbeinig.
+check(ex.zuhause === 'sitz' && /sitz: 'geht im Sitzen mit Hantel besser'/.test(bueroQuelle), 'bei „Büro + Zuhause" steht sie zu Hause, im Sitzen mit Hantel (v300)');
 // Die Figur: das Standbein wie bei calfbent gebeugt, das freie Bein hängt hinten in der Luft.
 const s1 = PATTERNS.calfbent1;
 check(!!s1 && s1.stufe === 'R' && s1.stance === 'R' && Array.isArray(s1.view) && Math.abs(s1.view[0]) >= 55,

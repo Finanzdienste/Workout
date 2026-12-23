@@ -242,7 +242,40 @@ def fehlt_schreiben(variante, lage, grund):
     return 0
 
 
+def uebernehmen(variante, lage, quelle):
+    """Eine frühere Verteilung behalten, wenn der Generator keine neue findet (v300).
+
+        git show <commit>:tools/plan-buero/<plan>/<lage>.json > /tmp/alt.json
+        python3 tools/pruefung/plan-buero.py --uebernehmen <plan> <lage> /tmp/alt.json
+
+    Ändert sich nur, was zu Hause bleibt, hält die alte Verteilung oft weiter
+    alles, was den Muskelaufbau trägt – sie ist bloß nicht mehr die mit den
+    wenigsten Abenden. Nachgemessen wird wie jede andere: Mit einem einzigen
+    Befund wird sie nicht geschrieben. `uebernommen` nennt, woraus sie stammt.
+    """
+    basis = json.loads((ROOT / 'tools' / PLAENE[variante]).read_text(encoding='utf-8'))
+    roh = json.loads(pathlib.Path(quelle).read_text(encoding='utf-8'))
+    roh['uebernommen'] = roh.get('uebernommen') or roh.get('eingaben')
+    roh['eingaben'] = BP.lage_eingaben(META)
+    probe = pathlib.Path(quelle).with_suffix('.probe.json')
+    probe.write_text(json.dumps(roh, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    fehler = pruefe(variante, lage, basis, probe, True)
+    text = probe.read_text(encoding='utf-8')
+    probe.unlink()
+    if fehler:
+        print('nicht übernommen:', *fehler, sep='\n  ')
+        return 1
+    ordner = ROOT / 'tools' / 'plan-buero' / variante
+    (ordner / f'{lage}.json').write_text(text, encoding='utf-8')
+    (ordner / f'{lage}.fehlt').unlink(missing_ok=True)
+    print(f'{variante}/{lage}: übernommen')
+    return 0
+
+
 def main():
+    if '--uebernehmen' in sys.argv:
+        k = sys.argv.index('--uebernehmen')
+        return uebernehmen(*sys.argv[k + 1:k + 4])
     if '--fehlt' in sys.argv:
         k = sys.argv.index('--fehlt')
         return fehlt_schreiben(*sys.argv[k + 1:k + 4])

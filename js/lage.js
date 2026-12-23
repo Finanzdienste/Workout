@@ -127,6 +127,19 @@ function lagenLesen(roh) {
 }
 
 const lageListen = lagenLesen(FOCUS.lagen);
+/*
+ * Frühere Verteilungen desselben Plans (`lagenVorher` in js/data.js, seit
+ * v300), unter dem Namen „4@<Stand>". Nie Bewerber: Sie gelten nur für eine
+ * Woche, die unter ihnen angefangen wurde. Ohne sie passte deren Vermerk nach
+ * einem Update zu keiner Verteilung mehr, und in den übrigen Einheiten der
+ * Woche stünde eine Übung zweimal und eine andere gar nicht.
+ */
+const lageStaende = [];
+(Array.isArray(FOCUS.lagenVorher) ? FOCUS.lagenVorher : []).forEach((v) => {
+  if (!v || !v.stand) return;
+  lageStaende.push(v.stand);
+  lagenLesen(v.lagen).forEach((listen, name) => lageListen.set(`${name}@${v.stand}`, listen));
+});
 /** Die Bewerber einer Woche: der Plan, dann die Lagen dieses Plans. */
 const lageBewerber = [LAGE_BASIS, ...LAGE_REIHE.filter((x) => lageListen.has(x))];
 
@@ -137,6 +150,24 @@ function lageListe(lage, i) {
 }
 
 const lageGleich = (a, b) => a.length === b.length && a.every((x, i) => x.id === b[i].id);
+
+/**
+ * Zu welcher Fassung einer Lage die angefangenen Einheiten einer Woche passen:
+ * der heutigen, sonst einer früheren (oben). Es entscheidet, zu welcher die
+ * meisten passen – die erste allein kann in beiden gleich sein.
+ * `da`: [{ name, i, liste }] – Lage laut Vermerk, Stelle im Plan, Übungen.
+ */
+function lageFassung(lage, da) {
+  const name = lage.split('@')[0];
+  if (name === LAGE_BASIS) return LAGE_BASIS;
+  let beste = null;
+  let treffer = -1;
+  [name, ...lageStaende.map((x) => `${name}@${x}`)].filter((x) => lageListen.has(x)).forEach((x) => {
+    const zahl = da.filter((e) => e.name.split('@')[0] === name && lageGleich(e.liste, lageListe(x, e.i))).length;
+    if (zahl > treffer) { treffer = zahl; beste = x; }
+  });
+  return beste || LAGE_BASIS;
+}
 
 /* ------------------------------------------------------------------ *
  * Der Vermerk an einer angefangenen Einheit
@@ -370,21 +401,24 @@ function lageFest(log, k, ohne) {
   const zahl = Math.min(LAGE_WOCHE, PLAN.length - von);
   const platz = new Array(zahl).fill(null);
   const listen = new Array(zahl).fill(null);
-  let lage = null;
+  const da = [];
   for (let j = 0; j < zahl; j += 1) {
     const n = PLAN[von + j].n;
     const e = log[n];
     if (!e || n === ohne || !(e.startedOn || e.done)) continue;
     const v = lageVermerk(e);
-    const ihre = v ? v.lage : LAGE_BASIS;
     const p = v && v.platz !== null ? v.platz : j;
-    if (lage === null) lage = ihre === LAGE_BASIS || lageListen.has(ihre) ? ihre : LAGE_BASIS;
     listen[j] = v ? v.liste : lageBasisListen[von + j];
-    const passt = ihre === lage && p >= 0 && p < zahl && !platz.includes(p)
-      && lageGleich(listen[j], lageListe(lage, von + p));
-    platz[j] = passt ? p : -1;
+    da.push({ j, p, i: von + p, name: v ? v.lage : LAGE_BASIS, liste: listen[j] });
   }
-  return lage === null ? null : { lage, platz, listen };
+  if (!da.length) return null;
+  const lage = lageFassung(da[0].name, da);
+  da.forEach((x) => {
+    const passt = x.name.split('@')[0] === lage.split('@')[0] && x.p >= 0 && x.p < zahl && !platz.includes(x.p)
+      && lageGleich(x.liste, lageListe(lage, x.i));
+    platz[x.j] = passt ? x.p : -1;
+  });
+  return { lage, platz, listen };
 }
 
 /**

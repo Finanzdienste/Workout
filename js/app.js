@@ -2472,22 +2472,59 @@ function satzLabel(it, idx, seite = '') {
  * zählt er – im Kopf, in der Statistik, in der Nacharbeit. Die beiden Hälften
  * stehen deshalb dicht beieinander als ein Knopf, der geteilt ist, und nicht
  * als sechs gleichrangige. Jede hat ihren eigenen Haken (toggle-side).
+ *
+ * `fremd`: Plätze, deren Satz im anderen Modus steht (fremdePlaetze()). Sie
+ * stehen als Haken da und lassen sich hier nicht zurücknehmen.
  */
-function satzKnoepfe(it, sets, klasse) {
+function satzKnoepfe(it, sets, klasse, fremd = new Set(), wo = '') {
+  const fremder = (idx) => `<button type="button" class="${klasse} on fremd" aria-pressed="true"
+              aria-label="Satz ${idx + 1} von ${it.sets}, schon ${esc(wo)} gemacht" data-act="satz-fremd" data-ex="${it.id}">✓</button>`;
   if (!einseitig(it)) {
-    return sets.map((s, idx) => `
+    return sets.map((s, idx) => (fremd.has(idx) ? fremder(idx) : `
       <button type="button" class="${klasse} ${s.done ? 'on' : ''}" aria-pressed="${s.done}"
               aria-label="${satzLabel(it, idx)}"${nachVerweis(it, idx)}
-              data-act="toggle-set" data-ex="${it.id}" data-i="${idx}">${s.done ? '✓' : idx + 1}</button>`).join('');
+              data-act="toggle-set" data-ex="${it.id}" data-i="${idx}">${s.done ? '✓' : idx + 1}</button>`)).join('');
   }
-  return sets.map((s, idx) => `
+  return sets.map((s, idx) => (fremd.has(idx) ? fremder(idx) : `
       <div class="set-paar ${s.done ? 'on' : ''}" role="group" aria-label="Satz ${idx + 1} von ${it.sets}">${
         [['l', 'links', 'L'], ['r', 'rechts', 'R']].map(([k, wort, kurz]) => {
           const an = !!s.done || s.seite === k;
           return `<button type="button" class="${klasse} set-seite ${an ? 'on' : ''}" aria-pressed="${an}"
               aria-label="${satzLabel(it, idx, wort)}"${nachVerweis(it, idx)}
               data-act="toggle-side" data-ex="${it.id}" data-i="${idx}" data-seite="${k}">${an ? '✓' : idx + 1}<small>${kurz}</small></button>`;
-        }).join('')}</div>`).join('');
+        }).join('')}</div>`)).join('');
+}
+
+/**
+ * Die Satzplätze einer Übung, die der andere Modus schon gefüllt hat (v300):
+ *
+ *     „Die Sätze die ich im Büro schon gemacht hab, müssten doch eigentlich
+ *      schon abgehakt sein hier"
+ *
+ * Zwei von drei Sätzen im Büro, der Rest zu Hause: Gezählt wurden sie immer
+ * (saetzeErledigt()), aber da standen drei leere Knöpfe und darunter klein
+ * „2 Sätze schon ohne Hanteln gemacht". Jetzt sind die ersten freien Plätze
+ * abgehakt. Nur Anzeige – im Protokoll bleibt jeder Satz in der Fassung, in
+ * der er gemacht wurde.
+ */
+function fremdePlaetze(n, mode, exId, soll) {
+  const arr = (store.peekSets(n, mode, exId) || []).slice(0, soll);
+  const hier = arr.filter((x) => x && x.done).length;
+  let zahl = Math.max(0, saetzeErledigt(n, exId, soll) - hier);
+  const out = new Set();
+  // Zuerst die unberührten; ein halber Satz (eine Seite steht) bleibt hier.
+  [(x) => !x || (!x.done && !x.seite), (x) => x && !x.done].forEach((frei) => {
+    for (let i = 0; i < soll && zahl > 0; i += 1) {
+      if (!out.has(i) && frei(arr[i])) { out.add(i); zahl -= 1; }
+    }
+  });
+  return out;
+}
+
+/** Wo die Sätze des anderen Modus gemacht wurden – „im Büro", „ohne Hanteln" … */
+function fremdWo(n, mode) {
+  if (store.istGeteilt(n)) return mode === 'bw' ? 'zu Hause' : 'im Büro';
+  return mode === 'bw' ? 'mit Hanteln' : 'ohne Hanteln';
 }
 
 /**
@@ -2803,7 +2840,9 @@ function satzSteht(n, mode) {
     const arr = store.peekSets(n, mode, exId);
     if (arr && arr[satz] && arr[satz].done) return true;
     const s = soll.get(exId);
-    return s > 0 && saetzeErledigt(n, exId, s) >= s;
+    // Seit v300 auch der einzelne Platz: Was im anderen Modus steht, füllt die
+    // ersten freien, und die stehen als Haken da (fremdePlaetze()).
+    return s > 0 && (saetzeErledigt(n, exId, s) >= s || fremdePlaetze(n, mode, exId, s).has(satz));
   };
 }
 
@@ -3046,10 +3085,10 @@ function renderFocus() {
     `}
 
     <div class="focus-sets">
-      ${satzKnoepfe(it, sets, 'set-btn focus-set')}
+      ${satzKnoepfe(it, sets, 'set-btn focus-set', fremdePlaetze(n, mode, it.id, it.sets), fremdWo(n, mode))}
     </div>
     ${anderswo > 0 ? `<div class="small muted ex-anderswo">${anderswo === 1 ? 'Ein Satz' : `${anderswo} Sätze`}
-      schon ${mode === 'bw' ? 'mit Hanteln' : 'ohne Hanteln'} gemacht – ${anderswo === 1 ? 'zählt' : 'zählen'} mit.</div>` : ''}
+      schon ${fremdWo(n, mode)} gemacht – ${anderswo === 1 ? 'zählt' : 'zählen'} mit.</div>` : ''}
     </section>
 
     <!-- Unter den Knöpfen, nicht darüber (v280): *„Ich will meine Sätze direkt
@@ -5497,7 +5536,7 @@ function renderDashboard() {
 
     // Satz-Knöpfe liegen bewusst außerhalb des aufklappbaren Bereichs: Abhaken
     // ist der eine Handgriff, der zwischen zwei Sätzen schnell gehen muss.
-    const setBtns = satzKnoepfe(it, sets, 'set-btn');
+    const setBtns = satzKnoepfe(it, sets, 'set-btn', fremdePlaetze(n, mode, it.id, it.sets), fremdWo(n, mode));
 
     // Gewichtszeile: ein Arbeitsgewicht je Übung, nicht je Satz. Die Erhöhung
     // gilt ab dem nächsten Mal, sobald heute schon ein Satz steht. Wie groß
@@ -5537,7 +5576,7 @@ function renderDashboard() {
         ${wdhRow(it, mode)}
         <div class="ex-sets">${setBtns}</div>
         ${anderswo > 0 ? `<div class="small muted ex-anderswo">${anderswo === 1 ? 'Ein Satz' : `${anderswo} Sätze`}
-          schon ${mode === 'bw' ? 'mit Hanteln' : 'ohne Hanteln'} gemacht – ${anderswo === 1 ? 'zählt' : 'zählen'} mit.</div>` : ''}
+          schon ${fremdWo(n, mode)} gemacht – ${anderswo === 1 ? 'zählt' : 'zählen'} mit.</div>` : ''}
         <div class="ex-body">
           ${open ? `<div class="ex-fig" data-pattern="${esc(it.pattern)}"
                data-weight="${it.weight !== null}" data-gear="${esc(it.gear || '')}"></div>` : ''}
@@ -9547,6 +9586,9 @@ view.addEventListener('click', (e) => {
       render();
       break;
     }
+    case 'satz-fremd':
+      toast(`Der steht schon – ${fremdWo(ui.workoutNo, store.workoutMode(ui.workoutNo))} gemacht`);
+      break;
     case 'toggle-set': {
       satzUmschalten(n, mode, t.dataset.ex, Number(t.dataset.i));
       break;

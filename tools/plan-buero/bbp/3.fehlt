@@ -1,6 +1,0 @@
-{
- "lage": "3",
- "basis": "f689fd6497f1",
- "eingaben": "21cdaa6fe05e85c8",
- "grund": "bw_verteilen: keine Verteilung gefunden, die unter woche_max aus tools/pruefung/befunde.json bleibt – der Vergleichsplan hält sie, also liegen seine Tage anders."
-}

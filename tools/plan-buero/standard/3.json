@@ -3,7 +3,7 @@
  "name": "Aufbau",
  "lage": "3",
  "basis": "5d06c61de5e8",
- "eingaben": "21cdaa6fe05e85c8",
+ "eingaben": "89b40dac513e2170",
  "target": {
   "abs": 9,
   "biceps": 10,
@@ -2856,5 +2856,6 @@
     }
    ]
   }
- ]
+ ],
+ "uebernommen": "21cdaa6fe05e85c8"
 }

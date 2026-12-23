@@ -3,7 +3,7 @@
  "name": "Bauch, Beine, Po",
  "lage": "4",
  "basis": "f689fd6497f1",
- "eingaben": "21cdaa6fe05e85c8",
+ "eingaben": "89b40dac513e2170",
  "target": {
   "abs": 12,
   "biceps": 5,
@@ -2866,5 +2866,6 @@
     }
    ]
   }
- ]
+ ],
+ "uebernommen": "21cdaa6fe05e85c8"
 }

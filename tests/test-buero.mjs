@@ -619,6 +619,51 @@ for (const fokus of ['cut', 'standard']) {
   await ctx.close();
 }
 
+// --- 10b. Halb im Büro: die Sätze von dort stehen zu Hause abgehakt da (v300) --
+//
+//     „Die Sätze die ich im Büro schon gemacht hab, müssten doch eigentlich
+//      schon abgehakt sein hier"
+{
+  const { ctx, page } = await frisch({ teilen: true });
+  const n = await N(page);
+  const t = await teile(page, n);
+  const u = t.buero[0];
+  await page.click('[data-act="buero-start"]');
+  await page.waitForTimeout(300);
+  for (let k = 0; k < u.sets - 1; k += 1) await naechsterSatz(page, u.id);
+  await page.click('[data-act="focus-list"]');
+  await page.waitForTimeout(150);
+  await page.click('[data-act="buero-ende"]');
+  await page.waitForTimeout(300);
+  await page.click('[data-act="show-list"]');
+  await page.waitForTimeout(150);
+  const blick = () => page.evaluate(async ([k, id]) => {
+    const { saetzeErledigt } = await import('./js/plan.js');
+    const store = await import('./js/store.js');
+    const e = store.getState().log[k];
+    const art = [...document.querySelectorAll('article.ex')].find((a) => a.querySelector(`[data-ex="${id}"]`));
+    const zahl = (m) => ((e[m] || {})[id] || []).filter((x) => x.done).length;
+    return {
+      an: art.querySelectorAll('.ex-sets .fremd').length, offen: art.querySelectorAll('.ex-sets [aria-pressed="false"]').length,
+      text: (art.querySelector('.ex-anderswo') || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim(),
+      gezaehlt: saetzeErledigt(k, id, 9), bw: zahl('bw'), db: zahl('db'),
+    };
+  }, [n, u.id]);
+  const vorher = await blick();
+  console.log('     halb im Büro:', JSON.stringify(vorher));
+  check(vorher.an === u.sets - 1 && vorher.offen >= 1 && vorher.offen <= 2 && vorher.bw === u.sets - 1 && vorher.db === 0,
+    `zu Hause: ${vorher.an} von ${u.sets} Sätzen stehen abgehakt da, einer ist offen – im Protokoll bleiben sie im Büro`);
+  check(/im Büro gemacht/.test(vorher.text), `darunter steht, wo („${vorher.text}")`);
+  await page.locator('.ex-sets .fremd').first().click();
+  await page.waitForTimeout(150);
+  check((await blick()).gezaehlt === u.sets - 1, 'ein Tipp auf einen solchen Haken ändert nichts');
+  await naechsterSatz(page, u.id);
+  await page.waitForTimeout(300);
+  const nachher = await page.evaluate(async ([k, id, s]) => (await import('./js/plan.js')).saetzeErledigt(k, id, s), [n, u.id, 9]);
+  check(nachher === u.sets, 'mit dem einen offenen Satz ist die Übung fertig');
+  await ctx.close();
+}
+
 // --- 11. Der erste Haken in der Liste; „Alles zu Hause" ---------------------
 {
   const { ctx, page } = await frisch({ teilen: true });
@@ -762,7 +807,10 @@ const verlegen = async (page, id) => {
   await page.waitForTimeout(300);
   const n3 = await N(page);
   const t3 = await teile(page, n3);
-  check(n3 === n && t3.buero.length === t.buero.length && t3.buero.some((x) => x.id === weg.id),
+  // Welche Übungen am Dienstag dastehen, hängt an den Terminen der Woche
+  // (js/lage.js, v297) – geprüft wird, dass nichts mehr verlegt ist.
+  const verlegt3 = await page.evaluate(async (k) => (await import('./js/plan.js')).teilung(k).verlegt.length, n3);
+  check(n3 === n && t3.buero.length >= 2 && verlegt3 === 0 && !t3.heim.some((x) => x.id === weg.id),
     'Dienstag, nichts trainiert: Die Einheit steht wieder wie eingestellt – verlegt war nur für Montag');
   await ctx.close();
 }

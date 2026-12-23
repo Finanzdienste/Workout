@@ -393,6 +393,7 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px)); }
   border-color: var(--ok);
   color: #0d1b14;
 }
+.set-btn.fremd { opacity: .75; }
 .set-btn:active { transform: scale(.97); }
 
 /* Einseitig („je Bein"): ein Satz, zwei Hälften – links und rechts, jede mit

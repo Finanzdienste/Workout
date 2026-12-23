@@ -212,7 +212,10 @@ const zaehle = () => page.evaluate(async ([n, id]) => {
   return { db: z('db'), bw: z('bw'), name: (document.querySelector('.focus-name') || {}).textContent };
 }, [lage.n, erste]);
 const vorTipp = await zaehle();
-await page.locator('.focus-set:not(.on)').first().click();
+// Seit v300 stehen die Hantelsätze als Haken da, nicht als leere Knöpfe.
+check(await page.locator('.focus-set.fremd').count() > 0 && await page.locator('.focus-set:not(.on)').count() === 0,
+  'die mit Hanteln gemachten Sätze stehen als Haken da');
+await page.locator('.focus-set').first().click();
 await page.waitForTimeout(250);
 const nachTipp = await zaehle();
 check(nachTipp.db === vorTipp.db && nachTipp.bw === vorTipp.bw,

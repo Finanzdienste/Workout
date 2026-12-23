@@ -46,6 +46,12 @@
  *   10. „Fortgeschritten" (vier statt drei Sätze): je Woche und Übung dieselbe
  *       Satzzahl wie ohne die Wahl.
  *   11. Mehr → Womit trainierst du: die Zeile zur Woche.
+ *   12. Neue Verteilungen in einem Update (v300): Eine Woche, die unter einer
+ *       früheren angefangen wurde, läuft unter ihr zu Ende – jede Übung genau
+ *       einmal –, und die nächste nimmt die neue.
+ *   13. „einbeiniges Wadenheben mit gebeugtem Knie ist im Büro irgendwie
+ *       komisch ohne Gewicht" (v300): Es steht zu Hause, mit Grund und
+ *       Hantel; das mit gestrecktem Knie bleibt im Büro.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -252,7 +258,10 @@ for (const fokus of Object.keys(PLAENE)) {
   check(neu.geteilt.ueber <= alt.geteilt.ueber, `${fokus}: auch geteilt gerechnet nicht mehr Tage über dem Abstand als der Plan (${neu.geteilt.ueber} gegen ${alt.geteilt.ueber})`);
   check(termineMindestens(neu.hanteln.termine, alt.hanteln.termine),
     `${fokus}: jede Gruppe in jeder Woche mindestens so oft direkt dran wie im Plan`);
-  check(alt.abende >= 60 && neu.abende <= alt.abende - 15,
+  // Bauch-Beine-Po im Takt spart seit v300 weniger: Das Wadenheben mit
+  // gebeugtem Knie (dort fast fünfmal die Woche) ist zu Hause dazugekommen,
+  // und eine neue Lage „4" fand der Generator nicht (README, v300).
+  check(alt.abende >= 60 && neu.abende <= alt.abende - (fokus === 'bbp' ? 3 : 15),
     `${fokus}: deutlich weniger Abende zu Hause – ${neu.abende} statt ${alt.abende} in 21 Wochen`);
   check(neu.daheim < alt.daheim, `${fokus}: weniger Heimübungen an Bürotagen (${neu.daheim} statt ${alt.daheim})`);
   await ctx.close();
@@ -544,7 +553,7 @@ for (let shift = 1; shift <= 6; shift += 1) {
   await page.waitForTimeout(300);
   const zeile = await page.locator('.buero-woche').first().innerText().catch(() => '');
   console.log(`     ${zeile}`);
-  check(/Diese Woche\. Abends zu Hause: Montag 2 Übungen und Mittwoch 2 Übungen\. Freitag ist ganz Büro\. Samstag: alles zu Hause\./.test(zeile),
+  check(/Diese Woche\. Abends zu Hause: Montag 3 Übungen und Mittwoch 2 Übungen\. Freitag ist ganz Büro\. Samstag: alles zu Hause\./.test(zeile),
     'unter „Büro + Zuhause" steht, was diese Woche für abends bleibt');
   const ohne = await frisch({ shift: 112 }, '2026-12-14T09:00:00');
   await ohne.page.click('.tab[data-tab="settings"]');
@@ -552,6 +561,70 @@ for (let shift = 1; shift <= 6; shift += 1) {
   check(await ohne.page.locator('#modus-teilen').count() === 1 && await ohne.page.locator('.buero-woche').count() === 0,
     'ohne die Wahl steht die Zeile nicht da');
   await ohne.ctx.close();
+  await ctx.close();
+}
+
+// --- 12. Neue Verteilungen mitten in einer Woche ----------------------------
+{
+  const [frueher] = JSON.parse(readFileSync(path.join(ROOT, 'tools', 'plan-buero-vorher', 'cut.json'), 'utf8'));
+  const auspacken = (l, name) => l[name].split(';').map((u) => u.split(',').map((z) => {
+    const [n, s] = z.split(':');
+    return [l.ids[parseInt(n, 36)], s ? Number(s[0]) : 3, s ? Number(s[1]) : 3];
+  }));
+  const neuRoh = (name) => JSON.parse(readFileSync(path.join(ROOT, 'tools', 'plan-buero', 'cut', `${name}.json`), 'utf8')).plan
+    .map((w) => w.ex.map((x) => [x.id, x.sets, x.bwSets ?? x.sets]));
+  const key = (ex) => ex.map((x) => x.join(':')).join(' ');
+  const plan = roh('cut');
+  const eintrag = (ex, tagIso, lage) => ({
+    db: Object.fromEntries(ex.map(([id, s]) => [id, Array.from({ length: s }, () => ({ w: '', done: true }))])),
+    bw: {}, mode: 'db', startedOn: tagIso, done: 'db', soll: Object.fromEntries(ex.map(([id, s]) => [id, s])), ...(lage ? { lage: { ...lage, ex } } : {}),
+  });
+  // [Lage, Woche ab 0, Verschiebung, gemachte Einheiten]: die erste Woche, in
+  // der sich die Fassungen von „4" unterscheiden, und Tobis am 23.12. (Mi).
+  const anders = (name, k) => { const a = auspacken(frueher.lagen, name); const b = neuRoh(name); return [0, 1, 2, 3].some((j) => key(a[k * 4 + j]) !== key(b[k * 4 + j])); };
+  const k4 = Array.from({ length: 20 }, (_, k) => k).find((k) => anders('4', k));
+  check(k4 !== undefined, `die Lage „4" hat Wochen, die sich geändert haben (die erste: ${k4 + 1})`);
+  for (const [name, k, shift, fertig] of [['4', k4, 112 - 7 * k4, 1], ['4', k4, 112 - 7 * k4, 2], ['2', 6, 79, 1]]) {
+    const alt = auspacken(frueher.lagen, name);
+    const log = {};
+    const am = (n) => plusTage(plan[n - 1].date, shift);
+    for (let n = 1; n <= k * 4 + fertig; n += 1) {
+      const j = n - 1 - k * 4;
+      log[n] = j < 0 ? eintrag(plan[n - 1].ex.map((x) => [x.id, x.sets, x.bwSets ?? x.sets]), am(n)) : eintrag(alt[n - 1], am(n), { l: name, p: j });
+    }
+    const naechste = k * 4 + fertig + 1;
+    const { ctx, page } = await frisch({ shift, teilen: true, log }, `${am(naechste)}T09:00:00`);
+    const b = await bild(page);
+    const l = await lagen(page);
+    const rest = (u) => u.map(key).sort().join('|');
+    const wo = `Woche ${k + 1} (${wt(am(k * 4 + 1))}…), ${fertig} von 4 unter der früheren „${name}"`;
+    console.log(`     ${wo}: ${l.slice(k, k + 2).join(' ')}`);
+    check(inhalt(b.einheiten)[k] === inhaltRoh(plan)[k], `${wo}: Die Woche hat jede Übung genau einmal, keine fehlt`);
+    check(rest(alt.slice(k * 4 + fertig, k * 4 + 4)) === rest(b.einheiten.slice(k * 4 + fertig, k * 4 + 4).map((u) => u.ex)),
+      '… und die übrigen Einheiten sind die der früheren Verteilung');
+    check(!l[k + 1].includes('@') && inhalt(b.einheiten).join('|') === inhaltRoh(plan).join('|'), `die nächste Woche nimmt keine frühere (${l[k + 1]})`);
+    // Die nächste Einheit derselben Woche anfangen: Auch ihr Vermerk passt.
+    const r = await tag(page, am(naechste));
+    const b2 = await bild(page);
+    check(r === naechste && inhalt(b2.einheiten)[k] === inhaltRoh(plan)[k], `weiter trainiert (Einheit ${r}): Die Woche bleibt vollständig`);
+    await ctx.close();
+  }
+}
+
+// --- 13. Das Wadenheben mit gebeugtem Knie zu Hause --------------------------
+{
+  const { ctx, page } = await frisch({ shift: 112, teilen: true }, '2026-12-14T09:00:00');
+  const w = await page.evaluate(async () => {
+    const B = await import('./js/buero.js');
+    const { PLAN } = await import('./js/data.js');
+    const { teilung } = await import('./js/plan.js');
+    const ID = 'wadenheben-gebeugtes-knie';
+    let imBuero = 0; let heim = 0;
+    PLAN.forEach((x) => { const t = teilung(x.n); if (t.buero.some((y) => y.id === ID)) imBuero += 1; if (t.heim.some((y) => y.id === ID)) heim += 1; });
+    return { imBuero, heim, dort: B.bueroTauglich(ID), grund: B.BUERO_GRUND[B.bueroVorgabeGrund(ID)], gestreckt: B.bueroTauglich('einbeiniges-stehendes-wadenheben') };
+  });
+  check(!w.dort && w.imBuero === 0 && w.heim > 20 && w.grund === 'geht im Sitzen mit Hantel besser' && w.gestreckt,
+    `Wadenheben mit gebeugtem Knie: ${w.heim}-mal zu Hause, nie im Büro („${w.grund}"); das mit gestrecktem Knie bleibt im Büro`);
   await ctx.close();
 }
 

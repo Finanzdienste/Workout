@@ -181,7 +181,7 @@ GERAET_AUS_TEXT = {
 
 # Die Gründe, aus denen eine Übung von sich aus zu Hause bleibt – dieselben
 # Schlüssel wie BUERO_GRUND in js/buero.js ('stange' kommt aus dem Gerät).
-ZUHAUSE_GRUENDE = {'last', 'boden'}
+ZUHAUSE_GRUENDE = {'last', 'boden', 'sitz'}
 
 
 def braucht(text, wo):
@@ -580,6 +580,13 @@ def main():
                 ','.join(nummer[i['id']] + ('' if (i['sets'], i['bwSets']) == (3, 3) else f':{i["sets"]}{i["bwSets"]}')
                          for i in o['ex'])
                 for o in lage)
+        # Frühere Fassungen der Lagen (seit v300), schon gepackt abgelegt: Eine
+        # Woche, die unter ihnen angefangen wurde, läuft unter ihnen zu Ende
+        # (lageFassung() in js/lage.js).
+        alt = ROOT / 'tools' / 'plan-buero-vorher' / f'{key}.json'
+        if alt.exists():
+            v['lagenVorher'] = [{'stand': a['stand'], 'lagen': a['lagen']}
+                                for a in json.loads(alt.read_text(encoding='utf-8')) if a['lagen'] != v['lagen']]
 
     # Und der größte Abstand zwischen zwei Terminen je Gruppe, mit Hanteln, im
     # Plan selbst – das Maß, an dem die App eine Lage misst, bevor sie sie
@@ -632,6 +639,8 @@ def main():
         "//   spitze   der staerkste Tag je Gruppe: Saetze mal Anteil, mit oder ohne Hanteln\n"
         "//   lagen    Buero + Zuhause: dieselben Wochen anders auf ihre Einheiten\n"
         "//            verteilt, je Lage des Wochenendes (js/lage.js liest das)\n"
+        "//   lagenVorher  fruehere Fassungen davon - nur fuer Wochen, die unter\n"
+        "//            ihnen angefangen wurden (tools/plan-buero-vorher/)\n"
         "//   vorher   jeder fruehere ausgelieferte Plan als { stand, ex } (nur die\n"
         "//            Uebungen je Nummer), damit ein Planwechsel angefangene\n"
         "//            Einheiten vollstaendig festschreibt - auch nach einem Sprung\n"
@@ -651,6 +660,8 @@ def main():
             f"    spitze: {json.dumps(v.get('spitze', {}), ensure_ascii=False, separators=(',', ':'))},\n"
             + (f"    lagen: {json.dumps(v['lagen'], ensure_ascii=False, separators=(',', ':'))},\n"
                if v.get('lagen') else '')
+            + (f"    lagenVorher: {json.dumps(v['lagenVorher'], ensure_ascii=False, separators=(',', ':'))},\n"
+               if v.get('lagenVorher') else '')
             + ("    vorher: [\n"
                + "".join(f"      {json.dumps(k, ensure_ascii=False, separators=(',', ':'))},\n"
                          for k in v['vorher'])

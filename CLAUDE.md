@@ -181,9 +181,12 @@ plan-frisch, plan-buero, schichten, bewegung, versionspflicht, plan-vorher.
 sobald sich ein Plan oder Anteile, Gerät, Bewegung oder `zuhause` in
 `tools/exercise-meta.json` ändern – dann `pip install scipy` und
 `sh tools/plan-buero.sh` (alle 20 Läufe, rund eine Stunde; `JOBS=3` geht),
-danach `build-data.py` und `build-single.py`. Findet der Generator für eine
-Lage nichts, schreibt das Skript `<lage>.fehlt` mit dem Grund (heute nur
-`bbp/3`) – einchecken, nicht nachhelfen. Eine neue
+danach `build-data.py` und `build-single.py`; vorher die ausgelieferten Lagen
+nach `tools/plan-buero-vorher/` (Stand v300). Findet der Generator für eine
+Lage nichts, schreibt das Skript `<lage>.fehlt` mit dem Grund. Hält die
+bisherige Verteilung noch alles, behält man sie über
+`plan-buero.py --uebernehmen <plan> <lage> <alte.json>` (seit v300 `bbp/4` und
+`standard/3`), sonst `.fehlt` einchecken. Eine neue
 Übung mit `nurErsatz: true` braucht zwei Einträge: `hingenommen` in
 `tools/pruefung/plan-eingaben.json` (alle vier Pläne, mit Grund) und
 `python3 tools/pruefung/plan-pruefen.py --schreiben` für
@@ -231,8 +234,24 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   ältere Code. Der stündliche Lauf kommt bei Tobi zur halben Stunde; eine
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
-## Stand (21.12.2026)
-- Workout v299: **Supersatz: die übrigen Sätze im Wechsel mit der nächsten
+## Stand (23.12.2026)
+- Workout v300: **Wadenheben mit gebeugtem Knie zu Hause; Sätze aus dem Büro
+  stehen abgehakt da; Seitheben: Schultern locker.** Tobi: „einbeiniges
+  Wadenheben mit gebeugtem Knie ist im Büro irgendwie komisch ohne Gewicht.
+  Falls wirs nicht vernünftig hinbekommen lass es nach hause verschieben";
+  „Die Sätze die ich im Büro schon gemacht hab, müssten doch eigentlich schon
+  abgehakt sein hier" (`fremdePlaetze()` in `js/app.js`); „Bei den
+  Schulterübungen merk ich immer schon ziemlich den Nacken". `zuhause: 'sitz'`,
+  alle Lagen neu gerechnet (Cut weiter 2,0–2,05 Abende je Woche). Das
+  gestreckte Wadenheben bleibt im Büro. **Neue Lagen → vorher die
+  ausgelieferten nach `tools/plan-buero-vorher/<plan>.json`** (gepackt wie
+  `lagen` in `js/data.js`, `stand` = eindeutiger Name): Eine angefangene Woche
+  läuft unter ihnen zu Ende (`lageFassung()` in `js/lage.js`); Tobis Woche ab
+  Einheit 25 ist am 23.12. unter v299 angefangen. README „Wadenheben mit
+  gebeugtem Knie zu Hause", Tests `test-heimabende` 12/13, `test-buero` 10b,
+  `test-katalog`. Offen: ob der Nacken nur im Satz oder auch danach da ist
+  (ihn gefragt; danach → *Verletzt* „Nackenverspannung").
+- Davor v299: **Supersatz: die übrigen Sätze im Wechsel mit der nächsten
   Übung.** Tobi: „Die letzten beiden Sitzendes Band-Seitheben seitheben sätze
   könnte ich doch im Wechsel mit crunches machen" (Liegestütze 3 Sätze fertig,
   Seitheben 3 von 5). `naechsterWechsel()`, `leihbar()`, `leihtBei()` in

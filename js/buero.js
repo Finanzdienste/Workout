@@ -13,7 +13,8 @@
  * Eine Einheit, zwei Orte: Im Büro kommt, was ohne Hanteln so gut geht wie
  * mit (Liegestütze, alles am Band, Waden, Bauch) – in der Bodyweight-Fassung.
  * Zu Hause bleibt, was die Klimmzugstange braucht, was mit Hanteln deutlich
- * schwerer ist, und was glatten Boden braucht (im Büro liegt Teppich).
+ * schwerer ist oder im Sitzen besser geht, und was glatten Boden braucht (im
+ * Büro liegt Teppich).
  *
  * Hier steht nur die Zuordnung je Übung. Was daraus in einer Einheit wird,
  * rechnet teilung() in js/plan.js; wie es aussieht, steht in js/app.js.
@@ -36,6 +37,11 @@ import { addDays, parseISO, toISO } from './dates.js';
  *          ohne Stange („Flaschen usw … nie schwer genug").
  *   boden  Im Büro liegt Teppich, und auf Teppich rutscht nichts: beide
  *          Sliding Leg Curls.
+ *   sitz   Ohne Hantel geht es nur stehend, und dort wackelt es: das
+ *          Wadenheben mit gebeugtem Knie (seit v300). Einbeinig trägt die
+ *          Wade zwar mehr als mit der Hantel, aber das Knie gebeugt halten,
+ *          das Gleichgewicht und ein Buch als Stufe – „im Büro irgendwie
+ *          komisch ohne Gewicht". Das mit gestrecktem Knie bleibt im Büro.
  *
  * Bis v296 stand die Tabelle hier. Umgezogen ist sie, weil die Wochen bei
  * „Büro + Zuhause" jetzt nach ihr verteilt werden – möglichst wenige Abende
@@ -47,6 +53,7 @@ export const BUERO_GRUND = {
   stange: 'braucht die Klimmzugstange',
   last: 'mit Hanteln deutlich schwerer',
   boden: 'braucht glatten Boden',
+  sitz: 'geht im Sitzen mit Hantel besser',
 };
 
 /** Der Grund aus den Übungsdaten – oder null. */

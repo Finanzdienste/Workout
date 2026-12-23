@@ -3,7 +3,7 @@
  "name": "Bauch, Beine, Po",
  "lage": "2",
  "basis": "f689fd6497f1",
- "eingaben": "21cdaa6fe05e85c8",
+ "eingaben": "89b40dac513e2170",
  "target": {
   "abs": 12,
   "biceps": 5,
@@ -40,11 +40,6 @@
      "bwSets": 3
     },
     {
-     "id": "einarmiges-kh-rudern",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
      "id": "sitzendes-schulterdruecken",
      "sets": 3,
      "bwSets": 3
@@ -55,6 +50,11 @@
      "bwSets": 4
     },
     {
+     "id": "band-pull-apart",
+     "sets": 3,
+     "bwSets": 2
+    },
+    {
      "id": "sitzendes-seitheben",
      "sets": 3,
      "bwSets": 3
@@ -62,7 +62,7 @@
     {
      "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     }
    ]
   },
@@ -82,7 +82,12 @@
     {
      "id": "einarmiges-kh-rudern",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
+    },
+    {
+     "id": "pull-ups",
+     "sets": 3,
+     "bwSets": 2
     },
     {
      "id": "fuesse-erhoehte-liegestuetze",
@@ -91,11 +96,6 @@
     },
     {
      "id": "einbeiniger-sliding-leg-curl",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "face-pull",
      "sets": 3,
      "bwSets": 3
     }
@@ -120,11 +120,6 @@
      "bwSets": 3
     },
     {
-     "id": "pull-ups",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
      "id": "floor-press",
      "sets": 3,
      "bwSets": 3
@@ -140,14 +135,19 @@
    "date": "2026-08-29",
    "ex": [
     {
-     "id": "band-pull-apart",
+     "id": "einarmiges-kh-rudern",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
+    },
+    {
+     "id": "face-pull",
+     "sets": 3,
+     "bwSets": 3
     },
     {
      "id": "band-seitheben",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "gewichtete-crunches",
@@ -157,12 +157,12 @@
     {
      "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 2
     },
     {
      "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     }
    ]
   },
@@ -187,7 +187,7 @@
     {
      "id": "face-pull",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "band-seitheben",
@@ -195,9 +195,9 @@
      "bwSets": 4
     },
     {
-     "id": "wadenheben-gebeugtes-knie",
+     "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     }
    ]
   },
@@ -212,7 +212,7 @@
     {
      "id": "hip-thrust",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "chin-ups",
@@ -230,9 +230,9 @@
      "bwSets": 4
     },
     {
-     "id": "einbeiniges-stehendes-wadenheben",
+     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     }
    ]
   },
@@ -407,12 +407,12 @@
     {
      "id": "einarmiges-kh-rudern",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     },
     {
      "id": "pull-ups",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "band-pull-apart",
@@ -447,7 +447,7 @@
     {
      "id": "sitzendes-schulterdruecken",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "sliding-leg-curl",
@@ -462,10 +462,10 @@
     {
      "id": "band-seitheben",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
-     "id": "wadenheben-gebeugtes-knie",
+     "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
      "bwSets": 3
     }
@@ -487,7 +487,7 @@
     {
      "id": "einarmiges-kh-rudern",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     },
     {
      "id": "fuesse-erhoehte-liegestuetze",
@@ -497,10 +497,10 @@
     {
      "id": "face-pull",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
-     "id": "einbeiniges-stehendes-wadenheben",
+     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
      "bwSets": 2
     }
@@ -527,7 +527,7 @@
     {
      "id": "chin-ups",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "einbeiniger-sliding-leg-curl",
@@ -542,7 +542,7 @@
     {
      "id": "sitzendes-schulterdruecken",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "floor-press",
@@ -552,7 +552,7 @@
     {
      "id": "band-pull-apart",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "sitzendes-seitheben",
@@ -590,19 +590,19 @@
      "bwSets": 3
     },
     {
-     "id": "band-seitheben",
+     "id": "face-pull",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
-     "id": "sz-curls",
+     "id": "band-seitheben",
      "sets": 3,
      "bwSets": 3
     },
     {
      "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     }
    ]
   },
@@ -617,7 +617,7 @@
     {
      "id": "einarmiges-kh-rudern",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "fuesse-erhoehte-liegestuetze",
@@ -635,9 +635,9 @@
      "bwSets": 4
     },
     {
-     "id": "face-pull",
+     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     }
    ]
   },
@@ -652,7 +652,7 @@
     {
      "id": "rumaenisches-kreuzheben",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "fersenerhoehter-goblet-squat",
@@ -662,17 +662,12 @@
     {
      "id": "pull-ups",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     },
     {
      "id": "einbeiniger-sliding-leg-curl",
      "sets": 3,
      "bwSets": 3
-    },
-    {
-     "id": "pike-liegestuetze",
-     "sets": 3,
-     "bwSets": 4
     }
    ]
   },
@@ -680,29 +675,34 @@
    "date": "2026-09-26",
    "ex": [
     {
-     "id": "band-pull-apart",
+     "id": "pike-liegestuetze",
      "sets": 3,
      "bwSets": 4
     },
     {
+     "id": "band-pull-apart",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
      "id": "sitzendes-seitheben",
+     "sets": 3,
+     "bwSets": 2
+    },
+    {
+     "id": "sz-curls",
      "sets": 3,
      "bwSets": 3
     },
     {
      "id": "gewichtete-crunches",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
      "bwSets": 3
-    },
-    {
-     "id": "wadenheben-gebeugtes-knie",
-     "sets": 3,
-     "bwSets": 4
     }
    ]
   },
@@ -727,7 +727,7 @@
     {
      "id": "band-pull-apart",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "sitzendes-seitheben",
@@ -737,7 +737,7 @@
     {
      "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     }
    ]
   },
@@ -770,7 +770,7 @@
      "bwSets": 3
     },
     {
-     "id": "einbeiniges-stehendes-wadenheben",
+     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
      "bwSets": 2
     }
@@ -797,12 +797,12 @@
     {
      "id": "einarmiges-kh-rudern",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     },
     {
      "id": "pull-ups",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "sliding-leg-curl",
@@ -835,9 +835,9 @@
      "bwSets": 4
     },
     {
-     "id": "wadenheben-gebeugtes-knie",
+     "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     }
    ]
   },
@@ -855,11 +855,6 @@
      "bwSets": 3
     },
     {
-     "id": "einarmiges-kh-rudern",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
      "id": "fuesse-erhoehte-liegestuetze",
      "sets": 3,
      "bwSets": 3
@@ -867,12 +862,17 @@
     {
      "id": "band-seitheben",
      "sets": 3,
+     "bwSets": 2
+    },
+    {
+     "id": "sz-curls",
+     "sets": 3,
      "bwSets": 3
     },
     {
      "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     }
    ]
   },
@@ -885,9 +885,9 @@
      "bwSets": 3
     },
     {
-     "id": "pull-ups",
+     "id": "einarmiges-kh-rudern",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "sliding-leg-curl",
@@ -905,9 +905,9 @@
      "bwSets": 3
     },
     {
-     "id": "einbeiniges-stehendes-wadenheben",
+     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     }
    ]
   },
@@ -930,6 +930,26 @@
      "bwSets": 3
     },
     {
+     "id": "pull-ups",
+     "sets": 3,
+     "bwSets": 4
+    },
+    {
+     "id": "einbeiniger-sliding-leg-curl",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "einbeiniges-stehendes-wadenheben",
+     "sets": 3,
+     "bwSets": 2
+    }
+   ]
+  },
+  {
+   "date": "2026-10-10",
+   "ex": [
+    {
      "id": "sitzendes-schulterdruecken",
      "sets": 3,
      "bwSets": 3
@@ -939,16 +959,6 @@
      "sets": 3,
      "bwSets": 3
     },
-    {
-     "id": "einbeiniger-sliding-leg-curl",
-     "sets": 3,
-     "bwSets": 3
-    }
-   ]
-  },
-  {
-   "date": "2026-10-10",
-   "ex": [
     {
      "id": "band-pull-apart",
      "sets": 3,
@@ -960,19 +970,9 @@
      "bwSets": 3
     },
     {
-     "id": "sz-curls",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
      "id": "gewichtete-crunches",
      "sets": 3,
-     "bwSets": 4
-    },
-    {
-     "id": "wadenheben-gebeugtes-knie",
-     "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     }
    ]
   },
@@ -985,17 +985,17 @@
      "bwSets": 3
     },
     {
-     "id": "chin-ups",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
      "id": "fuesse-erhoehte-liegestuetze",
      "sets": 3,
      "bwSets": 3
     },
     {
-     "id": "sitzendes-seitheben",
+     "id": "band-seitheben",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "sz-curls",
      "sets": 3,
      "bwSets": 3
     },
@@ -1022,7 +1022,7 @@
     {
      "id": "fersenerhoehter-goblet-squat",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "pull-ups",
@@ -1040,9 +1040,9 @@
      "bwSets": 3
     },
     {
-     "id": "einbeiniges-stehendes-wadenheben",
+     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 4
     }
    ]
   },
@@ -1062,10 +1062,10 @@
     {
      "id": "fersenerhoehter-goblet-squat",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
-     "id": "floor-press",
+     "id": "chin-ups",
      "sets": 3,
      "bwSets": 3
     },
@@ -1073,11 +1073,6 @@
      "id": "sliding-leg-curl",
      "sets": 3,
      "bwSets": 3
-    },
-    {
-     "id": "pike-liegestuetze",
-     "sets": 3,
-     "bwSets": 4
     }
    ]
   },
@@ -1085,19 +1080,24 @@
    "date": "2026-10-17",
    "ex": [
     {
+     "id": "floor-press",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "pike-liegestuetze",
+     "sets": 3,
+     "bwSets": 4
+    },
+    {
      "id": "band-pull-apart",
      "sets": 3,
      "bwSets": 3
     },
     {
-     "id": "band-seitheben",
+     "id": "sitzendes-seitheben",
      "sets": 3,
-     "bwSets": 4
-    },
-    {
-     "id": "sz-curls",
-     "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "gewichtete-crunches",
@@ -1105,9 +1105,9 @@
      "bwSets": 4
     },
     {
-     "id": "wadenheben-gebeugtes-knie",
+     "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 2
     }
    ]
   },
@@ -1200,17 +1200,12 @@
      "bwSets": 3
     },
     {
-     "id": "einarmiges-kh-rudern",
+     "id": "sitzendes-schulterdruecken",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     },
     {
      "id": "sliding-leg-curl",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "band-pull-apart",
      "sets": 3,
      "bwSets": 3
     }
@@ -1220,9 +1215,14 @@
    "date": "2026-10-24",
    "ex": [
     {
-     "id": "sitzendes-schulterdruecken",
+     "id": "einarmiges-kh-rudern",
      "sets": 3,
      "bwSets": 3
+    },
+    {
+     "id": "band-pull-apart",
+     "sets": 3,
+     "bwSets": 2
     },
     {
      "id": "sitzendes-seitheben",
@@ -1232,17 +1232,17 @@
     {
      "id": "gewichtete-crunches",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     }
    ]
   },
@@ -1257,10 +1257,105 @@
     {
      "id": "hip-thrust",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "einarmiges-kh-rudern",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "sitzendes-schulterdruecken",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "sitzendes-seitheben",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "einbeiniges-stehendes-wadenheben",
+     "sets": 3,
+     "bwSets": 3
+    }
+   ]
+  },
+  {
+   "date": "2026-10-28",
+   "ex": [
+    {
+     "id": "goblet-squat",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "pull-ups",
+     "sets": 3,
+     "bwSets": 4
+    },
+    {
+     "id": "fuesse-erhoehte-liegestuetze",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "einbeiniger-sliding-leg-curl",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "face-pull",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "wadenheben-gebeugtes-knie",
+     "sets": 3,
+     "bwSets": 2
+    }
+   ]
+  },
+  {
+   "date": "2026-10-30",
+   "ex": [
+    {
+     "id": "split-squat",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "rumaenisches-kreuzheben",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "fersenerhoehter-goblet-squat",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "sliding-leg-curl",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "band-pull-apart",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "sz-curls",
+     "sets": 3,
+     "bwSets": 3
+    }
+   ]
+  },
+  {
+   "date": "2026-10-31",
+   "ex": [
+    {
+     "id": "sitzendes-schulterdruecken",
      "sets": 3,
      "bwSets": 3
     },
@@ -1275,96 +1370,6 @@
      "bwSets": 3
     },
     {
-     "id": "einbeiniges-stehendes-wadenheben",
-     "sets": 3,
-     "bwSets": 4
-    }
-   ]
-  },
-  {
-   "date": "2026-10-28",
-   "ex": [
-    {
-     "id": "split-squat",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "goblet-squat",
-     "sets": 3,
-     "bwSets": 2
-    },
-    {
-     "id": "pull-ups",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "sitzendes-schulterdruecken",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "einbeiniger-sliding-leg-curl",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "face-pull",
-     "sets": 3,
-     "bwSets": 4
-    }
-   ]
-  },
-  {
-   "date": "2026-10-30",
-   "ex": [
-    {
-     "id": "rumaenisches-kreuzheben",
-     "sets": 3,
-     "bwSets": 4
-    },
-    {
-     "id": "fersenerhoehter-goblet-squat",
-     "sets": 3,
-     "bwSets": 4
-    },
-    {
-     "id": "sitzendes-schulterdruecken",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "fuesse-erhoehte-liegestuetze",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "sliding-leg-curl",
-     "sets": 3,
-     "bwSets": 3
-    }
-   ]
-  },
-  {
-   "date": "2026-10-31",
-   "ex": [
-    {
-     "id": "band-pull-apart",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "sitzendes-seitheben",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "sz-curls",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
      "id": "gewichtete-crunches",
      "sets": 3,
      "bwSets": 4
@@ -1372,12 +1377,7 @@
     {
      "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "wadenheben-gebeugtes-knie",
-     "sets": 3,
-     "bwSets": 2
+     "bwSets": 4
     }
    ]
   },
@@ -1405,14 +1405,14 @@
      "bwSets": 4
     },
     {
-     "id": "band-seitheben",
+     "id": "sitzendes-seitheben",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     }
    ]
   },
@@ -1462,10 +1462,15 @@
     {
      "id": "hip-thrust",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "fersenerhoehter-goblet-squat",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "floor-press",
      "sets": 3,
      "bwSets": 3
     },
@@ -1475,9 +1480,9 @@
      "bwSets": 3
     },
     {
-     "id": "sitzendes-seitheben",
+     "id": "pike-liegestuetze",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     }
    ]
   },
@@ -1485,19 +1490,14 @@
    "date": "2026-11-07",
    "ex": [
     {
-     "id": "floor-press",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "pike-liegestuetze",
+     "id": "band-pull-apart",
      "sets": 3,
      "bwSets": 4
     },
     {
-     "id": "band-pull-apart",
+     "id": "band-seitheben",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 4
     },
     {
      "id": "sz-curls",
@@ -1512,7 +1512,7 @@
     {
      "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     }
    ]
   },
@@ -1522,7 +1522,7 @@
     {
      "id": "goblet-squat",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "einarmiges-kh-rudern",
@@ -1535,19 +1535,19 @@
      "bwSets": 3
     },
     {
-     "id": "face-pull",
+     "id": "sliding-leg-curl",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "band-seitheben",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     }
    ]
   },
@@ -1557,22 +1557,12 @@
     {
      "id": "goblet-squat",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "hip-thrust",
      "sets": 3,
      "bwSets": 2
-    },
-    {
-     "id": "chin-ups",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "sliding-leg-curl",
-     "sets": 3,
-     "bwSets": 3
     },
     {
      "id": "pike-liegestuetze",
@@ -1583,6 +1573,16 @@
      "id": "haengendes-knieheben",
      "sets": 3,
      "bwSets": 4
+    },
+    {
+     "id": "face-pull",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "wadenheben-gebeugtes-knie",
+     "sets": 3,
+     "bwSets": 2
     }
    ]
   },
@@ -1601,6 +1601,11 @@
     },
     {
      "id": "fersenerhoehter-goblet-squat",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "chin-ups",
      "sets": 3,
      "bwSets": 3
     },
@@ -1632,22 +1637,17 @@
     {
      "id": "band-pull-apart",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 4
     },
     {
      "id": "gewichtete-crunches",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     },
     {
      "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
      "bwSets": 4
-    },
-    {
-     "id": "wadenheben-gebeugtes-knie",
-     "sets": 3,
-     "bwSets": 3
     }
    ]
   },
@@ -1662,7 +1662,7 @@
     {
      "id": "fersenerhoehter-goblet-squat",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "pull-ups",
@@ -1682,7 +1682,7 @@
     {
      "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     }
    ]
   },
@@ -1690,14 +1690,9 @@
    "date": "2026-11-18",
    "ex": [
     {
-     "id": "hip-thrust",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
      "id": "fersenerhoehter-goblet-squat",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "einarmiges-kh-rudern",
@@ -1718,6 +1713,11 @@
      "id": "face-pull",
      "sets": 3,
      "bwSets": 3
+    },
+    {
+     "id": "wadenheben-gebeugtes-knie",
+     "sets": 3,
+     "bwSets": 2
     }
    ]
   },
@@ -1735,6 +1735,26 @@
      "bwSets": 3
     },
     {
+     "id": "hip-thrust",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "sliding-leg-curl",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "sz-curls",
+     "sets": 3,
+     "bwSets": 3
+    }
+   ]
+  },
+  {
+   "date": "2026-11-21",
+   "ex": [
+    {
      "id": "sitzendes-schulterdruecken",
      "sets": 3,
      "bwSets": 3
@@ -1744,16 +1764,6 @@
      "sets": 3,
      "bwSets": 3
     },
-    {
-     "id": "sliding-leg-curl",
-     "sets": 3,
-     "bwSets": 3
-    }
-   ]
-  },
-  {
-   "date": "2026-11-21",
-   "ex": [
     {
      "id": "band-pull-apart",
      "sets": 3,
@@ -1765,22 +1775,12 @@
      "bwSets": 3
     },
     {
-     "id": "sz-curls",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
      "id": "gewichtete-crunches",
      "sets": 3,
      "bwSets": 3
     },
     {
      "id": "einbeiniges-stehendes-wadenheben",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
      "bwSets": 3
     }
@@ -1795,9 +1795,9 @@
      "bwSets": 3
     },
     {
-     "id": "einarmiges-kh-rudern",
+     "id": "pull-ups",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     },
     {
      "id": "fuesse-erhoehte-liegestuetze",
@@ -1805,12 +1805,12 @@
      "bwSets": 3
     },
     {
-     "id": "band-seitheben",
+     "id": "face-pull",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
-     "id": "gewichtete-crunches",
+     "id": "band-seitheben",
      "sets": 3,
      "bwSets": 3
     },
@@ -1827,17 +1827,17 @@
     {
      "id": "goblet-squat",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "hip-thrust",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
-     "id": "pull-ups",
+     "id": "einarmiges-kh-rudern",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "sliding-leg-curl",
@@ -1850,9 +1850,9 @@
      "bwSets": 4
     },
     {
-     "id": "face-pull",
+     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     }
    ]
   },
@@ -1872,11 +1872,6 @@
     {
      "id": "fersenerhoehter-goblet-squat",
      "sets": 3,
-     "bwSets": 2
-    },
-    {
-     "id": "floor-press",
-     "sets": 3,
      "bwSets": 3
     },
     {
@@ -1885,22 +1880,7 @@
      "bwSets": 3
     },
     {
-     "id": "pike-liegestuetze",
-     "sets": 3,
-     "bwSets": 4
-    }
-   ]
-  },
-  {
-   "date": "2026-11-28",
-   "ex": [
-    {
      "id": "band-pull-apart",
-     "sets": 3,
-     "bwSets": 4
-    },
-    {
-     "id": "sitzendes-seitheben",
      "sets": 3,
      "bwSets": 3
     },
@@ -1908,14 +1888,34 @@
      "id": "sz-curls",
      "sets": 3,
      "bwSets": 3
-    },
+    }
+   ]
+  },
+  {
+   "date": "2026-11-28",
+   "ex": [
     {
-     "id": "einbeiniges-stehendes-wadenheben",
+     "id": "floor-press",
      "sets": 3,
      "bwSets": 3
     },
     {
-     "id": "wadenheben-gebeugtes-knie",
+     "id": "pike-liegestuetze",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "sitzendes-seitheben",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "gewichtete-crunches",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
      "bwSets": 4
     }
@@ -1926,6 +1926,11 @@
    "ex": [
     {
      "id": "goblet-squat",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "hip-thrust",
      "sets": 3,
      "bwSets": 3
     },
@@ -1947,11 +1952,6 @@
     {
      "id": "band-seitheben",
      "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "wadenheben-gebeugtes-knie",
-     "sets": 3,
      "bwSets": 2
     }
    ]
@@ -1961,11 +1961,6 @@
    "ex": [
     {
      "id": "split-squat",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "hip-thrust",
      "sets": 3,
      "bwSets": 3
     },
@@ -1986,6 +1981,11 @@
     },
     {
      "id": "face-pull",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
      "bwSets": 3
     }
@@ -2015,9 +2015,14 @@
      "bwSets": 3
     },
     {
-     "id": "sz-curls",
+     "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
+    },
+    {
+     "id": "wadenheben-gebeugtes-knie",
+     "sets": 3,
+     "bwSets": 4
     }
    ]
   },
@@ -2037,22 +2042,17 @@
     {
      "id": "sitzendes-seitheben",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
+    },
+    {
+     "id": "sz-curls",
+     "sets": 3,
+     "bwSets": 3
     },
     {
      "id": "gewichtete-crunches",
      "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "einbeiniges-stehendes-wadenheben",
-     "sets": 3,
      "bwSets": 4
-    },
-    {
-     "id": "wadenheben-gebeugtes-knie",
-     "sets": 3,
-     "bwSets": 3
     }
    ]
   },
@@ -2062,7 +2062,7 @@
     {
      "id": "goblet-squat",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "einarmiges-kh-rudern",
@@ -2082,10 +2082,10 @@
     {
      "id": "band-seitheben",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
-     "id": "wadenheben-gebeugtes-knie",
+     "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
      "bwSets": 3
     }
@@ -2097,12 +2097,12 @@
     {
      "id": "goblet-squat",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "einarmiges-kh-rudern",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "pike-liegestuetze",
@@ -2120,7 +2120,7 @@
      "bwSets": 3
     },
     {
-     "id": "einbeiniges-stehendes-wadenheben",
+     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
      "bwSets": 2
     }
@@ -2147,7 +2147,7 @@
     {
      "id": "pull-ups",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     },
     {
      "id": "sliding-leg-curl",
@@ -2162,7 +2162,7 @@
     {
      "id": "sitzendes-schulterdruecken",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "fuesse-erhoehte-liegestuetze",
@@ -2177,7 +2177,7 @@
     {
      "id": "sitzendes-seitheben",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "gewichtete-crunches",
@@ -2217,12 +2217,12 @@
     {
      "id": "gewichtete-crunches",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     }
    ]
   },
@@ -2317,12 +2317,12 @@
     {
      "id": "gewichtete-crunches",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     },
     {
      "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     }
    ]
   },
@@ -2340,7 +2340,12 @@
      "bwSets": 3
     },
     {
-     "id": "sitzendes-schulterdruecken",
+     "id": "chin-ups",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
+     "id": "floor-press",
      "sets": 3,
      "bwSets": 3
     },
@@ -2351,11 +2356,6 @@
     },
     {
      "id": "sitzendes-seitheben",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
      "bwSets": 3
     }
@@ -2372,7 +2372,7 @@
     {
      "id": "chin-ups",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "fuesse-erhoehte-liegestuetze",
@@ -2390,9 +2390,9 @@
      "bwSets": 4
     },
     {
-     "id": "face-pull",
+     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     }
    ]
   },
@@ -2415,7 +2415,7 @@
      "bwSets": 3
     },
     {
-     "id": "chin-ups",
+     "id": "sitzendes-schulterdruecken",
      "sets": 3,
      "bwSets": 4
     },
@@ -2430,14 +2430,14 @@
    "date": "2026-12-26",
    "ex": [
     {
-     "id": "floor-press",
+     "id": "face-pull",
      "sets": 3,
      "bwSets": 3
     },
     {
      "id": "band-pull-apart",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "sitzendes-seitheben",
@@ -2457,7 +2457,7 @@
     {
      "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     }
    ]
   },
@@ -2467,12 +2467,12 @@
     {
      "id": "fersenerhoehter-goblet-squat",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "chin-ups",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "fuesse-erhoehte-liegestuetze",
@@ -2485,12 +2485,12 @@
      "bwSets": 3
     },
     {
-     "id": "band-seitheben",
+     "id": "sitzendes-seitheben",
      "sets": 3,
      "bwSets": 3
     },
     {
-     "id": "wadenheben-gebeugtes-knie",
+     "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
      "bwSets": 3
     }
@@ -2502,7 +2502,7 @@
     {
      "id": "goblet-squat",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     },
     {
      "id": "rumaenisches-kreuzheben",
@@ -2522,10 +2522,10 @@
     {
      "id": "face-pull",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
-     "id": "einbeiniges-stehendes-wadenheben",
+     "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
      "bwSets": 2
     }
@@ -2552,12 +2552,17 @@
     {
      "id": "pull-ups",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 2
     },
     {
      "id": "einbeiniger-sliding-leg-curl",
      "sets": 3,
      "bwSets": 3
+    },
+    {
+     "id": "band-seitheben",
+     "sets": 3,
+     "bwSets": 4
     }
    ]
   },
@@ -2572,22 +2577,17 @@
     {
      "id": "pike-liegestuetze",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     },
     {
      "id": "band-pull-apart",
-     "sets": 3,
-     "bwSets": 2
-    },
-    {
-     "id": "sitzendes-seitheben",
      "sets": 3,
      "bwSets": 3
     },
     {
      "id": "gewichtete-crunches",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     },
     {
      "id": "einbeiniges-stehendes-wadenheben",
@@ -2600,12 +2600,7 @@
    "date": "2027-01-04",
    "ex": [
     {
-     "id": "goblet-squat",
-     "sets": 3,
-     "bwSets": 4
-    },
-    {
-     "id": "einarmiges-kh-rudern",
+     "id": "fersenerhoehter-goblet-squat",
      "sets": 3,
      "bwSets": 3
     },
@@ -2625,9 +2620,14 @@
      "bwSets": 3
     },
     {
+     "id": "sz-curls",
+     "sets": 3,
+     "bwSets": 3
+    },
+    {
      "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 2
+     "bwSets": 3
     }
    ]
   },
@@ -2635,7 +2635,7 @@
    "date": "2027-01-06",
    "ex": [
     {
-     "id": "split-squat",
+     "id": "goblet-squat",
      "sets": 3,
      "bwSets": 3
     },
@@ -2645,12 +2645,7 @@
      "bwSets": 3
     },
     {
-     "id": "fersenerhoehter-goblet-squat",
-     "sets": 3,
-     "bwSets": 2
-    },
-    {
-     "id": "pull-ups",
+     "id": "einarmiges-kh-rudern",
      "sets": 3,
      "bwSets": 3
     },
@@ -2663,12 +2658,22 @@
      "id": "face-pull",
      "sets": 3,
      "bwSets": 3
+    },
+    {
+     "id": "wadenheben-gebeugtes-knie",
+     "sets": 3,
+     "bwSets": 2
     }
    ]
   },
   {
    "date": "2027-01-08",
    "ex": [
+    {
+     "id": "split-squat",
+     "sets": 3,
+     "bwSets": 3
+    },
     {
      "id": "hip-thrust",
      "sets": 3,
@@ -2680,12 +2685,7 @@
      "bwSets": 3
     },
     {
-     "id": "sitzendes-schulterdruecken",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "floor-press",
+     "id": "pull-ups",
      "sets": 3,
      "bwSets": 3
     },
@@ -2695,7 +2695,7 @@
      "bwSets": 3
     },
     {
-     "id": "band-pull-apart",
+     "id": "sitzendes-seitheben",
      "sets": 3,
      "bwSets": 3
     }
@@ -2705,29 +2705,29 @@
    "date": "2027-01-09",
    "ex": [
     {
-     "id": "sitzendes-seitheben",
+     "id": "sitzendes-schulterdruecken",
+     "sets": 3,
+     "bwSets": 4
+    },
+    {
+     "id": "floor-press",
      "sets": 3,
      "bwSets": 3
     },
     {
-     "id": "sz-curls",
+     "id": "band-pull-apart",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     },
     {
      "id": "gewichtete-crunches",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
     },
     {
      "id": "einbeiniges-stehendes-wadenheben",
      "sets": 3,
      "bwSets": 4
-    },
-    {
-     "id": "wadenheben-gebeugtes-knie",
-     "sets": 3,
-     "bwSets": 3
     }
    ]
   },
@@ -2740,17 +2740,12 @@
      "bwSets": 3
     },
     {
-     "id": "pull-ups",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
      "id": "fuesse-erhoehte-liegestuetze",
      "sets": 3,
      "bwSets": 3
     },
     {
-     "id": "einbeiniger-sliding-leg-curl",
+     "id": "face-pull",
      "sets": 3,
      "bwSets": 3
     },
@@ -2760,9 +2755,14 @@
      "bwSets": 3
     },
     {
+     "id": "einbeiniges-stehendes-wadenheben",
+     "sets": 3,
+     "bwSets": 2
+    },
+    {
      "id": "wadenheben-gebeugtes-knie",
      "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     }
    ]
   },
@@ -2780,9 +2780,14 @@
      "bwSets": 3
     },
     {
-     "id": "pull-ups",
+     "id": "einarmiges-kh-rudern",
      "sets": 3,
      "bwSets": 3
+    },
+    {
+     "id": "pull-ups",
+     "sets": 3,
+     "bwSets": 2
     },
     {
      "id": "sliding-leg-curl",
@@ -2793,11 +2798,6 @@
      "id": "haengendes-knieheben",
      "sets": 3,
      "bwSets": 4
-    },
-    {
-     "id": "face-pull",
-     "sets": 3,
-     "bwSets": 2
     }
    ]
   },
@@ -2820,14 +2820,19 @@
      "bwSets": 3
     },
     {
-     "id": "einarmiges-kh-rudern",
+     "id": "pull-ups",
      "sets": 3,
      "bwSets": 3
     },
     {
-     "id": "band-pull-apart",
+     "id": "einbeiniger-sliding-leg-curl",
      "sets": 3,
-     "bwSets": 4
+     "bwSets": 3
+    },
+    {
+     "id": "wadenheben-gebeugtes-knie",
+     "sets": 3,
+     "bwSets": 3
     }
    ]
   },
@@ -2845,6 +2850,11 @@
      "bwSets": 3
     },
     {
+     "id": "band-pull-apart",
+     "sets": 3,
+     "bwSets": 4
+    },
+    {
      "id": "band-seitheben",
      "sets": 3,
      "bwSets": 3
@@ -2852,17 +2862,7 @@
     {
      "id": "gewichtete-crunches",
      "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "einbeiniges-stehendes-wadenheben",
-     "sets": 3,
-     "bwSets": 3
-    },
-    {
-     "id": "wadenheben-gebeugtes-knie",
-     "sets": 3,
-     "bwSets": 3
+     "bwSets": 4
     }
    ]
   }

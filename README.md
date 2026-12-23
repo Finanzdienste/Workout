@@ -10315,6 +10315,90 @@ festgehaltenen Stand. In `tests/test-figur.mjs` zählen beim Sitzen auf dem Buch
 darunter darf trotzdem nichts im Boden stecken.
 
 
+### Wadenheben mit gebeugtem Knie zu Hause, Sätze aus dem Büro abgehakt, Schultern locker (v300)
+
+    „Bei den Schulterübungen merk ich immer schon ziemlich den Nacken"
+    „jo, einbeiniges Wadenheben mit gebeugtem Knie ist im Büro irgendwie
+     komisch ohne Gewicht. Falls wirs nicht vernünftig hinbekommen lass es
+     nach hause verschieben" (Tobi, 23.12.2026)
+
+**Das Wadenheben mit gebeugtem Knie steht bei „Büro + Zuhause" jetzt zu
+Hause**, im Sitzen mit der Hantel auf den Knien. Im Büro war es zweimal
+versucht: beidbeinig („null anstrengend", bis v294) und einbeinig auf einer
+Kante (v295). An der Last liegt es nicht – einbeinig trägt die Wade mehr als
+mit der Hantel –, sondern am Stehen: das Knie gebeugt halten, das
+Gleichgewicht, ein Buch als Stufe. Deshalb ein eigener Grund in der Liste
+unter *Mehr*, „geht im Sitzen mit Hantel besser" (`zuhause: 'sitz'` in
+`tools/exercise-meta.json`, `BUERO_GRUND` in `js/buero.js`). Das Wadenheben
+mit gestrecktem Knie bleibt im Büro („hab ich tatsächlich grad was gemerkt",
+21.12.). Wer es dort will, legt es unter *Mehr* zurück.
+
+**Was es kostet.** Mit den Verteilungen von v297 wären es im Cut 2,38 bis 2,52
+statt 2,00 bis 2,05 Abende je Woche gewesen (in der Lage `34` unverändert 2).
+Deshalb sind alle Lagen neu gerechnet (`sh tools/plan-buero.sh`); die Pläne
+selbst sind unverändert. Abende je Woche und Heimübungen an Bürotagen (die
+Tabelle bei v297 ist die davor):
+
+| Lage | Aufbau | Bauch-Beine-Po | Cut | Oberkörper |
+|---|---|---|---|---|
+| `4` Mo Mi Fr Sa | 1,95 · 99 | 2,76 · 165 (*) | 2,05 · 105 | 2,14 · 95 |
+| `34` Di Do Sa So | 1,81 · 82 | 2,00 · 120 | 2,00 · 73 | 2,00 · 92 |
+| `3` Mi Fr So Mo | 2,38 · 111 (*) | 2,24 · 164 | 2,00 · 105 | 2,14 · 92 |
+| `2` Do Sa Mo Di | 1,86 · 115 | 2,24 · 174 | 2,00 · 118 | 2,05 · 116 |
+| `1` Sa Mo Mi Do | 1,86 · 115 | 2,24 · 176 | 2,00 · 118 | 2,05 · 107 |
+
+Im Cut bleibt es also bei rund zwei Abenden, nur steht an manchem eine Übung
+mehr da. (*) Hier behält die App die Verteilung von v297: Bei Bauch-Beine-Po
+`4` fand der Generator keine neue, beim Aufbau `3` ist der Lauf nach 20
+Minuten abgebrochen. `python3 tools/pruefung/plan-buero.py --uebernehmen`
+schreibt eine frühere Verteilung nur, wenn sie alles hält, was das Tor misst –
+sie ist bloß nicht mehr die mit den wenigsten Abenden. Dafür gibt es jetzt die
+Lage `3` für Bauch-Beine-Po, die bei v297 fehlte. Am meisten verliert
+Bauch-Beine-Po im Takt: 57 statt 46 Abende in 21 Wochen (der Plan ohne
+Verteilung: 61), weil das Wadenheben dort fast fünfmal die Woche dran ist.
+
+**Eine angefangene Woche läuft unter ihrer Verteilung zu Ende.** Neue Lagen in
+einem Update hätten sie sonst zerlegt: Der Vermerk der trainierten Einheit
+(`log[n].lage`) passt zu keiner heutigen Lage mehr, und unter den übrigen
+Einheiten stünde eine Übung zweimal und eine andere gar nicht. Die bis v299
+ausgelieferten Lagen liegen deshalb gepackt in `tools/plan-buero-vorher/` und
+als `lagenVorher` in `js/data.js`; `lageFassung()` in `js/lage.js` nimmt für
+eine angefangene Woche die Fassung, zu der die meisten ihrer Einheiten passen
+(Name „4@<Stand>"). Bewerber für neue Wochen sind sie nie. **Werden Lagen
+wieder neu gerechnet, kommt die bisherige Fassung dort dazu.**
+
+**Sätze aus dem Büro stehen zu Hause abgehakt da.**
+
+    „Die Sätze die ich im Büro schon gemacht hab, müssten doch eigentlich
+     schon abgehakt sein hier"
+
+Zwei von drei Sätzen Wadenheben hatte Tobi im Büro gemacht. Gezählt waren sie
+(„2/8 Sätze"), aber an der Übung standen drei leere Knöpfe und darunter klein
+„2 Sätze schon ohne Hanteln gemacht – zählen mit". Jetzt sind die ersten
+freien Plätze abgehakt (`fremdePlaetze()` in `js/app.js`, Liste und
+Fokusansicht, etwas blasser), und darunter steht „schon im Büro gemacht". Ein
+Tipp darauf ändert nichts. Das ist nur Anzeige: Im Protokoll bleibt jeder Satz
+in der Fassung, in der er gemacht wurde. Auch der Wechsel im Supersatz
+überspringt sie (`satzSteht()`). Genauso nach einem Wechsel zwischen Hanteln
+und Bodyweight mitten in der Einheit.
+
+**Beim Seitheben heißt es nicht mehr „Schultern unten lassen".** Das war seit
+v298 zu streng, und Tobi bekam es nicht hin: Hebt sich der Arm, dreht das
+Schulterblatt mit, und der Nacken arbeitet dabei immer etwas. Jetzt: ausatmen,
+Schultern locker fallen lassen, etwa 30° vor dem Körper heben, die Schulter
+darf sich leicht mitbewegen, nur nicht zum Ohr ziehen. Bei Nacken Füße enger,
+einarmig oder das leichtere Band (Tobi nimmt schon das leichteste). Unter
+„Mehr zur Übung" heißt der Absatz „Die Schulter zieht zum Ohr": freie Hand
+auf den Nackenmuskel, aufhören, sobald er hart wird.
+
+**Geprüft.** `tests/test-heimabende.mjs` Abschnitt 12 (eine und zwei
+Einheiten unter der früheren Verteilung gemacht: Woche vollständig, nächste
+Woche neu) und 13 (Ort und Grund), `tests/test-buero.mjs` 10b (Sätze aus dem
+Büro), `tests/test-katalog.mjs` (Hinweise), `tests/test-wade-sitzend.mjs` W5,
+Tor `plan-buero`; 10b und die Hinweise gegen v299 rot, Abschnitt 12 ohne
+`lagenVorher` rot – auch an Tobis Woche (Einheit 25, Mi 23.12.). Volle Suite:
+148 Dateien, rot nur die 12 bekannten in `test-kalender-sync`.
+
 ### Supersatz: die übrigen Sätze im Wechsel mit der nächsten Übung (v299)
 
     „Die letzten beiden Sitzendes Band-Seitheben seitheben sätze könnte ich
@@ -10370,6 +10454,8 @@ Prüfungen, rot die 12 in `test-kalender-sync` und eine Zeitprüfung in
 `test-tagesabschluss` (Abschnitt 10), allein gestartet 218 grün.
 
 ### Seitheben am Band: Schultern unten, sonst arbeitet der Nacken (v298)
+
+*Seit v300 heißt es „locker, nicht zum Ohr" statt „unten lassen" – siehe oben.*
 
     „Ists normal dass ich Sitzendes Band-Seitheben größtenteils im Nacken
      merke?" (Tobi, 21.12.2026) – „ja mach"
