@@ -249,8 +249,11 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   läuft unter ihnen zu Ende (`lageFassung()` in `js/lage.js`); Tobis Woche ab
   Einheit 25 ist am 23.12. unter v299 angefangen. README „Wadenheben mit
   gebeugtem Knie zu Hause", Tests `test-heimabende` 12/13, `test-buero` 10b,
-  `test-katalog`. Offen: ob der Nacken nur im Satz oder auch danach da ist
-  (ihn gefragt; danach → *Verletzt* „Nackenverspannung").
+  `test-katalog`. **Nacken erledigt
+  (24.12.):** Er merkt ihn nur danach, „früher auch schon immer so", wächst
+  dort schnell („stiernacken"), und es „stört mich nicht" – nichts ändern,
+  *Verletzt* „Nackenverspannung" nicht anhaken (sperrte Seitheben,
+  Schulterdrücken, Pike-Liegestütze, Crunches), außer bei echten Schmerzen.
 - Davor v299: **Supersatz: die übrigen Sätze im Wechsel mit der nächsten
   Übung.** Tobi: „Die letzten beiden Sitzendes Band-Seitheben seitheben sätze
   könnte ich doch im Wechsel mit crunches machen" (Liegestütze 3 Sätze fertig,
