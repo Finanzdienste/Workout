@@ -10315,6 +10315,22 @@ festgehaltenen Stand. In `tests/test-figur.mjs` zählen beim Sitzen auf dem Buch
 darunter darf trotzdem nichts im Boden stecken.
 
 
+### Standwaage: eine Hand an die Wand (v301)
+
+Tobi am 25.12. mitten im Satz, Einbeiniges Kreuzheben (Standwaage), ohne
+Hanteln: „Hier Kipp ich immer um".
+
+**Vorher** stand die Hand an der Wand nur unter „Wenn es wehtut" (unterer
+Rücken) und beim zweiten einbeinigen Kreuzheben ganz am Ende des Hinweises.
+**Jetzt** fängt der Hinweis der Standwaage damit an: eine Hand an Wand,
+Türrahmen oder Stuhllehne. An beiden einbeinigen Kreuzheben steht unter „Mehr
+zur Übung" der Absatz „Wenn du umkippst": welche Hand, fester Boden statt
+Matte, Blick auf einen Punkt, zur Not schleifen die hinteren Zehen mit.
+
+**Warum:** Es geht um Muskelaufbau, nicht um Balance. Endet der Satz, weil man
+umkippt, war der Beinbeuger noch nicht fertig. Übung, Sätze und Plan bleiben.
+Geprüft in `tests/test-katalog.mjs`.
+
 ### Wadenheben mit gebeugtem Knie zu Hause, Sätze aus dem Büro abgehakt, Schultern locker (v300)
 
     „Bei den Schulterübungen merk ich immer schon ziemlich den Nacken"

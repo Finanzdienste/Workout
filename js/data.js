@@ -1917,6 +1917,11 @@ export const EXERCISES = [
         "db"
       ],
       [
+        "Wenn du umkippst",
+        "Halt dich mit einer Hand an Wand, Türrahmen oder Stuhllehne fest, am besten mit der auf der Seite des freien Beins. Das ist kein Schummeln: Die Hand nimmt nur das Wackeln heraus, die Arbeit bleibt im Beinbeuger. Dazu barfuß oder in Socken auf festem Boden statt auf der Matte, Ferse, großer und kleiner Zeh am Boden, der Blick auf einem Punkt gut einen Meter vor dir. Reicht das nicht, schleifen die Zehen des hinteren Fußes leicht am Boden mit.",
+        "bw"
+      ],
+      [
         "Die Wippe",
         "Oberkörper und freies Bein bewegen sich gemeinsam, wie die beiden Enden eines Bretts über einem Drehpunkt. Wer das freie Bein hängen lässt und nur den Oberkörper senkt, verliert die Balance und den halben Bewegungsumfang.",
         "bw"
@@ -1972,7 +1977,7 @@ export const EXERCISES = [
       "name": "Einbeiniges Kreuzheben (Standwaage)",
       "reps": "8–15 je Bein",
       "equip": "Ohne Gerät",
-      "cue": "Auf einem Bein, das freie Bein wandert nach hinten, bis Rumpf und Bein eine Linie bilden. Hüfte gerade halten, nicht zur Seite kippen.",
+      "cue": "Eine Hand an Wand, Türrahmen oder Stuhllehne: Der Beinbeuger soll den Satz beenden, nicht das Gleichgewicht. Auf einem Bein, Knie leicht gebeugt, das freie Bein wandert nach hinten, bis Rumpf und Bein eine Linie bilden. Hüfte gerade halten, nicht zur Seite kippen.",
       "rest": 150,
       "pattern": "hinge1",
       "shares": {
@@ -2340,6 +2345,10 @@ export const EXERCISES = [
         "Eine Hantel reicht",
         "Das ist hier kein Behelf, sondern der Punkt: Mit dem Gewicht auf einer Seite muss der Rumpf gegen das Verdrehen halten. Und für den, der nur von jeder Scheibengröße zwei Stück hat, ist es die Hüftstreckung, die sich überhaupt beladen lässt – ein Paar Kurzhanteln braucht vier.",
         "db"
+      ],
+      [
+        "Wenn du umkippst",
+        "Halt dich mit der Hand ohne Hantel an Wand, Türrahmen oder Stuhllehne fest – ohne Hantel mit der auf der Seite des freien Beins. Das ist kein Schummeln: Die Hand nimmt nur das Wackeln heraus, die Arbeit bleibt im Beinbeuger. Dazu barfuß oder in Socken auf festem Boden statt auf der Matte, Ferse, großer und kleiner Zeh am Boden, der Blick auf einem Punkt gut einen Meter vor dir. Reicht das nicht, schleifen die Zehen des hinteren Fußes leicht am Boden mit."
       ],
       [
         "Die Wippe",

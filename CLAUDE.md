@@ -234,8 +234,12 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   ältere Code. Der stündliche Lauf kommt bei Tobi zur halben Stunde; eine
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
-## Stand (23.12.2026)
-- Workout v300: **Wadenheben mit gebeugtem Knie zu Hause; Sätze aus dem Büro
+## Stand (25.12.2026)
+- Workout v301: **Standwaage: eine Hand an die Wand.** Tobi mitten im Satz:
+  „Hier Kipp ich immer um". Nur Texte (Hinweis und „Wenn du umkippst" an
+  beiden einbeinigen Kreuzheben), kein Plan ändert sich. Ob es ihm reicht, ist
+  offen. README „Standwaage: eine Hand an die Wand", Test `test-katalog`.
+- Davor v300: **Wadenheben mit gebeugtem Knie zu Hause; Sätze aus dem Büro
   stehen abgehakt da; Seitheben: Schultern locker.** Tobi: „einbeiniges
   Wadenheben mit gebeugtem Knie ist im Büro irgendwie komisch ohne Gewicht.
   Falls wirs nicht vernünftig hinbekommen lass es nach hause verschieben";

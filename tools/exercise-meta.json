@@ -1426,7 +1426,7 @@
     "bwEquip": "Ohne Gerät",
     "dbCue": "Stange dicht am Bein, Knie fast gestreckt lassen und die Hüfte nach hinten schieben, bis es hinten am Oberschenkel zieht. Rücken gerade, Schulterblätter fest. Nicht tiefer als die Dehnung erlaubt – die Stange kommt nicht auf den Boden, sondern bis etwa Schienbeinmitte und wieder hoch. Abgesetzt wird nur vor und nach dem Satz, kontrolliert.",
     "dbHeben": "Die Stange liegt am Boden. Das Hochnehmen ist ein Kreuzheben: Hüfte tiefer und Knie stärker gebeugt als in der Übung selbst, Rücken flach, mit den Beinen zum Stand. Von dort läuft die Übung. Am Ende mit gebeugten Knien und flachem Rücken bis auf den Boden absetzen, Scheiben zuerst. Nie oben loslassen.",
-    "bwCue": "Auf einem Bein, das freie Bein wandert nach hinten, bis Rumpf und Bein eine Linie bilden. Hüfte gerade halten, nicht zur Seite kippen.",
+    "bwCue": "Eine Hand an Wand, Türrahmen oder Stuhllehne: Der Beinbeuger soll den Satz beenden, nicht das Gleichgewicht. Auf einem Bein, Knie leicht gebeugt, das freie Bein wandert nach hinten, bis Rumpf und Bein eine Linie bilden. Hüfte gerade halten, nicht zur Seite kippen.",
     "detail": [
       [
         "Griff: Obergriff, beide Hände gleich",
@@ -1450,6 +1450,11 @@
         "In der Wohnung",
         "Vor und nach dem Satz kontrolliert absetzen, nie fallen lassen. Ein dickes Handtuch unter den Scheiben nimmt den Rest.",
         "db"
+      ],
+      [
+        "Wenn du umkippst",
+        "Halt dich mit einer Hand an Wand, Türrahmen oder Stuhllehne fest, am besten mit der auf der Seite des freien Beins. Das ist kein Schummeln: Die Hand nimmt nur das Wackeln heraus, die Arbeit bleibt im Beinbeuger. Dazu barfuß oder in Socken auf festem Boden statt auf der Matte, Ferse, großer und kleiner Zeh am Boden, der Blick auf einem Punkt gut einen Meter vor dir. Reicht das nicht, schleifen die Zehen des hinteren Fußes leicht am Boden mit.",
+        "bw"
       ],
       [
         "Die Wippe",
@@ -1769,6 +1774,10 @@
         "Eine Hantel reicht",
         "Das ist hier kein Behelf, sondern der Punkt: Mit dem Gewicht auf einer Seite muss der Rumpf gegen das Verdrehen halten. Und für den, der nur von jeder Scheibengröße zwei Stück hat, ist es die Hüftstreckung, die sich überhaupt beladen lässt – ein Paar Kurzhanteln braucht vier.",
         "db"
+      ],
+      [
+        "Wenn du umkippst",
+        "Halt dich mit der Hand ohne Hantel an Wand, Türrahmen oder Stuhllehne fest – ohne Hantel mit der auf der Seite des freien Beins. Das ist kein Schummeln: Die Hand nimmt nur das Wackeln heraus, die Arbeit bleibt im Beinbeuger. Dazu barfuß oder in Socken auf festem Boden statt auf der Matte, Ferse, großer und kleiner Zeh am Boden, der Blick auf einem Punkt gut einen Meter vor dir. Reicht das nicht, schleifen die Zehen des hinteren Fußes leicht am Boden mit."
       ],
       [
         "Die Wippe",

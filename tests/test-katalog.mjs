@@ -333,6 +333,23 @@ check(seitheben.every((x) => /Die Schulter zieht zum Ohr/.test(x.detail) && /die
   && /zur Seite wegschieben statt hochheben/.test(x.detail) && /Probe ohne Widerstand/.test(x.detail)),
 'beide Seitheben: „Die Schulter zieht zum Ohr" – einarmig mit der freien Hand am Nacken, zur Seite schieben, die Probe ohne Widerstand');
 
+// „Hier Kipp ich immer um" (Tobi, 25.12.2026, Standwaage, v301): eine Hand an
+// der Wand steht im Hinweis selbst, der Rest unter „Mehr zur Übung".
+const umkippen = await page.evaluate(async () => {
+  const { EXERCISES } = await import('./js/data.js');
+  return Object.fromEntries(['rumaenisches-kreuzheben', 'einbeiniges-kreuzheben'].map((id) => {
+    const e = EXERCISES.find((x) => x.id === id);
+    const text = (m) => (e[m].detail || e.detail || []).filter((d) => d[0] === 'Wenn du umkippst' && (!d[2] || d[2] === m)).map((d) => d[1]).join(' ');
+    return [id, { cue: e.bw.cue, bw: text('bw'), db: text('db') }];
+  }));
+});
+check(/^Eine Hand an Wand, Türrahmen oder Stuhllehne/.test(umkippen['rumaenisches-kreuzheben'].cue),
+  'Standwaage: Der Hinweis fängt mit der Hand an der Wand an');
+check(Object.values(umkippen).every((x) => /kein Schummeln/.test(x.bw) && /festem Boden statt auf der Matte/.test(x.bw)),
+  'Standwaage und einbeiniges Kreuzheben: „Wenn du umkippst" steht unter „Mehr zur Übung"');
+check(!umkippen['rumaenisches-kreuzheben'].db && /Hand ohne Hantel/.test(umkippen['einbeiniges-kreuzheben'].db),
+  'an der Langhantel steht davon nichts, mit einer Kurzhantel hält die andere Hand');
+
 check(errs.length === 0, `keine Fehler${errs.length ? ': ' + errs[0] : ''}`);
 console.log(`\n${fails ? fails + ' FEHLER' : 'alle Prüfungen bestanden'}`);
 await browser.close();
