@@ -267,7 +267,7 @@ check(beideAn.trotzdemDa.length === 0,
 
 // --- Abschnitte je Modus -------------------------------------------------
 // Gefunden bei der Durchsicht: „Enge Liegestütze" erklärten, warum zwei Hanteln
-// besser sind als eine Stange, die Standwaage den Langhantelgriff, und der
+// besser sind als eine Stange, das Kreuzheben ohne Hanteln den Langhantelgriff, und der
 // Goblet Squat mit Hantel begann mit der Bodyweight-Technik 1½-Wiederholung.
 const abschnitte = await page.evaluate(async () => {
   const { resolve } = await import('./js/plan.js');
@@ -289,8 +289,8 @@ check(/Zwei Hanteln/.test(abschnitte.engeDb) && !/Eng heißt/.test(abschnitte.en
 check(!/Aufbau ohne Ständer|Reserve|Griff/.test(abschnitte.floorBw) && /Pause unten/.test(abschnitte.floorBw)
   && /S:Handgelenk/.test(abschnitte.floorBw),
   `Liegestütze statt Floor Press: eigene Abschnitte und der Handgelenk-Hinweis (${abschnitte.floorBw})`);
-check(!/Obergriff|Wohnung/.test(abschnitte.rdlBw) && /Wippe/.test(abschnitte.rdlBw),
-  `Standwaage: ohne Langhantelgriff, mit der Wippe (${abschnitte.rdlBw})`);
+check(!/Obergriff|Wohnung/.test(abschnitte.rdlBw) && /Stand und Band/.test(abschnitte.rdlBw),
+  `Kreuzheben in Schrittstellung: ohne Langhantelgriff, mit „Stand und Band" (${abschnitte.rdlBw})`);
 check(!/1½/.test(abschnitte.gobletDb) && /1½/.test(abschnitte.gobletBw) && !/Hantel hältst/.test(abschnitte.gobletBw),
   'Goblet Squat: 1½-Wiederholung nur ohne Hantel, Hantelhaltung nur mit');
 

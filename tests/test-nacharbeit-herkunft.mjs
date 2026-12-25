@@ -361,7 +361,7 @@ check(bwNach.length > 0 && bwNach.every((k) => /^\+1 nachgeholt/.test(k.warum)),
 check(bwListe.filter((k) => !k.nachKnoepfe).every((k) => !k.warum), 'und die ohne keine');
 
 // b) Die Quelle heißt so, wie sie an ihrem Tag hieß. Gefunden in der
-//    Prüfung: Donnerstag ganz ohne Hanteln (Kreuzheben = Standwaage, 2 von 3),
+//    Prüfung: Donnerstag ganz ohne Hanteln (Kreuzheben in Schrittstellung, 2 von 3),
 //    heute Workout 6 mit Hanteln – die Zeile nannte „Rumänisches Kreuzheben",
 //    das am Donnerstag niemand gemacht hat.
 const ohneHantelDo = await page.evaluate(async (tag5) => {
@@ -385,8 +385,8 @@ await page.waitForTimeout(250);
 const modusListe = await karten();
 const gM = modusListe.find((k) => k.name === 'Goblet Squat') || {};
 console.log(`     Do ohne Hanteln: ${gM.name} | ${gM.meta} | ${gM.warum}`);
-check(/Einbeiniges Kreuzheben \(Standwaage\) \(Do/.test(gM.warum || '') && !/Rumänisches/.test(gM.warum || ''),
-  `die Quelle heißt wie am Donnerstag: Standwaage („${gM.warum}")`);
+check(/Kreuzheben in Schrittstellung \(Band\) \(Do/.test(gM.warum || '') && !/Rumänisches/.test(gM.warum || ''),
+  `die Quelle heißt wie am Donnerstag: Schrittstellung („${gM.warum}")`);
 
 // Kein Text, wo es keine Nacharbeit gibt: Workout 6 selbst (Block-Anfang ohne Rückstand davor).
 await saeEinmal({ ...tobi, log: await baue({ 1: {}, 2: {}, 3: {}, 4: {}, 5: {} }) });

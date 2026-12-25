@@ -345,6 +345,18 @@ stuetzend.forEach(([name, spec]) => {
 check(PATTERNS.hinge1.gewichtHand && PATTERNS.hinge1.gewichtHand !== PATTERNS.hinge1.stance,
   'einbeiniges Kreuzheben: die Hantel hängt auf der freien Seite, wie der Hinweis sagt');
 
+/* --- 10b. Kreuzheben in Schrittstellung: beide Füße bleiben stehen (v302) - */
+{
+  const spec = PATTERNS.hingestep;
+  const st = [0, 0.25, 0.5, 0.75, 1].map((t) => skelett(spec, t));
+  const abstand = st.map((j) => j.toeR[2] - j.toeL[2]);
+  const boden = Math.max(...st.flatMap((j) => [j.toeR[1], j.toeL[1]])) + 0.62;
+  check(boden < 0.015 && Math.max(...abstand) - Math.min(...abstand) < 0.01 && abstand[0] > 0.3,
+    `Schrittstellung: beide Zehen am Boden (höchstens ${boden.toFixed(3)}), der Abstand bleibt ${abstand[0].toFixed(2)}`);
+  check(st[4].hipC[2] < st[0].hipC[2] - 0.1 && spec.bandFuss === spec.stance,
+    'die Hüfte geht nach hinten, und das Band liegt unter dem vorderen Fuß');
+}
+
 /* --- 11. Jede greifende Hand zeigt ihren Griff ---------------------------- */
 //
 //     „Man soll bei jeder Übung auch die Finger sehen können damit man sieht

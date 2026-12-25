@@ -19,7 +19,7 @@
  * daran hängt das Aufräumen alter Zwischenspeicher.
  */
 
-const VERSION = 'v301';
+const VERSION = 'v302';
 const CACHE = `workout-${VERSION}`;
 
 const SHELL = [

@@ -235,10 +235,13 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (25.12.2026)
-- Workout v301: **Standwaage: eine Hand an die Wand.** Tobi mitten im Satz:
-  „Hier Kipp ich immer um". Nur Texte (Hinweis und „Wenn du umkippst" an
-  beiden einbeinigen Kreuzheben), kein Plan ändert sich. Ob es ihm reicht, ist
-  offen. README „Standwaage: eine Hand an die Wand", Test `test-katalog`.
+- Workout v302: **Ohne Hanteln Kreuzheben in Schrittstellung mit Band statt
+  der Standwaage.** Tobi am 25.12.: „Hier Kipp ich immer um" (v301: Hand an
+  die Wand), dann „Also ich kann mit der Übung iwie nichts anfangen". Nur die
+  Bodyweight-Fassung von `rumaenisches-kreuzheben` (10–20 je Bein, Loop-Band,
+  Figur `hingestep`), Anteile und Pläne unverändert; ohne Band springt
+  `einbeiniges-kreuzheben` ein. Ob sie ihm liegt, ist offen. README „Ohne
+  Hanteln: Kreuzheben in Schrittstellung", Tests `test-katalog`, `test-figur`.
 - Davor v300: **Wadenheben mit gebeugtem Knie zu Hause; Sätze aus dem Büro
   stehen abgehakt da; Seitheben: Schultern locker.** Tobi: „einbeiniges
   Wadenheben mit gebeugtem Knie ist im Büro irgendwie komisch ohne Gewicht.

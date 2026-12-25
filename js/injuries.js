@@ -561,8 +561,8 @@ export const INJURIES = [
     swap: { 'rumaenisches-kreuzheben': 'sliding-leg-curl', 'einbeiniger-sliding-leg-curl': 'sliding-leg-curl',
       'einbeiniges-stehendes-wadenheben': 'wadenheben-gebeugtes-knie', 'einbeiniges-kreuzheben': 'sliding-leg-curl' },
     care: ['adduktoren', 'huefte9090', 'glutebridge'],
-    // Im Bodyweight-Modus ist das Rumänische Kreuzheben eine einbeinige
-    // Standwaage – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
+    // Im Bodyweight-Modus steht das Rumänische Kreuzheben fast ganz auf
+    // einem Bein (Schrittstellung) – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
     // gesperrt ist. Mit der Langhantel steht man auf zwei Beinen.
     avoidBw: ['rumaenisches-kreuzheben'],
   },
@@ -589,8 +589,8 @@ export const INJURIES = [
     ],
     swap: { 'rumaenisches-kreuzheben': 'hip-thrust', 'goblet-squat': 'hip-thrust', 'einbeiniger-sliding-leg-curl': 'hip-thrust', 'einbeiniges-kreuzheben': 'hip-thrust' },
     care: ['knieextension', 'wandsitz', 'glutebridge'],
-    // Im Bodyweight-Modus ist das Rumänische Kreuzheben eine einbeinige
-    // Standwaage – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
+    // Im Bodyweight-Modus steht das Rumänische Kreuzheben fast ganz auf
+    // einem Bein (Schrittstellung) – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
     // gesperrt ist. Mit der Langhantel steht man auf zwei Beinen.
     avoidBw: ['rumaenisches-kreuzheben'],
   },
@@ -609,8 +609,8 @@ export const INJURIES = [
     ],
     swap: {},
     care: ['knieextension', 'glutebridge', 'einbeinstand'],
-    // Im Bodyweight-Modus ist das Rumänische Kreuzheben eine einbeinige
-    // Standwaage – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
+    // Im Bodyweight-Modus steht das Rumänische Kreuzheben fast ganz auf
+    // einem Bein (Schrittstellung) – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
     // gesperrt ist. Mit der Langhantel steht man auf zwei Beinen.
     avoidBw: ['rumaenisches-kreuzheben'],
   },
@@ -629,8 +629,8 @@ export const INJURIES = [
       'einbeiniges-stehendes-wadenheben': 'wadenheben-gebeugtes-knie',
       'fersenerhoehter-goblet-squat': 'goblet-squat', 'einbeiniges-kreuzheben': 'sliding-leg-curl' },
     care: ['piriformis', 'glutebridge', 'huefte9090', 'wandsitz'],
-    // Im Bodyweight-Modus ist das Rumänische Kreuzheben eine einbeinige
-    // Standwaage – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
+    // Im Bodyweight-Modus steht das Rumänische Kreuzheben fast ganz auf
+    // einem Bein (Schrittstellung) – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
     // gesperrt ist. Mit der Langhantel steht man auf zwei Beinen.
     avoidBw: ['rumaenisches-kreuzheben'],
   },
@@ -686,8 +686,8 @@ export const INJURIES = [
       'einbeiniger-sliding-leg-curl': 'sliding-leg-curl',
       'goblet-squat': 'fersenerhoehter-goblet-squat', 'einbeiniges-kreuzheben': 'sliding-leg-curl' },
     care: ['fussABC', 'einbeinstand', 'wadeGestreckt', 'zehenheben'],
-    // Im Bodyweight-Modus ist das Rumänische Kreuzheben eine einbeinige
-    // Standwaage – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
+    // Im Bodyweight-Modus steht das Rumänische Kreuzheben fast ganz auf
+    // einem Bein (Schrittstellung) – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
     // gesperrt ist. Mit der Langhantel steht man auf zwei Beinen.
     avoidBw: ['rumaenisches-kreuzheben'],
   },
@@ -1125,8 +1125,8 @@ export function zusammenlegen(items) {
  *                            Sätze über 21 Wochen in genau der Stellung, die der
  *                            Eintrag verbietet, und der Tab meldete einen Tausch.
  *   Kreuzband, Sprunggelenk  sperrten das einbeinige Kreuzheben, aber nicht das
- *                            rumänische – dessen Bodyweight-Fassung ist eine
- *                            einbeinige Standwaage.
+ *                            rumänische – dessen Bodyweight-Fassung steht fast
+ *                            ganz auf einem Bein (Schrittstellung).
  *   Handgelenkbruch          ließ mit Hanteln Kreuzheben, Wadenheben mit
  *                            Kurzhantel und den Hip Thrust mit Stange stehen –
  *                            ohne Hanteln brauchen dieselben Übungen die Hände

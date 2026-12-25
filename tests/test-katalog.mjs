@@ -333,22 +333,34 @@ check(seitheben.every((x) => /Die Schulter zieht zum Ohr/.test(x.detail) && /die
   && /zur Seite wegschieben statt hochheben/.test(x.detail) && /Probe ohne Widerstand/.test(x.detail)),
 'beide Seitheben: „Die Schulter zieht zum Ohr" – einarmig mit der freien Hand am Nacken, zur Seite schieben, die Probe ohne Widerstand');
 
-// „Hier Kipp ich immer um" (Tobi, 25.12.2026, Standwaage, v301): eine Hand an
-// der Wand steht im Hinweis selbst, der Rest unter „Mehr zur Übung".
-const umkippen = await page.evaluate(async () => {
+// „Hier Kipp ich immer um" und danach „Also ich kann mit der Übung iwie nichts
+// anfangen" (Tobi, 25.12.2026): Aus der Standwaage wird das Kreuzheben in
+// Schrittstellung mit Band (v302). Die Anteile bleiben, sonst wären alle Pläne
+// neu zu rechnen. Das einbeinige Kreuzheben behält die Hand an der Wand (v301).
+const kreuz = await page.evaluate(async () => {
   const { EXERCISES } = await import('./js/data.js');
-  return Object.fromEntries(['rumaenisches-kreuzheben', 'einbeiniges-kreuzheben'].map((id) => {
-    const e = EXERCISES.find((x) => x.id === id);
-    const text = (m) => (e[m].detail || e.detail || []).filter((d) => d[0] === 'Wenn du umkippst' && (!d[2] || d[2] === m)).map((d) => d[1]).join(' ');
-    return [id, { cue: e.bw.cue, bw: text('bw'), db: text('db') }];
-  }));
+  const { ersatzFuer } = await import('./js/vorrat.js');
+  const e = EXERCISES.find((y) => y.id === 'rumaenisches-kreuzheben');
+  const ein = EXERCISES.find((y) => y.id === 'einbeiniges-kreuzheben');
+  return {
+    bw: e.bw, titel: e.detail.filter((d) => d[2] !== 'db').map((d) => d[0]),
+    nurBw: e.detail.filter((d) => d[2] === 'bw').map((d) => d[0]),
+    umkippen: (ein.detail.find((d) => d[0] === 'Wenn du umkippst') || [])[1] || '',
+    ersatz: ersatzFuer('rumaenisches-kreuzheben', 'bw'),
+    standwaage: EXERCISES.filter((y) => /Standwaage/.test(y.bw.name + y.db.name)).length,
+  };
 });
-check(/^Eine Hand an Wand, Türrahmen oder Stuhllehne/.test(umkippen['rumaenisches-kreuzheben'].cue),
-  'Standwaage: Der Hinweis fängt mit der Hand an der Wand an');
-check(Object.values(umkippen).every((x) => /kein Schummeln/.test(x.bw) && /festem Boden statt auf der Matte/.test(x.bw)),
-  'Standwaage und einbeiniges Kreuzheben: „Wenn du umkippst" steht unter „Mehr zur Übung"');
-check(!umkippen['rumaenisches-kreuzheben'].db && /Hand ohne Hantel/.test(umkippen['einbeiniges-kreuzheben'].db),
-  'an der Langhantel steht davon nichts, mit einer Kurzhantel hält die andere Hand');
+check(kreuz.bw.name === 'Kreuzheben in Schrittstellung (Band)' && kreuz.bw.reps === '10–20 je Bein'
+  && kreuz.bw.equip === 'Loop-Band' && kreuz.standwaage === 0,
+`ohne Hanteln Kreuzheben in Schrittstellung statt der Standwaage (${kreuz.bw.name}, ${kreuz.bw.reps})`);
+check(kreuz.bw.pattern === 'hingestep' && JSON.stringify(kreuz.bw.braucht) === '["band"]',
+  `eigene Figur, und die App weiß, dass sie das Band braucht (${kreuz.bw.pattern}, ${JSON.stringify(kreuz.bw.braucht)})`);
+check(JSON.stringify(kreuz.bw.shares) === '{"hamstringsHip":1,"glutes":0.75,"abs":0.3}',
+  'dieselben Anteile wie vorher – kein Plan ändert sich');
+check(['Stand und Band', 'Wo du es merken sollst'].every((k) => kreuz.nurBw.includes(k)) && !kreuz.titel.includes('Die Wippe'),
+  `erklärt werden Stand, Band und wo man es merkt, nicht mehr die Wippe (${kreuz.nurBw.join(', ')})`);
+check(kreuz.ersatz === 'einbeiniges-kreuzheben' && /kein Schummeln/.test(kreuz.umkippen) && /Hand ohne Hantel/.test(kreuz.umkippen),
+  `ohne Band springt das einbeinige Kreuzheben ein, mit der Hand an der Wand (${kreuz.ersatz})`);
 
 check(errs.length === 0, `keine Fehler${errs.length ? ': ' + errs[0] : ''}`);
 console.log(`\n${fails ? fails + ' FEHLER' : 'alle Prüfungen bestanden'}`);

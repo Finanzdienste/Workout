@@ -5238,17 +5238,17 @@ const EXERCISES = [
         "db"
       ],
       [
-        "Wenn du umkippst",
-        "Halt dich mit einer Hand an Wand, Türrahmen oder Stuhllehne fest, am besten mit der auf der Seite des freien Beins. Das ist kein Schummeln: Die Hand nimmt nur das Wackeln heraus, die Arbeit bleibt im Beinbeuger. Dazu barfuß oder in Socken auf festem Boden statt auf der Matte, Ferse, großer und kleiner Zeh am Boden, der Blick auf einem Punkt gut einen Meter vor dir. Reicht das nicht, schleifen die Zehen des hinteren Fußes leicht am Boden mit.",
+        "Stand und Band",
+        "Etwa vier Fünftel des Gewichts stehen auf dem ganzen vorderen Fuß, hinten berühren nur die Zehen den Boden. Schiebt der hintere Fuß mit, wird es leichter, als es sein soll. Das Band soll auch unten noch leicht gespannt sein: Hängt es dort durch, kürzer greifen oder die Enden einmal um die Hände legen. Wackelt es trotzdem, die Füße etwas breiter stellen, wie auf zwei Schienen statt auf einem Seil.",
         "bw"
       ],
       [
-        "Die Wippe",
-        "Oberkörper und freies Bein bewegen sich gemeinsam, wie die beiden Enden eines Bretts über einem Drehpunkt. Wer das freie Bein hängen lässt und nur den Oberkörper senkt, verliert die Balance und den halben Bewegungsumfang.",
+        "Wo du es merken sollst",
+        "Hinten am Oberschenkel des vorderen Beins, als Zug beim Runtergehen, dazu im Gesäß beim Hochkommen. Merkst du nichts, gehst du meist in die Knie, statt die Hüfte nach hinten zu schieben: Stell dir vor, du machst mit dem Gesäß eine Tür hinter dir zu. Drei Sekunden runter, unten eine Sekunde halten.",
         "bw"
       ],
       [
-        "Das Standknie",
+        "Das vordere Knie",
         "Leicht gebeugt und dann unverändert. Beugt es sich mit, wird aus der Hüftstreckung eine halbe Kniebeuge, und der Beinbeuger bekommt nichts mehr ab.",
         "bw"
       ]
@@ -5264,7 +5264,7 @@ const EXERCISES = [
       },
       {
         "ort": "Unterer Rücken",
-        "text": "Der untere Rücken hält hier die Wirbelsäule gerade, während die Hüfte klappt – auf einem Bein, also zusätzlich gegen das Verdrehen. Dass er arbeitet, ist die Übung.\n\nNicht in Ordnung ist es, wenn er während des Satzes nachgibt. Zwei Proben: Rundet sich der Rücken unten ein, war der Weg zu lang – er endet dort, wo der Rücken gerade bleibt. Und kippt die Hüfte zur Seite weg, fehlt die Stabilität im Standbein; dann lieber mit einer Hand an der Wand abstützen als schief arbeiten.\n\nBleibt es über Tage oder ist es schon beim Aufstehen da: hier anhaken. Dann übernimmt der Hip Thrust – dieselbe Hüftstreckung, aber der Rücken liegt an und hält nichts.",
+        "text": "Der untere Rücken hält hier die Wirbelsäule gerade, während die Hüfte klappt – fast nur auf einem Bein, also zusätzlich gegen das Verdrehen. Dass er arbeitet, ist die Übung.\n\nNicht in Ordnung ist es, wenn er während des Satzes nachgibt. Zwei Proben: Rundet sich der Rücken unten ein, war der Weg zu lang – er endet dort, wo der Rücken gerade bleibt. Und kippt die Hüfte zur Seite weg, stehen die Füße zu schmal hintereinander; dann etwas breiter stellen oder das leichtere Band nehmen.\n\nBleibt es über Tage oder ist es schon beim Aufstehen da: hier anhaken. Dann übernimmt der Hip Thrust – dieselbe Hüftstreckung, aber der Rücken liegt an und hält nichts.",
         "verletzung": [
           "rueckenstrecker"
         ],
@@ -5295,12 +5295,12 @@ const EXERCISES = [
       ]
     },
     "bw": {
-      "name": "Einbeiniges Kreuzheben (Standwaage)",
-      "reps": "8–15 je Bein",
-      "equip": "Ohne Gerät",
-      "cue": "Eine Hand an Wand, Türrahmen oder Stuhllehne: Der Beinbeuger soll den Satz beenden, nicht das Gleichgewicht. Auf einem Bein, Knie leicht gebeugt, das freie Bein wandert nach hinten, bis Rumpf und Bein eine Linie bilden. Hüfte gerade halten, nicht zur Seite kippen.",
+      "name": "Kreuzheben in Schrittstellung (Band)",
+      "reps": "10–20 je Bein",
+      "equip": "Loop-Band",
+      "cue": "Loop-Band unter den vorderen Fuß, Enden in den Händen. Der hintere Fuß steht eine gute Fußlänge dahinter, nur auf den Zehen: Er hält das Gleichgewicht, das Gewicht liegt vorn. Vorderes Knie leicht beugen und so lassen, die Hüfte nach hinten schieben, bis es hinten am Oberschenkel zieht, Rücken gerade. Hoch über das Gesäß. Zu leicht: das rote Band, oder beide Bänder zusammen.",
       "rest": 150,
-      "pattern": "hinge1",
+      "pattern": "hingestep",
       "shares": {
         "hamstringsHip": 1.0,
         "glutes": 0.75,
@@ -5312,7 +5312,9 @@ const EXERCISES = [
         "abs"
       ],
       "stufen": {},
-      "braucht": []
+      "braucht": [
+        "band"
+      ]
     },
     "zuhause": "last"
   },
@@ -8053,6 +8055,19 @@ const PATTERNS = {
       { lean: 74, arm: A(74, 9, 4), legR: L(18, 5, 20), legL: L(-70, 7, 10) },
     ],
   },
+  hingestep: {
+    daumen: 'innen',
+    // Kreuzheben in Schrittstellung (v302): vorn steht der ganze Fuß, hinten
+    // nur die Zehen, eine gute Fußlänge dahinter. Das hintere Bein trägt kaum
+    // etwas, es hält das Gleichgewicht – deshalb darf es nicht wandern.
+    // Das Band liegt nur unter dem vorderen Fuß (bandFuss), beide Stränge
+    // laufen dorthin.
+    label: 'Hüftbeuge in Schrittstellung', stance: 'R', bandFuss: 'R', view: [52, -6],
+    poses: [
+      { lean: 4, arm: A(4, 9, 4), legR: L(10, 5, 10), legL: L(-12, 7, 20) },
+      { lean: 66, arm: A(66, 9, 4), legR: L(26, 5, 24), legL: L(15, 7, 59) },
+    ],
+  },
   splitsquat: {
     daumen: 'vorn', hantelLaengs: true,
     // Ein Bein vorn, eines hinten, beide Knie beugen. Der Rumpf bleibt
@@ -9964,7 +9979,7 @@ function mountFigure(host, pattern, weight, equip, marks = []) {
         // durch die Beine.
         ['L', 'R'].forEach((s) => {
           const hand = P(pts0[`hand${s}`]);
-          const fuss = P(pts0[`ankle${s}`]);
+          const fuss = P(pts0[`ankle${spec.bandFuss || s}`]);
           bogen(hand, fuss, { x: (s === 'L' ? -1 : 1) * 5 * gearScale, y: 0 });
         });
       }
@@ -10669,7 +10684,7 @@ function tempo(u, effortAt1) {
 // bei ihnen Stellung 1 das Ende des Ablassens ist (unten; Beine gestreckt).
 // Sie gingen deshalb zügig in die Dehnung und langsam zurück – verkehrt herum.
 const LOWER_TO_1 = ['squat', 'squatbw', 'squatheel', 'squatheelbw', 'pushup', 'pushupfeet',
-  'pike', 'tricepsbar', 'hinge', 'hinge1', 'splitsquat', 'legcurl', 'legcurl1'];
+  'pike', 'tricepsbar', 'hinge', 'hinge1', 'hingestep', 'splitsquat', 'legcurl', 'legcurl1'];
 
 // Wie beim Beobachter oben abgesichert: Dieses Modul wird auch ausserhalb
 // eines Browsers geladen – tools/pose.mjs rechnet damit Stellungen nach.
@@ -11664,8 +11679,8 @@ const INJURIES = [
     swap: { 'rumaenisches-kreuzheben': 'sliding-leg-curl', 'einbeiniger-sliding-leg-curl': 'sliding-leg-curl',
       'einbeiniges-stehendes-wadenheben': 'wadenheben-gebeugtes-knie', 'einbeiniges-kreuzheben': 'sliding-leg-curl' },
     care: ['adduktoren', 'huefte9090', 'glutebridge'],
-    // Im Bodyweight-Modus ist das Rumänische Kreuzheben eine einbeinige
-    // Standwaage – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
+    // Im Bodyweight-Modus steht das Rumänische Kreuzheben fast ganz auf
+    // einem Bein (Schrittstellung) – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
     // gesperrt ist. Mit der Langhantel steht man auf zwei Beinen.
     avoidBw: ['rumaenisches-kreuzheben'],
   },
@@ -11692,8 +11707,8 @@ const INJURIES = [
     ],
     swap: { 'rumaenisches-kreuzheben': 'hip-thrust', 'goblet-squat': 'hip-thrust', 'einbeiniger-sliding-leg-curl': 'hip-thrust', 'einbeiniges-kreuzheben': 'hip-thrust' },
     care: ['knieextension', 'wandsitz', 'glutebridge'],
-    // Im Bodyweight-Modus ist das Rumänische Kreuzheben eine einbeinige
-    // Standwaage – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
+    // Im Bodyweight-Modus steht das Rumänische Kreuzheben fast ganz auf
+    // einem Bein (Schrittstellung) – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
     // gesperrt ist. Mit der Langhantel steht man auf zwei Beinen.
     avoidBw: ['rumaenisches-kreuzheben'],
   },
@@ -11712,8 +11727,8 @@ const INJURIES = [
     ],
     swap: {},
     care: ['knieextension', 'glutebridge', 'einbeinstand'],
-    // Im Bodyweight-Modus ist das Rumänische Kreuzheben eine einbeinige
-    // Standwaage – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
+    // Im Bodyweight-Modus steht das Rumänische Kreuzheben fast ganz auf
+    // einem Bein (Schrittstellung) – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
     // gesperrt ist. Mit der Langhantel steht man auf zwei Beinen.
     avoidBw: ['rumaenisches-kreuzheben'],
   },
@@ -11732,8 +11747,8 @@ const INJURIES = [
       'einbeiniges-stehendes-wadenheben': 'wadenheben-gebeugtes-knie',
       'fersenerhoehter-goblet-squat': 'goblet-squat', 'einbeiniges-kreuzheben': 'sliding-leg-curl' },
     care: ['piriformis', 'glutebridge', 'huefte9090', 'wandsitz'],
-    // Im Bodyweight-Modus ist das Rumänische Kreuzheben eine einbeinige
-    // Standwaage – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
+    // Im Bodyweight-Modus steht das Rumänische Kreuzheben fast ganz auf
+    // einem Bein (Schrittstellung) – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
     // gesperrt ist. Mit der Langhantel steht man auf zwei Beinen.
     avoidBw: ['rumaenisches-kreuzheben'],
   },
@@ -11789,8 +11804,8 @@ const INJURIES = [
       'einbeiniger-sliding-leg-curl': 'sliding-leg-curl',
       'goblet-squat': 'fersenerhoehter-goblet-squat', 'einbeiniges-kreuzheben': 'sliding-leg-curl' },
     care: ['fussABC', 'einbeinstand', 'wadeGestreckt', 'zehenheben'],
-    // Im Bodyweight-Modus ist das Rumänische Kreuzheben eine einbeinige
-    // Standwaage – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
+    // Im Bodyweight-Modus steht das Rumänische Kreuzheben fast ganz auf
+    // einem Bein (Schrittstellung) – dieselbe Belastung, die hier beim einbeinigen Kreuzheben
     // gesperrt ist. Mit der Langhantel steht man auf zwei Beinen.
     avoidBw: ['rumaenisches-kreuzheben'],
   },
@@ -12228,8 +12243,8 @@ function zusammenlegen(items) {
  *                            Sätze über 21 Wochen in genau der Stellung, die der
  *                            Eintrag verbietet, und der Tab meldete einen Tausch.
  *   Kreuzband, Sprunggelenk  sperrten das einbeinige Kreuzheben, aber nicht das
- *                            rumänische – dessen Bodyweight-Fassung ist eine
- *                            einbeinige Standwaage.
+ *                            rumänische – dessen Bodyweight-Fassung steht fast
+ *                            ganz auf einem Bein (Schrittstellung).
  *   Handgelenkbruch          ließ mit Hanteln Kreuzheben, Wadenheben mit
  *                            Kurzhantel und den Hip Thrust mit Stange stehen –
  *                            ohne Hanteln brauchen dieselben Übungen die Hände

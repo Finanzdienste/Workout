@@ -1917,17 +1917,17 @@ export const EXERCISES = [
         "db"
       ],
       [
-        "Wenn du umkippst",
-        "Halt dich mit einer Hand an Wand, Türrahmen oder Stuhllehne fest, am besten mit der auf der Seite des freien Beins. Das ist kein Schummeln: Die Hand nimmt nur das Wackeln heraus, die Arbeit bleibt im Beinbeuger. Dazu barfuß oder in Socken auf festem Boden statt auf der Matte, Ferse, großer und kleiner Zeh am Boden, der Blick auf einem Punkt gut einen Meter vor dir. Reicht das nicht, schleifen die Zehen des hinteren Fußes leicht am Boden mit.",
+        "Stand und Band",
+        "Etwa vier Fünftel des Gewichts stehen auf dem ganzen vorderen Fuß, hinten berühren nur die Zehen den Boden. Schiebt der hintere Fuß mit, wird es leichter, als es sein soll. Das Band soll auch unten noch leicht gespannt sein: Hängt es dort durch, kürzer greifen oder die Enden einmal um die Hände legen. Wackelt es trotzdem, die Füße etwas breiter stellen, wie auf zwei Schienen statt auf einem Seil.",
         "bw"
       ],
       [
-        "Die Wippe",
-        "Oberkörper und freies Bein bewegen sich gemeinsam, wie die beiden Enden eines Bretts über einem Drehpunkt. Wer das freie Bein hängen lässt und nur den Oberkörper senkt, verliert die Balance und den halben Bewegungsumfang.",
+        "Wo du es merken sollst",
+        "Hinten am Oberschenkel des vorderen Beins, als Zug beim Runtergehen, dazu im Gesäß beim Hochkommen. Merkst du nichts, gehst du meist in die Knie, statt die Hüfte nach hinten zu schieben: Stell dir vor, du machst mit dem Gesäß eine Tür hinter dir zu. Drei Sekunden runter, unten eine Sekunde halten.",
         "bw"
       ],
       [
-        "Das Standknie",
+        "Das vordere Knie",
         "Leicht gebeugt und dann unverändert. Beugt es sich mit, wird aus der Hüftstreckung eine halbe Kniebeuge, und der Beinbeuger bekommt nichts mehr ab.",
         "bw"
       ]
@@ -1943,7 +1943,7 @@ export const EXERCISES = [
       },
       {
         "ort": "Unterer Rücken",
-        "text": "Der untere Rücken hält hier die Wirbelsäule gerade, während die Hüfte klappt – auf einem Bein, also zusätzlich gegen das Verdrehen. Dass er arbeitet, ist die Übung.\n\nNicht in Ordnung ist es, wenn er während des Satzes nachgibt. Zwei Proben: Rundet sich der Rücken unten ein, war der Weg zu lang – er endet dort, wo der Rücken gerade bleibt. Und kippt die Hüfte zur Seite weg, fehlt die Stabilität im Standbein; dann lieber mit einer Hand an der Wand abstützen als schief arbeiten.\n\nBleibt es über Tage oder ist es schon beim Aufstehen da: hier anhaken. Dann übernimmt der Hip Thrust – dieselbe Hüftstreckung, aber der Rücken liegt an und hält nichts.",
+        "text": "Der untere Rücken hält hier die Wirbelsäule gerade, während die Hüfte klappt – fast nur auf einem Bein, also zusätzlich gegen das Verdrehen. Dass er arbeitet, ist die Übung.\n\nNicht in Ordnung ist es, wenn er während des Satzes nachgibt. Zwei Proben: Rundet sich der Rücken unten ein, war der Weg zu lang – er endet dort, wo der Rücken gerade bleibt. Und kippt die Hüfte zur Seite weg, stehen die Füße zu schmal hintereinander; dann etwas breiter stellen oder das leichtere Band nehmen.\n\nBleibt es über Tage oder ist es schon beim Aufstehen da: hier anhaken. Dann übernimmt der Hip Thrust – dieselbe Hüftstreckung, aber der Rücken liegt an und hält nichts.",
         "verletzung": [
           "rueckenstrecker"
         ],
@@ -1974,12 +1974,12 @@ export const EXERCISES = [
       ]
     },
     "bw": {
-      "name": "Einbeiniges Kreuzheben (Standwaage)",
-      "reps": "8–15 je Bein",
-      "equip": "Ohne Gerät",
-      "cue": "Eine Hand an Wand, Türrahmen oder Stuhllehne: Der Beinbeuger soll den Satz beenden, nicht das Gleichgewicht. Auf einem Bein, Knie leicht gebeugt, das freie Bein wandert nach hinten, bis Rumpf und Bein eine Linie bilden. Hüfte gerade halten, nicht zur Seite kippen.",
+      "name": "Kreuzheben in Schrittstellung (Band)",
+      "reps": "10–20 je Bein",
+      "equip": "Loop-Band",
+      "cue": "Loop-Band unter den vorderen Fuß, Enden in den Händen. Der hintere Fuß steht eine gute Fußlänge dahinter, nur auf den Zehen: Er hält das Gleichgewicht, das Gewicht liegt vorn. Vorderes Knie leicht beugen und so lassen, die Hüfte nach hinten schieben, bis es hinten am Oberschenkel zieht, Rücken gerade. Hoch über das Gesäß. Zu leicht: das rote Band, oder beide Bänder zusammen.",
       "rest": 150,
-      "pattern": "hinge1",
+      "pattern": "hingestep",
       "shares": {
         "hamstringsHip": 1.0,
         "glutes": 0.75,
@@ -1991,7 +1991,9 @@ export const EXERCISES = [
         "abs"
       ],
       "stufen": {},
-      "braucht": []
+      "braucht": [
+        "band"
+      ]
     },
     "zuhause": "last"
   },

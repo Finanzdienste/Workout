@@ -1105,6 +1105,19 @@ export const PATTERNS = {
       { lean: 74, arm: A(74, 9, 4), legR: L(18, 5, 20), legL: L(-70, 7, 10) },
     ],
   },
+  hingestep: {
+    daumen: 'innen',
+    // Kreuzheben in Schrittstellung (v302): vorn steht der ganze Fuß, hinten
+    // nur die Zehen, eine gute Fußlänge dahinter. Das hintere Bein trägt kaum
+    // etwas, es hält das Gleichgewicht – deshalb darf es nicht wandern.
+    // Das Band liegt nur unter dem vorderen Fuß (bandFuss), beide Stränge
+    // laufen dorthin.
+    label: 'Hüftbeuge in Schrittstellung', stance: 'R', bandFuss: 'R', view: [52, -6],
+    poses: [
+      { lean: 4, arm: A(4, 9, 4), legR: L(10, 5, 10), legL: L(-12, 7, 20) },
+      { lean: 66, arm: A(66, 9, 4), legR: L(26, 5, 24), legL: L(15, 7, 59) },
+    ],
+  },
   splitsquat: {
     daumen: 'vorn', hantelLaengs: true,
     // Ein Bein vorn, eines hinten, beide Knie beugen. Der Rumpf bleibt
@@ -3016,7 +3029,7 @@ export function mountFigure(host, pattern, weight, equip, marks = []) {
         // durch die Beine.
         ['L', 'R'].forEach((s) => {
           const hand = P(pts0[`hand${s}`]);
-          const fuss = P(pts0[`ankle${s}`]);
+          const fuss = P(pts0[`ankle${spec.bandFuss || s}`]);
           bogen(hand, fuss, { x: (s === 'L' ? -1 : 1) * 5 * gearScale, y: 0 });
         });
       }
@@ -3721,7 +3734,7 @@ function tempo(u, effortAt1) {
 // bei ihnen Stellung 1 das Ende des Ablassens ist (unten; Beine gestreckt).
 // Sie gingen deshalb zügig in die Dehnung und langsam zurück – verkehrt herum.
 const LOWER_TO_1 = ['squat', 'squatbw', 'squatheel', 'squatheelbw', 'pushup', 'pushupfeet',
-  'pike', 'tricepsbar', 'hinge', 'hinge1', 'splitsquat', 'legcurl', 'legcurl1'];
+  'pike', 'tricepsbar', 'hinge', 'hinge1', 'hingestep', 'splitsquat', 'legcurl', 'legcurl1'];
 
 // Wie beim Beobachter oben abgesichert: Dieses Modul wird auch ausserhalb
 // eines Browsers geladen – tools/pose.mjs rechnet damit Stellungen nach.

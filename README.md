@@ -7081,7 +7081,7 @@ Alle 39 Übungen aus `js/data.js`, Stand 04.11. Die ersten
 | Pull-ups | Pull-ups | Klimmzugstange (+ Stuhl) |
 | Band-Seitheben | Band-Seitheben | Loop-Band |
 | Sitzendes Schulterdrücken | Band-Schulterdrücken | Loop-Band |
-| Rumänisches Kreuzheben | Einbeiniges Kreuzheben (Standwaage) | Ohne Gerät |
+| Rumänisches Kreuzheben | Kreuzheben in Schrittstellung (Band) | Loop-Band |
 | Split Squat | Split Squat ohne Gewicht | Ohne Gerät |
 | Hängendes Knieheben | Hängendes Knieheben | Klimmzugstange |
 | Band-Pull-Apart | Band-Pull-Apart | Loop-Band |
@@ -9044,7 +9044,7 @@ Kreuzheben (Do 2 von 3)" – der Rückstand, aus dem v235 den Satz gerechnet hat
 Do und Sa"), nicht Workout-Nummern.
 
 Die Quelle heißt, wie sie an *ihrem* Tag hieß: Wer am Donnerstag ohne Hanteln
-trainiert hat, liest „Einbeiniges Kreuzheben (Standwaage) (Do 1.10. 2 von 3)",
+trainiert hat, liest „Kreuzheben in Schrittstellung (Band) (Do 1.10. 2 von 3)",
 nicht den Namen der Hantelfassung, die er nie gemacht hat.
 
 **Eine Einstellung löscht auch keine Arbeit.** Gestempelt wird die Übung, die
@@ -10314,6 +10314,32 @@ festgehaltenen Stand. In `tests/test-figur.mjs` zählen beim Sitzen auf dem Buch
 (`ballen`) die Zehen auf der Buchoberkante statt des tiefsten Punkts am Boden;
 darunter darf trotzdem nichts im Boden stecken.
 
+
+### Ohne Hanteln: Kreuzheben in Schrittstellung statt der Standwaage (v302)
+
+Tobi am 25.12., zwei Stunden nach v301: „Also ich kann mit der Übung iwie
+nichts anfangen". Gemeint ist die Standwaage, die Fassung des Rumänischen
+Kreuzhebens ohne Hanteln.
+
+**Jetzt** heißt sie *Kreuzheben in Schrittstellung (Band)*, 10–20 je Bein: Das
+Band liegt unter dem vorderen Fuß, der hintere steht eine Fußlänge dahinter
+auf den Zehen. Umkippen geht nicht mehr, und mit gelbem und rotem Band gibt es
+eine Steigerung – die Standwaage kannte nur mehr Wiederholungen. Fehlt das
+Band, springt das einbeinige Kreuzheben ein, mit der Hand an der Wand (v301).
+
+**Warum nicht auf beiden Beinen gleich?** Mit einem Band wäre das zu leicht:
+Zu Hause liegen 40 kg auf der Stange. In der Schrittstellung trägt ein Bein
+fast alles.
+
+**Die Muskelanteile bleiben** (Beinbeuger 1,0, Gesäß 0,75, Bauch 0,3) – es ist
+dieselbe Hüftstreckung, weiter fast nur auf einem Bein. Kein Plan und keine
+Verteilung für „Büro + Zuhause" ändert sich, und die Übung bleibt dort zu
+Hause. Mit Hanteln bleibt alles beim Rumänischen Kreuzheben. Der Schwachpunkt
+des Bands: Es zieht unten, in der Dehnung, am wenigsten. Deshalb sagt die App,
+kürzer zu greifen, langsam abzulassen und unten eine Sekunde zu halten.
+
+Eigene Figur `hingestep`; beide Füße bleiben stehen. Geprüft in
+`tests/test-katalog.mjs` und `tests/test-figur.mjs` 10b.
 
 ### Standwaage: eine Hand an die Wand (v301)
 
