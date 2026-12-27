@@ -965,6 +965,26 @@ export const PATTERNS = {
       { lean: 62, armL: A(62, 10, 10), armR: A(2, 10, 94), leg: L(20, 6, 24) },
     ],
   },
+  rowsit: {
+    /*
+     * Am Boden sitzend, ein Arm zieht, das Band liegt um den Fuß (v303).
+     *
+     *     „Hab nicht sonen schweren Rucksack" (Tobi, 27.12.2026)
+     *
+     * Bein und Rumpf stehen still, bewegt wird nur der rechte Arm. Hüfte,
+     * rechte Ferse und linker Fuß liegen auf einer Höhe: legR 98/16,7 und
+     * legL 130/82,4 sind dafür gerechnet, nicht geschätzt. Das Band geht nur
+     * von der ziehenden Hand zum Fuß (`bandHand`, `bandFuss`), die linke Hand
+     * liegt auf dem Knie.
+     */
+    // `fersen`: Aufliegen die Fersen, die Zehen zeigen hoch (tests/test-figur.mjs).
+    daumen: 'vorn', bandHand: 'R', bandFuss: 'R', fersen: true,
+    label: 'Rudern im Sitzen', view: [-58, -8],
+    poses: [
+      { lean: 4, armL: A(30, 2, 90, 6), armR: A(74, 2, 6), legR: L(98, 2, 16.7), legL: L(130, 8, 82.4) },
+      { lean: 4, armL: A(30, 2, 90, 6), armR: A(-30, 6, 120), legR: L(98, 2, 16.7), legL: L(130, 8, 82.4) },
+    ],
+  },
   rowbar: {
     daumen: 'innen',
     // Wie beim Curl: Mit Rucksack wird er gehalten, nicht getragen.
@@ -3027,9 +3047,12 @@ export function mountFigure(host, pattern, weight, equip, marks = []) {
         // Verankert unter den Füßen: zwei Stränge, je einer zur nächstgelegenen
         // Ferse. Der Bauch des Bogens geht nach außen, sonst schneidet das Band
         // durch die Beine.
-        ['L', 'R'].forEach((s) => {
+        // Zieht nur eine Hand (`bandHand`), hat auch nur sie ein Band.
+        (spec.bandHand ? [spec.bandHand] : ['L', 'R']).forEach((s) => {
           const hand = P(pts0[`hand${s}`]);
-          const fuss = P(pts0[`ankle${spec.bandFuss || s}`]);
+          // Im Sitzen liegt es um die Sohle, nicht unter der Ferse.
+          const f = spec.bandFuss || s;
+          const fuss = P(spec.bandHand ? mitte(pts0[`ankle${f}`], pts0[`toe${f}`]) : pts0[`ankle${f}`]);
           bogen(hand, fuss, { x: (s === 'L' ? -1 : 1) * 5 * gearScale, y: 0 });
         });
       }

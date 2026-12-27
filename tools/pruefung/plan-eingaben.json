@@ -8,6 +8,11 @@
           "erzeugt_mit": null,
           "jetzt": "neu im Katalog",
           "grund": "nurErsatz: true – tools/build-plan.py nimmt nur Übungen ohne nurErsatz in die Pläne (ids in main()), diese kann also keinen Plan ändern. Sie springt nur ein, wenn der Hip Thrust unter Mehr → Übungen ausgeschaltet ist (v252, „Wenn ich auf dem Sofa liege, stößt die langhantel links oder rechts gegen die Wand“)."
+        },
+        "sitzendes-band-rudern": {
+          "erzeugt_mit": null,
+          "jetzt": "neu im Katalog",
+          "grund": "nurErsatz: true – tools/build-plan.py nimmt nur Übungen ohne nurErsatz in die Pläne (ids in main()), diese kann also keinen Plan ändern. Sie springt nur ein, wenn die Klimmzugstange fehlt und die Bänder da sind (v303, „Hab nicht sonen schweren Rucksack“)."
         }
       },
       "felder": {
@@ -608,6 +613,11 @@
           "erzeugt_mit": null,
           "jetzt": "neu im Katalog",
           "grund": "nurErsatz: true – tools/build-plan.py nimmt nur Übungen ohne nurErsatz in die Pläne (ids in main()), diese kann also keinen Plan ändern. Sie springt nur ein, wenn der Hip Thrust unter Mehr → Übungen ausgeschaltet ist (v252, „Wenn ich auf dem Sofa liege, stößt die langhantel links oder rechts gegen die Wand“)."
+        },
+        "sitzendes-band-rudern": {
+          "erzeugt_mit": null,
+          "jetzt": "neu im Katalog",
+          "grund": "nurErsatz: true – tools/build-plan.py nimmt nur Übungen ohne nurErsatz in die Pläne (ids in main()), diese kann also keinen Plan ändern. Sie springt nur ein, wenn die Klimmzugstange fehlt und die Bänder da sind (v303, „Hab nicht sonen schweren Rucksack“)."
         }
       },
       "felder": {
@@ -1208,6 +1218,11 @@
           "erzeugt_mit": null,
           "jetzt": "neu im Katalog",
           "grund": "nurErsatz: true – tools/build-plan.py nimmt nur Übungen ohne nurErsatz in die Pläne (ids in main()), diese kann also keinen Plan ändern. Sie springt nur ein, wenn der Hip Thrust unter Mehr → Übungen ausgeschaltet ist (v252, „Wenn ich auf dem Sofa liege, stößt die langhantel links oder rechts gegen die Wand“)."
+        },
+        "sitzendes-band-rudern": {
+          "erzeugt_mit": null,
+          "jetzt": "neu im Katalog",
+          "grund": "nurErsatz: true – tools/build-plan.py nimmt nur Übungen ohne nurErsatz in die Pläne (ids in main()), diese kann also keinen Plan ändern. Sie springt nur ein, wenn die Klimmzugstange fehlt und die Bänder da sind (v303, „Hab nicht sonen schweren Rucksack“)."
         }
       },
       "felder": {
@@ -1808,6 +1823,11 @@
           "erzeugt_mit": null,
           "jetzt": "neu im Katalog",
           "grund": "nurErsatz: true – tools/build-plan.py nimmt nur Übungen ohne nurErsatz in die Pläne (ids in main()), diese kann also keinen Plan ändern. Sie springt nur ein, wenn der Hip Thrust unter Mehr → Übungen ausgeschaltet ist (v252, „Wenn ich auf dem Sofa liege, stößt die langhantel links oder rechts gegen die Wand“)."
+        },
+        "sitzendes-band-rudern": {
+          "erzeugt_mit": null,
+          "jetzt": "neu im Katalog",
+          "grund": "nurErsatz: true – tools/build-plan.py nimmt nur Übungen ohne nurErsatz in die Pläne (ids in main()), diese kann also keinen Plan ändern. Sie springt nur ein, wenn die Klimmzugstange fehlt und die Bänder da sind (v303, „Hab nicht sonen schweren Rucksack“)."
         }
       },
       "felder": {

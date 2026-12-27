@@ -248,13 +248,15 @@ const mittel = (a, b) => [0, 1, 2].map((i) => (a[i] + b[i]) / 2);
 const stehend = Object.entries(PATTERNS).filter(([, s]) => !s.lie && s.anchor !== 'bar');
 stehend.forEach(([name, spec]) => {
   const s = spec.stance || spec.poses[0].stance;
-  const fuss = (j) => (s ? j[`toe${s}`] : mittel(j.toeL, j.toeR));
+  // Am Boden sitzend (rowsit) liegen die Fersen auf, die Zehen zeigen hoch.
+  const teil = spec.fersen ? 'ankle' : 'toe';
+  const fuss = (j) => (s ? j[`${teil}${s}`] : mittel(j[`${teil}L`], j[`${teil}R`]));
   const js = T.map((t) => skelett(spec, t));
   const weg = Math.max(...js.map((j) => flach(fuss(j), fuss(js[0]))));
   // Auf dem Buch (calfseated) steht der Fuß auf dessen Oberkante: Die Zehen
   // liegen BUCH + 0,01 = 0,065 über dem Boden (js/figure.js, skelett()).
   const auf = spec.ballen ? BODEN + 0.065 : BODEN;
-  const hoch = Math.max(...js.map((j) => (s ? j[`toe${s}`][1] : Math.min(j.toeL[1], j.toeR[1])) - auf));
+  const hoch = Math.max(...js.map((j) => (s ? j[`${teil}${s}`][1] : Math.min(j[`${teil}L`][1], j[`${teil}R`][1])) - auf));
   check(weg < 0.005 && hoch < 0.03,
     `${name}: ${s ? 'der Standfuß' : 'die Füße'} bleibt am Boden stehen (wandert ${weg.toFixed(3)}, hebt ${hoch.toFixed(3)})`);
 });
@@ -355,6 +357,18 @@ check(PATTERNS.hinge1.gewichtHand && PATTERNS.hinge1.gewichtHand !== PATTERNS.hi
     `Schrittstellung: beide Zehen am Boden (höchstens ${boden.toFixed(3)}), der Abstand bleibt ${abstand[0].toFixed(2)}`);
   check(st[4].hipC[2] < st[0].hipC[2] - 0.1 && spec.bandFuss === spec.stance,
     'die Hüfte geht nach hinten, und das Band liegt unter dem vorderen Fuß');
+}
+
+/* --- 10c. Einarmiges Rudern im Sitzen: nur der Arm bewegt sich (v303) ----- */
+{
+  const spec = PATTERNS.rowsit;
+  const [a, z] = [0, 1].map((t) => skelett(spec, t));
+  const still = ['hipC', 'neck', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'handL']
+    .every((k) => a[k].every((v, i) => Math.abs(v - z[k][i]) < 0.005));
+  const tief = [a.hipC, a.ankleL, a.ankleR].map((q) => q[1] + 0.62);
+  check(still && Math.max(...tief) < 0.01, `im Sitzen liegen Gesäß und beide Fersen auf (höchstens ${Math.max(...tief).toFixed(3)}), Rumpf und Beine bleiben still`);
+  check(z.elbowR[2] < z.shoulderR[2] - 0.1 && z.handR[2] < a.handR[2] - 0.3 && spec.bandHand === 'R' && spec.bandFuss === 'R',
+    'die rechte Hand zieht zum Bauch, der Ellenbogen geht hinter den Körper, das Band hängt nur an ihr');
 }
 
 /* --- 11. Jede greifende Hand zeigt ihren Griff ---------------------------- */

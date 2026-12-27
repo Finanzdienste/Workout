@@ -2190,6 +2190,55 @@
     "nurErsatz": true,
     "bewegung": "curl"
   },
+  "sitzendes-band-rudern": {
+    "group": "Rücken",
+    "tier": 1,
+    "name": "Einarmiges Band-Rudern im Sitzen",
+    "reps": "10–20 je Arm",
+    "bwName": "Einarmiges Band-Rudern im Sitzen",
+    "bwReps": "10–20 je Arm",
+    "dbEquip": "Loop-Band",
+    "bwEquip": "Loop-Band",
+    "dbCue": "Auf den Boden setzen, ein Bein fast gestreckt, das andere aufgestellt. Das Loop-Band um die Sohle des gestreckten Beins legen, Zehen anziehen, damit es nicht abrutscht. Rücken gerade. Mit der Hand derselben Seite zum Bauchnabel ziehen, Ellenbogen eng am Körper, hinten kurz halten, drei Sekunden vorlassen, bis der Arm lang ist. Der Rumpf bleibt still. Zu leicht? Das Band kürzer greifen, dann das rote. Zu schwer? Das gelbe Band, oder länger greifen. Dann der andere Arm.",
+    "bwCue": "Auf den Boden setzen, ein Bein fast gestreckt, das andere aufgestellt. Das Loop-Band um die Sohle des gestreckten Beins legen, Zehen anziehen, damit es nicht abrutscht. Rücken gerade. Mit der Hand derselben Seite zum Bauchnabel ziehen, Ellenbogen eng am Körper, hinten kurz halten, drei Sekunden vorlassen, bis der Arm lang ist. Der Rumpf bleibt still. Zu leicht? Das Band kürzer greifen, dann das rote. Zu schwer? Das gelbe Band, oder länger greifen. Dann der andere Arm.",
+    "detail": [
+      [
+        "Warum es diese Übung gibt",
+        "Für unterwegs: Ohne Klimmzugstange braucht der Rücken an manchen Tagen eine zweite Zugübung neben dem Rudern am Band. Bisher kam dafür ein Rucksack voller Bücher – und den hat man auf Reisen selten. Ein Band wiegt nichts, und an einem Arm zieht es doppelt so schwer wie auf beide verteilt."
+      ],
+      [
+        "Wenn du nicht gerade sitzen kannst",
+        "Dann sind die Beinbeuger zu kurz für die Stellung, das ist normal. Setz dich auf ein Kissen oder ein dickes Buch, oder beug das Knie etwas mehr. Rund sitzen und trotzdem ziehen geht auf den unteren Rücken."
+      ],
+      [
+        "Das Band sicher halten",
+        "Es liegt um die Mitte der Sohle, am besten mit Schuh, und die Zehen zeigen zu dir. Springt es ab, schnellt es in deine Richtung – deshalb das Gesicht nicht über den Fuß beugen und das Band vorher auf Risse ansehen."
+      ]
+    ],
+    "dbRest": 150,
+    "bwRest": 150,
+    "dbWeight": null,
+    "dbStep": null,
+    "weightNote": null,
+    "dbPattern": "rowsit",
+    "dbShares": {
+      "lats": 1.0,
+      "biceps": 0.5,
+      "traps": 0.5,
+      "rearDelts": 0.35
+    },
+    "bwPattern": "rowsit",
+    "bwShares": {
+      "lats": 1.0,
+      "biceps": 0.5,
+      "traps": 0.5,
+      "rearDelts": 0.35
+    },
+    "equip": "band",
+    "nurErsatz": true,
+    "bewegung": "rudern",
+    "zuhause": "last"
+  },
   "rucksack-rudern": {
     "group": "Rücken",
     "tier": 1,
@@ -2199,9 +2248,9 @@
     "bwReps": "10–20",
     "dbEquip": "Rucksack",
     "bwEquip": "Rucksack",
-    "dbCue": "Rucksack mit Büchern füllen und die Trageschlaufen greifen. Hüfte nach hinten schieben, Oberkörper bis etwa 45° vorbeugen, Rücken gerade. Den Rucksack zum Bauchnabel ziehen, Ellenbogen dicht am Körper, oben die Schulterblätter kurz zusammenziehen, dann langsam ablassen. Der Oberkörper bleibt still – wer sich mit dem Rumpf hochreißt, trainiert den unteren Rücken statt den oberen. Zu schwer? Ein Buch weniger – das ist hier der Gewichtsschritt.",
+    "dbCue": "Rucksack mit Büchern füllen und die Trageschlaufen greifen. Hüfte nach hinten schieben, Oberkörper bis etwa 45° vorbeugen, Rücken gerade. Den Rucksack zum Bauchnabel ziehen, Ellenbogen dicht am Körper, oben die Schulterblätter kurz zusammenziehen, dann langsam ablassen. Der Oberkörper bleibt still – wer sich mit dem Rumpf hochreißt, trainiert den unteren Rücken statt den oberen. Zu schwer? Ein Buch weniger – das ist hier der Gewichtsschritt. Rucksack zu leicht? Einarmig ziehen, die freie Hand auf dem Oberschenkel abgestützt.",
     "dbHeben": "Der Rucksack steht vor den Füßen. Hüfte nach hinten, Knie beugen, Rücken flach, Schlaufen greifen und aufstehen; dann in die Vorlage. Am Ende aufrichten und mit geradem Rücken absetzen.",
-    "bwCue": "Rucksack mit Büchern füllen und die Trageschlaufen greifen. Hüfte nach hinten schieben, Oberkörper bis etwa 45° vorbeugen, Rücken gerade. Den Rucksack zum Bauchnabel ziehen, Ellenbogen dicht am Körper, oben die Schulterblätter kurz zusammenziehen, dann langsam ablassen. Der Oberkörper bleibt still – wer sich mit dem Rumpf hochreißt, trainiert den unteren Rücken statt den oberen. Zu schwer? Ein Buch weniger – das ist hier der Gewichtsschritt.",
+    "bwCue": "Rucksack mit Büchern füllen und die Trageschlaufen greifen. Hüfte nach hinten schieben, Oberkörper bis etwa 45° vorbeugen, Rücken gerade. Den Rucksack zum Bauchnabel ziehen, Ellenbogen dicht am Körper, oben die Schulterblätter kurz zusammenziehen, dann langsam ablassen. Der Oberkörper bleibt still – wer sich mit dem Rumpf hochreißt, trainiert den unteren Rücken statt den oberen. Zu schwer? Ein Buch weniger – das ist hier der Gewichtsschritt. Rucksack zu leicht? Einarmig ziehen, die freie Hand auf dem Oberschenkel abgestützt.",
     "detail": [
       [
         "Warum es diese Übung gibt",

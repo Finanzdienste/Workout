@@ -2364,7 +2364,7 @@ Nachgerechnet am 21.11., je Einheit, alle vier Pläne (336 Einheiten): Die
 Bodyweight-Fassung trifft jede Muskelgruppe direkt (Anteil ab 0,5), die ihre
 Hantel-Fassung trifft – mit allem, ohne Stange, ohne Bänder und ohne beides.
 Keine einzige Lücke. Ohne Stange kommt etwas dazu: Für Chin-ups und Pull-ups
-springt das Rucksack-Rudern ein und trifft Bizeps (22 Einheiten) und Nacken
+springt ein Rudern ein (seit v303 mit Bändern keins am Rucksack) und trifft Bizeps (22 Einheiten) und Nacken
 (38) direkt mit. Das ist ein Mehr, keine Lücke; spürbar wird es in der Zeile
 „Je Woche bleiben dann: Nacken 11,2 statt 9,8 Sätze".
 
@@ -7056,7 +7056,7 @@ fertigen Übung. Gegen v281 bricht der Test dort ab – den Knopf gibt es nicht.
 
 ## Übungszuordnung
 
-Alle 39 Übungen aus `js/data.js`, Stand 04.11. Die ersten
+Alle 40 Übungen aus `js/data.js`, Stand 27.12. Die ersten
 29 stehen in mindestens einem der vier Pläne:
 
 | Hanteln | Fassung für unterwegs | Gerät |
@@ -7102,6 +7102,7 @@ Verletzung eine Übung sperrt (`js/injuries.js`), ein Gerät fehlt oder eine
 | Knieheben im Liegen | Knieheben im Liegen | Ohne Gerät |
 | Seitheben mit Flaschen | Seitheben mit Flaschen | zwei volle Flaschen |
 | Rucksack-Curls | Rucksack-Curls | Rucksack |
+| Einarmiges Band-Rudern im Sitzen | Einarmiges Band-Rudern im Sitzen | Loop-Band |
 | Rucksack-Rudern | Rucksack-Rudern | Rucksack |
 | Sitzendes Seitheben mit Flaschen | Sitzendes Seitheben mit Flaschen | zwei volle Flaschen |
 | Trizepsstrecken an der Tischkante | Trizepsstrecken an der Tischkante | Tischkante |
@@ -7117,7 +7118,7 @@ die dort nicht stehen, aus `tools/exercise-meta.json`; das Gerät steht dort ebe
 ```
 index.html              Grundgerüst, Topbar, Tabbar
 css/styles.css          Styling (dunkel, mobil zuerst)
-js/data.js              Aus Excel + plan*.json erzeugt: 38 Übungen, je Fokus 84 Einheiten, Wochenziele
+js/data.js              Aus Excel + plan*.json erzeugt: 40 Übungen, je Fokus 84 Einheiten, Wochenziele
 js/injuries.js          Verletzungskatalog und die Anpassung des Plans
 js/dates.js             Datums-Hilfsfunktionen inkl. Monatsraster
 js/diagnose.js          Diagnoseprotokoll: Ringpuffer aus Textzeilen, Fehler-Lauscher – importiert nichts
@@ -10314,6 +10315,34 @@ festgehaltenen Stand. In `tests/test-figur.mjs` zählen beim Sitzen auf dem Buch
 (`ballen`) die Zehen auf der Buchoberkante statt des tiefsten Punkts am Boden;
 darunter darf trotzdem nichts im Boden stecken.
 
+
+### Unterwegs ohne Stange: Band-Rudern im Sitzen statt Rucksack (v303)
+
+Tobi am 27.12. mitten im Training, ohne Klimmzugstange, mit beiden Bändern:
+„Hab nicht sonen schweren Rucksack".
+
+**Vorher** sprang für die Chin-ups das Rucksack-Rudern ein, sobald das
+Vorgebeugte Band-Rudern schon in derselben Einheit stand – auch mit Bändern in
+der Tasche. Einen Rucksack voller Bücher hat man auf Reisen selten.
+
+**Jetzt** kommt dort das *Einarmige Band-Rudern im Sitzen*, 10–20 je Arm: ein
+Bein fast gestreckt, das Band um die Sohle, eine Hand zieht zum Bauchnabel. Der
+Rucksack bleibt für den Fall, dass auch die Bänder fehlen, und nennt jetzt den
+Weg, wenn er zu leicht ist: einarmig ziehen.
+
+**Warum einarmig und im Sitzen?** An einem Arm zieht das Band rund doppelt so
+schwer wie auf beide verteilt, und Chin-ups sind schwerer als jedes Band. Sitzend hält der
+untere Rücken keine Vorlage – das tut in derselben Einheit schon das andere
+Rudern. Deshalb bleibt es beim *Überlasteten unteren Rücken* erlaubt; beim
+Bandscheibenvorfall und beim Hexenschuss ist es wie das übrige Rudern gesperrt.
+
+Dieselben Anteile wie das Rucksack-Rudern (Rücken 1,0, Bizeps 0,5, Nacken 0,5,
+hintere Schulter 0,35), `nurErsatz`: Kein Plan ändert sich. Wer am Rucksack
+schon einen Satz abgehakt hat, behält ihn für diese Einheit. Der Fingerabdruck
+der Büro-Lagen (`lage_eingaben()`) zählt Ersatzübungen seitdem nicht mehr mit:
+Der Generator nimmt sie nie, die 20 Verteilungen sind unverändert. Figur `rowsit`
+(`bandHand`: nur die ziehende Hand hat das Band). Geprüft in
+`tests/test-vorrat.mjs` 5b2 und `tests/test-figur.mjs` 10c.
 
 ### Ohne Hanteln: Kreuzheben in Schrittstellung statt der Standwaage (v302)
 

@@ -2621,8 +2621,16 @@ LAGE_FELDER = ('dbShares', 'bwShares', 'tier', 'equip', 'dbWeight', 'bewegung', 
 
 
 def lage_eingaben(meta):
-    """Fingerabdruck der Eingaben, aus denen eine Lage gerechnet ist."""
-    daten = {k: {**{f: v.get(f) for f in LAGE_FELDER}, 'heim': zu_hause(v)} for k, v in sorted(meta.items())}
+    """Fingerabdruck der Eingaben, aus denen eine Lage gerechnet ist.
+
+    Ohne die Übungen mit `nurErsatz`: main() lässt sie nie in einen Plan (`ids`),
+    sie können also keine Verteilung ändern. Bis v302 zählten sie mit, und eine
+    neue Ersatzübung hätte alle 20 Lagen eine Stunde lang neu rechnen lassen,
+    mit demselben Ergebnis. Verliert eine Übung ihr `nurErsatz`, kommt sie hier
+    dazu, und die Prüfung schlägt an.
+    """
+    daten = {k: {**{f: v.get(f) for f in LAGE_FELDER}, 'heim': zu_hause(v)}
+             for k, v in sorted(meta.items()) if not v.get('nurErsatz')}
     roh = json.dumps(daten, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
     return hashlib.sha256(roh.encode('utf-8')).hexdigest()[:16]
 

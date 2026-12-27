@@ -327,7 +327,7 @@ check(/Statt .{3,40}dafür fehlt gerade das Gerät/.test(liste),
 // Je Einheit trifft die Bodyweight-Fassung – mit allem, ohne Stange, ohne
 // Bänder, ohne beides – jede Muskelgruppe direkt (Anteil ab 0,5), die ihre
 // Hantel-Fassung trifft. Nicht Übung für Übung, sondern das Training. Dazu
-// kommen darf etwas: Ohne Stange springt für die Chin-ups das Rucksack-Rudern
+// kommen darf etwas: Ohne Stange springt für die Chin-ups ein Rudern
 // ein und trifft Bizeps und Nacken direkt mit (am 21.11. in 50 von 336
 // Einheiten) – das steht in der Ausgabe, fehlt aber nichts.
 const gleicheGruppen = await page.evaluate(async () => {
@@ -367,6 +367,65 @@ for (const [fall, r] of Object.entries(gleicheGruppen)) {
   check(r.einheiten >= 4 * 84 && r.abw.length === 0,
     `${fall}: jedes Bodyweight-Training trifft alle Muskelgruppen seiner Hantel-Fassung (${r.einheiten} Einheiten, ${r.abw.length} mit Lücke${r.abw.length ? ` – ${r.abw.slice(0, 3).join(' · ')}` : ''})`);
 }
+
+// --- 5b2. Unterwegs mit Bändern, ohne Stange: das Band, kein Rucksack (v303) ---
+//
+//     „Hab nicht sonen schweren Rucksack" (Tobi, 27.12.2026)
+//
+// Die Bänder waren dabei, nur die Stange nicht – und für die Chin-ups neben dem
+// Band-Rudern stand trotzdem ein Rucksack voller Bücher da.
+const reise = await page.evaluate(async () => {
+  const store = await import('./js/store.js');
+  const { PLAN, PLANS } = await import('./js/data.js');
+  const { EX_BY_ID, einseitig } = await import('./js/uebung.js');
+  const { vorratFassung, ersatzFuer } = await import('./js/vorrat.js');
+  const { gesperrt } = await import('./js/injuries.js');
+  const plan = await import('./js/plan.js');
+  const vorher = store.getState().fehlt;
+  const zaehle = (fehlt) => {
+    store.setSetting('fehlt', fehlt);
+    const n = { 'rucksack-rudern': 0, 'sitzendes-band-rudern': 0 };
+    Object.values(PLANS).forEach((v) => v.plan.forEach((w) => {
+      vorratFassung(w.ex.map((it) => ({ id: it.id, sets: it.bwSets ?? it.sets })), 'bw').items
+        .forEach((it) => { if (it.id in n) n[it.id]++; });
+    }));
+    return n;
+  };
+  const ohneStange = zaehle(['stange']);
+  const neben = ersatzFuer('chin-ups', 'bw', new Set(['einarmiges-kh-rudern']));
+  const allein = ersatzFuer('chin-ups', 'bw');
+  // Tobis Tag: Band-Rudern angefangen und ein Satz am Rucksack abgehakt, dann
+  // kommt diese Fassung. Der Satz bleibt stehen, es kommt keine Übung dazu.
+  const w = PLAN.find((x) => x.ex.some((e) => e.id === 'chin-ups') && x.ex.some((e) => e.id === 'einarmiges-kh-rudern'));
+  let angefangen = null;
+  if (w) {
+    store.updateSet(w.n, 'bw', 'einarmiges-kh-rudern', 3, 0, { done: true });
+    store.updateSet(w.n, 'bw', 'rucksack-rudern', 3, 0, { done: true });
+    angefangen = plan.exOf(w, 'bw').map((x) => x.id).filter((id) => /rudern$/.test(id));
+    store.resetWorkout(w.n, 'bw');
+  }
+  const ohneBeides = zaehle(['band-gelb', 'band-rot', 'stange']);
+  store.setSetting('fehlt', vorher);
+  const e = EX_BY_ID.get('sitzendes-band-rudern');
+  return {
+    ohneStange, ohneBeides, neben, allein, angefangen, e: e && { name: e.bw.name, braucht: e.bw.braucht, seitig: einseitig(e.bw) },
+    strecker: gesperrt(['rueckenstrecker'], 'bw').has('sitzendes-band-rudern'),
+    vorfall: gesperrt(['lws-bandscheibe'], 'bw').has('sitzendes-band-rudern'),
+  };
+});
+console.log(`     ${JSON.stringify(reise)}`);
+check(reise.ohneStange['rucksack-rudern'] === 0 && reise.ohneStange['sitzendes-band-rudern'] > 0,
+  `ohne Stange, mit Bändern: in keinem Plan ein Rucksack-Rudern, dafür das Band im Sitzen (${reise.ohneStange['sitzendes-band-rudern']}-mal)`);
+check(reise.allein === 'einarmiges-kh-rudern' && reise.neben === 'sitzendes-band-rudern',
+  'für die Chin-ups zuerst das Vorgebeugte Band-Rudern, und nur wo das schon steht, das im Sitzen');
+check(reise.ohneBeides['rucksack-rudern'] > 0 && reise.ohneBeides['sitzendes-band-rudern'] === 0,
+  'ohne Bänder bleibt der Rucksack');
+check(!!reise.e && reise.e.seitig && JSON.stringify(reise.e.braucht) === '["band"]',
+  'je Arm gezählt, und die App weiß, dass es ein Band braucht');
+check(Array.isArray(reise.angefangen) && reise.angefangen.includes('rucksack-rudern') && !reise.angefangen.includes('sitzendes-band-rudern'),
+  `ein schon abgehakter Satz am Rucksack bleibt, die Übung kommt nicht doppelt (${(reise.angefangen || []).join(', ')})`);
+check(!reise.strecker && reise.vorfall,
+  'beim überlasteten Rückenstrecker erlaubt (aufrecht), beim Bandscheibenvorfall gesperrt');
 
 // --- 5c. Mit Hanteln, aber ohne Hanteln: die Karte zeigt auf Bodyweight ---
 {

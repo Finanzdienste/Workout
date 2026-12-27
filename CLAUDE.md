@@ -234,8 +234,22 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   ältere Code. Der stündliche Lauf kommt bei Tobi zur halben Stunde; eine
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
-## Stand (25.12.2026)
-- Workout v302: **Ohne Hanteln Kreuzheben in Schrittstellung mit Band statt
+## Stand (27.12.2026)
+- Workout v303: **Unterwegs mit Bändern, ohne Stange: Band-Rudern im Sitzen
+  statt Rucksack.** Tobi am 27.12.: „Hab nicht sonen schweren Rucksack". Neue
+  Ersatzübung `sitzendes-band-rudern` (10–20 je Arm, `nurErsatz`, Figur
+  `rowsit`); der Rucksack kommt nur noch, wenn auch die Bänder fehlen. README
+  „Unterwegs ohne Stange", Tests `test-vorrat` 5b2, `test-figur` 10c.
+- **Offen (27.12.):** Zum Kreuzheben in Schrittstellung (v302): „Iwie fühl
+  ich die Übung auch net so". Vorgeschlagen und noch nicht gebaut: die
+  Beinbeuger-Brücke (Ferse auf Sofa/Stuhl, ein Bein, Knie nur leicht gebeugt,
+  8–15 je Bein) – einbauen, wenn er sie hinten im Oberschenkel merkt. Nicht
+  beantwortet: Bulgarian Split Squat statt der fersenerhöhten Kniebeuge ohne
+  Hanteln („Irgendwie schockt das mit so vielen Wiederholungen nicht so",
+  vorher Gesäß und 48 h prüfen); Pausentimer „gelöscht", wenn er die App
+  verlässt – nicht nachzustellen (kurz weg, neu geladen, beendet), nur eine
+  abgelaufene Pause verschwindet.
+- Davor v302: **Ohne Hanteln Kreuzheben in Schrittstellung mit Band statt
   der Standwaage.** Tobi am 25.12.: „Hier Kipp ich immer um" (v301: Hand an
   die Wand), dann „Also ich kann mit der Übung iwie nichts anfangen". Nur die
   Bodyweight-Fassung von `rumaenisches-kreuzheben` (10–20 je Bein, Loop-Band,
