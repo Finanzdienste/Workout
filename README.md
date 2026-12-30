@@ -10316,6 +10316,40 @@ festgehaltenen Stand. In `tests/test-figur.mjs` zählen beim Sitzen auf dem Buch
 darunter darf trotzdem nichts im Boden stecken.
 
 
+### Sliding Leg Curl: + führt zur einbeinigen Fassung (v304)
+
+Tobi am 30.12. mitten im Training: „Find sliding leg curl ziemlich leicht".
+
+**Vorher** standen der Sliding Leg Curl und der einbeinige als zwei Übungen im
+Plan (Cut: 12- und 9-mal), ohne Weg von der einen zur anderen. Wem die
+beidbeinige zu leicht war, der bekam sie trotzdem weiter.
+
+**Jetzt** steht an der beidbeinigen ein **+** mit „Einbeiniger Sliding Leg
+Curl" und an der einbeinigen ein **−** zurück – dieselbe Zeile wie beim
+Knieheben. Die Wahl gilt für jeden Auftritt der Übung im Plan; eine Einheit,
+in der schon ein Satz abgehakt ist, behält ihre Fassung. Der Hinweis der
+beidbeinigen nennt den Weg („Zu leicht? Erst drei Sekunden hinaus – und gehen
+so 15 saubere, auf + tippen").
+
+**Warum ein eigenes Feld (`leichter`) und nicht `anfaenger`?** `anfaenger`
+tauscht auf der Anfängerstufe von selbst. Die einbeinige Fassung steht aber
+selbst im Plan – ein Anfänger bekäme die leichte dann öfter, ohne es gewählt
+zu haben. `leichter` ist nur der Weg für − und + (`leichterVon()`,
+`schwererVon()` in `js/plan.js`); ohne eigene Wahl ändert sich für niemanden
+etwas.
+
+**Was es kostet:** nichts am Muskelaufbau. Beide treffen Beinbeuger (1,0),
+Gesäß (0,5) und hintere Kette (0,3) gleich; nur der Bauch zählt einbeinig mit
+0,35 statt 0,3 je Satz. Wer + wählt, bekommt also 0,15 Bauch-Sätze je Auftritt
+dazu – deshalb verlangt der Test hier nicht dieselben Anteile wie bei
+`anfaenger`, sondern gleiche Hauptanteile und höchstens 0,05 Abstand daneben.
+Gleiche Bewegung, gleiche Pause, beide zu Hause: 48 Stunden und die Lagen für
+„Büro + Zuhause" bleiben, wie sie sind.
+
+Geprüft in `tests/test-anfaenger.mjs` Abschnitt 9 (Katalog, Plan mit und ohne
+Wahl, Anfängerstufe, angefangene Einheit, die Knöpfe an der Karte); gegen v303
+rot.
+
 ### Unterwegs ohne Stange: Band-Rudern im Sitzen statt Rucksack (v303)
 
 Tobi am 27.12. mitten im Training, ohne Klimmzugstange, mit beiden Bändern:

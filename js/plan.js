@@ -732,8 +732,8 @@ export function fassungen(item) {
   const plan = item.statt || item.id;
   const kette = stufenKette(item.id);
   if (kette.length < 2) return null;
-  const leichter = (EX_BY_ID.get(item.id) || {}).anfaenger || null;
-  const schwerer = (EXERCISES.find((e) => e.anfaenger === item.id) || {}).id || null;
+  const leichter = leichterVon(item.id);
+  const schwerer = schwererVon(item.id);
   return { plan, jetzt: item.id, leichter: leichter && EX_BY_ID.has(leichter) ? leichter : null, schwerer };
 }
 
@@ -742,9 +742,27 @@ export function fassungen(item) {
  * Katalog sie kennt (`anfaenger`). Mehr steht nicht zur Wahl.
  */
 export function stufenKette(id) {
-  const leichter = (EX_BY_ID.get(id) || {}).anfaenger;
-  const schwerer = (EXERCISES.find((e) => e.anfaenger === id) || {}).id;
-  return [id, leichter, schwerer].filter((x) => x && EX_BY_ID.has(x));
+  return [id, leichterVon(id), schwererVon(id)].filter((x) => x && EX_BY_ID.has(x));
+}
+
+/**
+ * Die leichtere und die schwerere Ausführung laut Katalog.
+ *
+ *     „Find sliding leg curl ziemlich leicht" (Tobi, 30.12.2026)
+ *
+ * Zwei Felder führen dorthin. `anfaenger` tauscht außerdem von selbst, wenn die
+ * Stufe Anfänger ist (anfaengerFassung()), und verlangt deshalb gleiche
+ * Anteile. `leichter` (v304) ist nur der Weg für − und +: Der einbeinige
+ * Sliding Leg Curl steht selbst im Plan, und wer Anfänger ist, behält ihn dort
+ * – sonst käme bei ihm die leichte Fassung öfter, ohne dass er es gewählt hat.
+ */
+function leichterVon(id) {
+  const e = EX_BY_ID.get(id) || {};
+  return e.anfaenger || e.leichter || null;
+}
+
+function schwererVon(id) {
+  return (EXERCISES.find((e) => e.anfaenger === id || e.leichter === id) || {}).id || null;
 }
 
 /**
@@ -972,7 +990,7 @@ function verwandte(id) {
       k.get(b).add(a);
     };
     anteilsgleich().forEach((ids, a) => ids.forEach((b) => verbinde(a, b)));
-    EXERCISES.forEach((e) => verbinde(e.id, e.anfaenger));
+    EXERCISES.forEach((e) => { verbinde(e.id, e.anfaenger); verbinde(e.id, e.leichter); });
     INJURIES.forEach((inj) => Object.entries(inj.swap || {}).forEach(([a, b]) => verbinde(a, b)));
     verwandtCache = k;
   }

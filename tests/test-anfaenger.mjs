@@ -413,6 +413,113 @@ check(bilder.curl && bilder.hammer, 'beide Curls haben ein eigenes Bewegungsbild
 check(bilder.laengs && !bilder.quer,
   'und die Hantel liegt beim Hammercurl längs, beim gewöhnlichen quer');
 
+// --- 9. Sliding Leg Curl: + führt zur einbeinigen Fassung (v304) ---------
+//
+//     „Find sliding leg curl ziemlich leicht" (Tobi, 30.12.2026)
+//
+// Beide Fassungen stehen selbst im Plan, einen Weg von der einen zur anderen
+// gab es nicht. `leichter` im Katalog verbindet sie für − und +, ohne dass die
+// Anfängerstufe von selbst tauscht (leichterVon() in js/plan.js).
+const curl = await page.evaluate(async () => {
+  const store = await import('./js/store.js');
+  const { PLAN, EXERCISES } = await import('./js/data.js');
+  const plan = await import('./js/plan.js');
+  const A = 'sliding-leg-curl';
+  const B = 'einbeiniger-sliding-leg-curl';
+  const by = new Map(EXERCISES.map((e) => [e.id, e]));
+  const zaehle = () => {
+    const z = { [A]: 0, [B]: 0 };
+    PLAN.forEach((w) => plan.exOf(w, 'db').forEach((it) => { if (it.id in z) z[it.id]++; }));
+    return z;
+  };
+  const out = { paar: (by.get(B) || {}).leichter || null, anfaengerFeld: (by.get(B) || {}).anfaenger || null };
+  // Die Anteile: alles ab 0,5 gleich, der Rest höchstens 0,05 auseinander.
+  out.anteile = ['db', 'bw'].every((m) => {
+    const a = by.get(A)[m].shares; const b = by.get(B)[m].shares;
+    return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => {
+      const d = Math.abs((a[k] || 0) - (b[k] || 0));
+      return d <= 0.0501 && (((a[k] || 0) < 0.5 && (b[k] || 0) < 0.5) || d < 1e-9);
+    });
+  });
+  out.pause = by.get(A).db.rest === by.get(B).db.rest && by.get(A).zuhause === by.get(B).zuhause;
+  store.setSetting('fassung', {});
+  store.setSetting('level', 'geuebt');
+  out.geuebt = zaehle();
+  store.setSetting('level', 'anfaenger');
+  out.anfaenger = zaehle();
+  store.setSetting('level', 'geuebt');
+  out.reihe = [plan.fassungen({ id: A }), plan.fassungen({ id: B })];
+  store.setSetting('fassung', { [A]: B });
+  out.plus = zaehle();
+  store.setSetting('fassung', { [B]: A });
+  out.minus = zaehle();
+  // Ein Satz der beidbeinigen ist abgehakt, dann +: Diese Einheit behält sie.
+  store.setSetting('fassung', {});
+  const w = PLAN.find((x) => plan.exOf(x, 'db').some((it) => it.id === A));
+  store.updateSet(w.n, 'db', A, 3, 0, { done: true });
+  store.setSetting('fassung', { [A]: B });
+  out.angefangen = plan.exOf(w, 'db').filter((it) => /leg-curl/.test(it.id)).map((it) => it.id);
+  store.resetWorkout(w.n, 'db');
+  store.setSetting('fassung', {});
+  return out;
+});
+console.log('     Sliding Leg Curl:', JSON.stringify(curl));
+check(curl.paar === 'sliding-leg-curl' && !curl.anfaengerFeld,
+  'der Katalog nennt die beidbeinige als leichtere Ausführung der einbeinigen – über `leichter`, nicht über `anfaenger`');
+check(curl.anteile && curl.pause,
+  'beide treffen dieselben Muskeln (Hauptanteile gleich, Nebenanteile höchstens 0,05 auseinander), gleiche Pause, gleicher Ort');
+check(curl.geuebt['sliding-leg-curl'] > 0 && curl.geuebt['einbeiniger-sliding-leg-curl'] > 0
+  && JSON.stringify(curl.geuebt) === JSON.stringify(curl.anfaenger),
+  'ohne eigene Wahl ändert sich nichts – auch nicht auf der Anfängerstufe');
+check(!!curl.reihe[0] && curl.reihe[0].schwerer === 'einbeiniger-sliding-leg-curl' && !curl.reihe[0].leichter
+  && !!curl.reihe[1] && curl.reihe[1].leichter === 'sliding-leg-curl' && !curl.reihe[1].schwerer,
+  'an der beidbeinigen steht + zur einbeinigen, an der einbeinigen − zurück');
+check(curl.plus['sliding-leg-curl'] === 0
+  && curl.plus['einbeiniger-sliding-leg-curl'] === curl.geuebt['sliding-leg-curl'] + curl.geuebt['einbeiniger-sliding-leg-curl'],
+  `nach + ist jeder Leg Curl des Plans einbeinig (${curl.plus['einbeiniger-sliding-leg-curl']}-mal)`);
+check(curl.minus['einbeiniger-sliding-leg-curl'] === 0 && curl.minus['sliding-leg-curl'] > curl.geuebt['sliding-leg-curl'],
+  'nach − an der einbeinigen ist jeder beidbeinig');
+check(curl.angefangen.length === 1 && curl.angefangen[0] === 'sliding-leg-curl',
+  `eine Einheit mit schon abgehaktem Satz behält ihre Fassung (${curl.angefangen.join(', ')})`);
+
+// Und an der Karte: der Knopf steht da und stellt um.
+{
+  const n = await page.evaluate(async () => {
+    const store = await import('./js/store.js');
+    const { PLAN } = await import('./js/data.js');
+    const { exOf } = await import('./js/plan.js');
+    store.setSetting('level', 'geuebt');
+    store.setSetting('fassung', {});
+    store.setSetting('mode', 'db');
+    store.setSetting('tab', 'dashboard');
+    return PLAN.find((x) => exOf(x, 'db').some((it) => it.id === 'sliding-leg-curl')).n;
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  // Einheit 1 des Plans hat ihn, und ein frischer Stand zeigt sie zuerst.
+  await page.locator('[data-act="show-list"]').first().click();
+  await page.waitForTimeout(400);
+  const k = page.locator('.ex').filter({ hasText: 'Sliding Leg Curl' }).first();
+  check(await k.count() > 0, `die Einheit ${n} zeigt den Sliding Leg Curl`);
+  await k.locator('.ex-head').click();
+  await page.waitForTimeout(300);
+  const p = k.locator('.fassung-row .kg-step.kg-plus');
+  check(await p.count() === 1 && !(await p.isDisabled())
+    && (await p.getAttribute('data-v')) === 'einbeiniger-sliding-leg-curl'
+    && /Einbeiniger Sliding Leg Curl/.test(await p.textContent()),
+    'an der Karte steht + mit dem Namen der einbeinigen Fassung');
+  check(await k.locator('.fassung-row .kg-step:not(.kg-plus)').isDisabled(), 'das − ist aus – leichter gibt es nichts');
+  await p.click();
+  await page.waitForTimeout(400);
+  const e = page.locator('.ex').filter({ hasText: 'Einbeiniger Sliding Leg Curl' }).first();
+  check(await e.count() > 0 && /je Bein/.test(await e.textContent()),
+    'ein Tipp, und die Karte zeigt die einbeinige Fassung, gezählt je Bein');
+  const m = e.locator('.fassung-row .kg-step:not(.kg-plus)');
+  check(await m.count() === 1 && (await m.getAttribute('data-v')) === 'sliding-leg-curl' && !(await m.isDisabled()),
+    'und dort führt − zurück');
+  await page.evaluate(async () => (await import('./js/store.js')).setSetting('fassung', {}));
+}
+
 check(errs.length === 0, `keine Fehler${errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''}`);
 await browser.close();
 console.log(`\n${fails ? fails + ' FEHLER' : 'alle Prüfungen bestanden'}`);

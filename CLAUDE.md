@@ -234,8 +234,15 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   ältere Code. Der stündliche Lauf kommt bei Tobi zur halben Stunde; eine
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
-## Stand (27.12.2026)
-- Workout v303: **Unterwegs mit Bändern, ohne Stange: Band-Rudern im Sitzen
+## Stand (30.12.2026)
+- Workout v304: **Sliding Leg Curl: + führt zur einbeinigen Fassung.** Tobi
+  am 30.12.: „Find sliding leg curl ziemlich leicht". Katalogfeld `leichter`
+  an `einbeiniger-sliding-leg-curl` (nur für − und +, kein Tausch über die
+  Anfängerstufe; `leichterVon()`/`schwererVon()` in `js/plan.js`). Kein Plan
+  ändert sich ohne eigene Wahl. README „Sliding Leg Curl: + führt zur
+  einbeinigen Fassung", Test `test-anfaenger` 9. Ob er + getippt hat und ihm
+  die einbeinige reicht, ist offen.
+- Davor v303: **Unterwegs mit Bändern, ohne Stange: Band-Rudern im Sitzen
   statt Rucksack.** Tobi am 27.12.: „Hab nicht sonen schweren Rucksack". Neue
   Ersatzübung `sitzendes-band-rudern` (10–20 je Arm, `nurErsatz`, Figur
   `rowsit`); der Rucksack kommt nur noch, wenn auch die Bänder fehlen. README

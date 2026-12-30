@@ -272,6 +272,8 @@ def main():
                     # die Beschwerde, unter der es hingehoert, wenn es dabei
                     # bleibt. Nur ausgeben, wo es welche gibt.
                     **({'schmerz': m['schmerz']} if m.get('schmerz') else {}),
+                    # Die leichtere Ausfuehrung fuer − und + (v304, siehe unten).
+                    **({'leichter': m['leichter']} if m.get('leichter') else {}),
                     # Name und Wiederholungen kommen aus der Excel – es sei
                     # denn, exercise-meta.json setzt eigene. Nötig geworden, als
                     # aus dem liegenden ein Überkopf-Trizepsstrecker wurde: Der
@@ -333,6 +335,10 @@ def main():
             # js/plan.js. Nur ausgeben, wo es eins gibt - ein Feld, das ueberall
             # null ist, blaeht js/data.js um 30 Zeilen und sagt nichts.
             **({'anfaenger': m['anfaenger']} if m.get('anfaenger') else {}),
+            # Die leichtere Ausfuehrung, zu der − fuehrt und von der + hierher
+            # fuehrt – ohne dass die Anfaengerstufe von selbst tauscht (v304,
+            # leichterVon() in js/plan.js).
+            **({'leichter': m['leichter']} if m.get('leichter') else {}),
             'detail': m.get('detail', []),
             **({'schmerz': m['schmerz']} if m.get('schmerz') else {}),
             'db': {'name': m['name'], 'reps': m['reps'], 'equip': m['dbEquip'],
