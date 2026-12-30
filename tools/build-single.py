@@ -148,6 +148,10 @@ def importiert_aus(rel):
     return sorted(namen)
 
 
+KOPF_START = '<script>\n/*\n * Seite und Code immer aus derselben Fassung'
+FUSS_START = '<script>\n/* Erst loslegen, wenn feststeht'
+
+
 def eigener_bereich(rumpf, rel):
     namen = importiert_aus(rel)
     liste = ', '.join(namen)
@@ -215,9 +219,14 @@ def main():
     html = html.replace(
         '<link rel="stylesheet" href="css/styles.css">',
         f'<style>\n{css}\n</style>')
-    html = html.replace(
-        '<script type="module" src="js/app.js"></script>',
-        f'<script type="module">\n{script}\n</script>')
+    # Die Einzeldatei hat keinen Service Worker und nichts nachzuladen: Das
+    # Nachsehen im Vorrat (oben in index.html, v306) fällt weg, und statt des
+    # Nachladens unten steht das Skript selbst da.
+    for start, ersatz in ((KOPF_START, ''), (FUSS_START, f'<script type="module">\n{script}\n</script>\n')):
+        if html.count(start) != 1:
+            sys.exit(f'index.html: erwartet genau ein Skript, das so beginnt: {start!r}')
+        a = html.index(start)
+        html = html[:a] + ersatz + html[html.index('</script>\n', a) + len('</script>\n'):]
     html = re.sub(r'^\s*<link rel="manifest".*\n', '', html, flags=re.MULTILINE)
 
     # Symbole als data:-URI einbetten, sonst zeigte die Einzeldatei ins Leere.

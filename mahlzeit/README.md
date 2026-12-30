@@ -1960,11 +1960,24 @@ Strichcodes an Open Food Facts, Rezepttext und Fotos an die KI (v3).
 
 ## Offline und Aktualisierung
 
-`sw.js` wie in der Schilddrüsen-App: Seite zuerst vom Netz, Module aus dem
-Vorrat; der Vorrat entsteht nur bei der Installation und nur vollständig.
-`VERSION` in `sw.js` und `FASSUNG` in `js/app.js` zusammen hochzählen
-(`test-mz-offline.mjs` vergleicht sie). Kommt eine neue Fassung, lädt die App
-einmal neu – aber nicht, während „Essen eintragen“ offen ist; dann danach.
+`sw.js` wie in der Schilddrüsen-App: Seite und Module nur aus dem Vorrat; der
+Vorrat entsteht nur bei der Installation und nur vollständig. `VERSION` in
+`sw.js`, `FASSUNG` in `js/app.js` und die Fassung oben in `index.html`
+zusammen hochzählen (`test-mz-offline.mjs` vergleicht sie). Kommt eine neue
+Fassung, lädt die App einmal neu – aber nicht, während „Essen eintragen“
+offen ist; dann danach.
+
+### Seite und Code aus einer Fassung (v45, 30.12.2026)
+
+Bis v44 kam die Seite zuerst vom Netz und nur der Code aus dem Vorrat: Beim
+ersten Öffnen nach einem Update lief die neue Seite mit dem alten Code. Fehlte
+dem ein Element, brach er ab; nachgestellt mit einem umbenannten `#ansicht`
+gab es Fehler, bis die App nach gut einer Sekunde neu lud. Jetzt kommt beides
+immer aus derselben Fassung, und die App geht auch bei schlechtem Netz sofort
+auf. Wie es gebaut ist und warum das Skript ganz oben in `index.html` stehen
+bleiben muss, steht in der `README.md` der Workout-App unter derselben
+Überschrift. Auch mit WebKit durchgespielt, der Technik hinter Safari (Uwe hat
+ein iPhone). Test: `tests/test-mz-update.mjs`.
 
 Der Worker der Workout-App (`../sw.js`) gilt formal für den ganzen Ordner
 `/Workout/` und lässt `/mahlzeit` seit v264 ausdrücklich in Ruhe – vorher

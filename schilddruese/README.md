@@ -290,9 +290,23 @@ Hinweis, wenn die Fassung alt ist oder die App seit über sieben Tagen nicht
 geöffnet wurde. Alles vom Server wird als Text gesetzt, nie als HTML; das
 Passwort bleibt nur im Speicher der Seite.
 
-**Neue Fassung ausliefern:** `VERSION` in `sw.js` und `APP_FASSUNG` in
-`js/rueckkanal.js` zusammen hochzählen – sonst meldet die neue App die alte
-Nummer, und die Übersicht hält sie für veraltet.
+**Neue Fassung ausliefern:** `VERSION` in `sw.js`, `APP_FASSUNG` in
+`js/rueckkanal.js` und die Fassung oben in `index.html` zusammen hochzählen –
+weicht eine ab, richtet sich die neue Fassung auf keinem Handy ein
+(`test-sd-offline.mjs` vergleicht sie).
+
+### Seite und Code aus einer Fassung (v20, 30.12.2026)
+
+Bis v19 kam die Seite zuerst vom Netz und nur die Module aus dem Vorrat. Beim
+ersten Öffnen nach einem Update lief also die neue Seite mit den alten
+Modulen, bis der neue Worker übernahm. Nachgestellt mit einer umbenannten
+`#ansicht` startete die App erst nach gut einer Sekunde, nach dem Neuladen
+durch das Skript in `index.html` (C18); bis dahin stand nur die Notfallleiste
+da. Jetzt kommt beides immer aus derselben Fassung. Wie es gebaut ist, steht in
+der `README.md` der Workout-App unter derselben Überschrift. Neu geladen wird
+höchstens einmal je Fassung (vorher einmal je Sitzung) und weiter nie mitten in
+einem Formular (E25). Test: `tests/test-sd-update.mjs`; die älteren Fälle C18,
+E25, E26 und G1 stehen in `tests/test-sd-offline.mjs`.
 
 ## Gestaltung
 
@@ -311,8 +325,8 @@ alle drei Schriftgrößen.
 
 | Datei | Zweck |
 | --- | --- |
-| `index.html` | Seite mit Kopf, Ansicht und Reiterleiste; eine feste Notfallleiste, die beim Start ersetzt wird, und ein kleines klassisches Skript für Service Worker und Neuladen nach einem Update – beides läuft auch, wenn die Module nicht starten |
-| `sw.js` | Offline-Vorrat. **VERSION hochzählen**, wenn sich eine Datei aus `SHELL` ändert |
+| `index.html` | Seite mit Kopf, Ansicht und Reiterleiste; eine feste Notfallleiste, die beim Start ersetzt wird, und ein kleines klassisches Skript für Service Worker und Neuladen nach einem Update – beides läuft auch, wenn die Module nicht starten. Ganz oben das Skript, das Seite und Module aus derselben Fassung sicherstellt (v20) |
+| `sw.js` | Offline-Vorrat, aus dem Seite und Module kommen. **VERSION hochzählen**, wenn sich eine Datei aus `SHELL` ändert – zusammen mit den beiden anderen Stellen (oben „Neue Fassung ausliefern") |
 | `manifest.webmanifest`, `icon*` | Installierbar; PNGs aus `icon.svg` über `node tools/schilddruese-icons.mjs` |
 | `css/styles.css` | Gestaltung, Farbwelten, Schriftgrößen |
 | `js/app.js` | Reiter, Seiten, Aktionen (`data-act`), Sicherung, Hinweise |
@@ -330,7 +344,7 @@ alle drei Schriftgrößen.
 | `js/diagramm.js` | Verlaufslinie ohne Bibliothek |
 | `js/datum.js`, `js/text.js` | Datum, Zahlen mit Komma, HTML entschärfen |
 
-Tests: `tests/test-sd-*.mjs` (neunzehn Dateien – die Oberfläche der
+Tests: `tests/test-sd-*.mjs` (zwanzig Dateien – die Oberfläche der
 Einschätzung in `test-sd-einschaetzung-ui.mjs`, die Regeln ohne Browser in
 `test-sd-regeln-*.mjs`), gemeinsame Helfer in
 `tests/sd-hilfe.mjs`. Sie laufen mit allen anderen:

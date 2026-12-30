@@ -4,22 +4,34 @@
  * Muss im Wurzelverzeichnis liegen: Der Geltungsbereich eines Service Workers
  * ist sein eigener Ordner, und von hier aus deckt er die gesamte App ab.
  *
- * Zwei Strategien, je nach Art der Anfrage:
+ * Drei Strategien, je nach Art der Anfrage:
  *
- *   Seitenaufrufe   erst Netz, bei Fehlschlag der Zwischenspeicher.
- *                   So ist eine neue Fassung sofort da, sobald Empfang
- *                   besteht, und im Keller ohne Netz startet sie trotzdem.
+ *   Die Fassung     (SHELL) Seite wie Code nur aus dem Vorrat dieser Fassung.
+ *                   Die App geht damit immer sofort auf, auch bei schlechter
+ *                   Verbindung, und nie mischen sich zwei Fassungen. Vom Netz
+ *                   kommt ein Stück nur, wenn der Vorrat weg ist.
+ *
+ *   Andere Seiten   erst Netz, bei Fehlschlag der Zwischenspeicher, sonst
+ *                   die App.
  *
  *   Alles andere    sofort aus dem Zwischenspeicher ausliefern und parallel
- *                   im Hintergrund erneuern. Der Start bleibt dadurch auch
- *                   bei schlechter Verbindung schnell; die Aktualisierung
- *                   greift beim nächsten Aufruf.
+ *                   im Hintergrund erneuern.
+ *
+ * Bis v305 kam die Seite frisch vom Netz und der Code aus dem Vorrat: Beim
+ * ersten Öffnen nach einem Update lief die neue Seite mit altem Code. Und jede
+ * Datei wurde nebenbei einzeln erneuert, auch wenn sie schon zur nächsten
+ * Fassung gehörte. Neue Fassungen kommen jetzt nur noch ganz: Der Browser
+ * sieht beim Öffnen nach sw.js, der neue Worker richtet sich im Hintergrund
+ * ein, übernimmt, und die Seite lädt einmal neu (README „Seite und Code aus
+ * einer Fassung").
  *
  * VERSION bei jeder Änderung an den unten gelisteten Dateien hochzählen –
- * daran hängt das Aufräumen alter Zwischenspeicher.
+ * ohne das bekommt kein Handy die Änderung. Dieselbe Fassung steht als
+ * APP_FASSUNG in js/app.js und oben in index.html
+ * (tools/pruefung/versionspflicht.py vergleicht alle drei).
  */
 
-const VERSION = 'v305';
+const VERSION = 'v306';
 const CACHE = `workout-${VERSION}`;
 
 const SHELL = [
@@ -95,6 +107,10 @@ const SHELL = [
   './manifest.webmanifest',
 ];
 
+const GEHOERT_DAZU = new Set(SHELL.map((url) => new URL(url, self.location).href));
+/* Darin steht die Fassung als Text; daran erkennt fuellen(), dass alles aus derselben Auslieferung ist. */
+const MIT_FASSUNG = ['./', './index.html', './js/app.js'];
+
 /**
  * Am Zwischenspeicher des Browsers vorbei laden.
  *
@@ -104,18 +120,48 @@ const SHELL = [
  * legt sie als vermeintlich frisch in seinen eigenen. So kann eine neue
  * Fassung beliebig lange nicht ankommen, obwohl sie längst online steht.
  */
-const fresh = (input) => fetch(new Request(input, { cache: 'reload' }));
+const frisch = (eingabe) => fetch(new Request(eingabe, { cache: 'reload' }));
+
+// Nur eine gute Antwort kommt in den Zwischenspeicher. Früher wurde beim
+// Seitenaufruf *jede* Antwort abgelegt – eine 503 von GitHub Pages oder eine
+// umgeleitete Seite ebenso. Danach lieferte der Worker genau diese Fehlerseite
+// aus, auch ohne Netz, und die App ging im Keller nicht mehr auf, obwohl die
+// Daten im Speicher lagen. Gefunden bei der Durchsicht der App.
+const gut = (res) => res && res.ok && !res.redirected && res.type === 'basic';
+
+/*
+ * Erst alles holen und prüfen, dann ablegen: Ein Vorrat ist ganz da oder gar
+ * nicht. Jede Datei wird gleich ganz gelesen – eine ungelesene Antwort hält
+ * ihre Verbindung fest, und über HTTP/1.1 hat der Browser nur sechs je
+ * Server; dann wartete das Einrichten auf sich selbst.
+ */
+async function fuellen() {
+  const dateien = await Promise.all(SHELL.map(async (url) => {
+    const res = await frisch(url);
+    if (!gut(res)) throw new Error(`${url}: ${res ? res.status : 'keine Antwort'}`);
+    return { url, art: res.headers.get('content-type') || '', inhalt: await res.arrayBuffer() };
+  }));
+  const text = (url) => new TextDecoder().decode(dateien.find((d) => d.url === url).inhalt);
+  if (!MIT_FASSUNG.every((url) => text(url).includes(`'${VERSION}'`))) throw new Error('zwei Fassungen gemischt');
+  const schonDa = await caches.has(CACHE);
+  const cache = await caches.open(CACHE);
+  try {
+    await Promise.all(dateien.map((d) => cache.put(d.url, new Response(d.inhalt, { headers: { 'content-type': d.art } }))));
+  } catch (e) {
+    if (!schonDa) await caches.delete(CACHE);
+    throw e;
+  }
+}
+
+/* Nie auf Verdacht öffnen: caches.open() legte einen weggeräumten Vorrat leer wieder an, und er sähe aus, als wäre er da. */
+const imVorrat = (was) => caches.has(CACHE)
+  .then((da) => (da ? caches.open(CACHE).then((c) => c.match(was)) : undefined));
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      // Einzeln statt addAll: eine fehlende Datei darf nicht die gesamte
-      // Installation scheitern lassen.
-      .then((cache) => Promise.all(SHELL.map((url) => fresh(url)
-        .then((res) => (res && res.ok ? cache.put(url, res) : null))
-        .catch(() => null))))
-      .then(() => self.skipWaiting()),
-  );
+  // Ganz oder gar nicht: Fehlt eine Datei (schlechtes Netz, die Auslieferung
+  // läuft noch), bleibt der alte Worker mit seinem vollständigen Vorrat, und
+  // der Browser versucht es beim nächsten Öffnen wieder.
+  event.waitUntil(fuellen().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -154,51 +200,54 @@ self.addEventListener('fetch', (event) => {
   // Und für „Meine Apps“ (apps/sw.js, Vorrat apps-…, v274), aus demselben Grund.
   if (url.pathname.startsWith(new URL('./apps', self.location).pathname)) return;
 
-  // Nur im Zwischenspeicher dieser Fassung nachsehen. caches.match() ohne
-  // Angabe durchsucht *alle* – ein übrig gebliebener alter Zwischenspeicher
-  // würde dann weiter alte Dateien ausliefern.
-  const cached = (req) => caches.open(CACHE).then((c) => c.match(req));
+  // Wer ausdrücklich am Vorrat vorbei fragt, meint das Netz.
+  if (request.cache === 'no-store') return;
 
-  // Nur eine gute Antwort ersetzt, was im Zwischenspeicher liegt. Vorher wurde
-  // beim Seitenaufruf *jede* Antwort abgelegt – eine 503 von GitHub Pages oder
-  // eine umgeleitete Seite ebenso. Danach lieferte der Worker genau diese
-  // Fehlerseite aus, auch ohne Netz, und die App ging im Keller nicht mehr auf,
-  // obwohl die Daten im Speicher lagen. Gefunden bei der Durchsicht der App.
-  const gut = (res) => res && res.ok && !res.redirected && res.type === 'basic';
-  const zuletztGut = () => cached(request).then((hit) => hit || cached('./index.html'));
+  const seite = request.mode === 'navigate';
+  const stueck = url.origin + url.pathname;
 
-  if (request.mode === 'navigate') {
+  // Die Fassung: Seite und Code aus demselben Vorrat. Bei einem Seitenaufruf
+  // ist gleich, was hinter ? steht. Eine Datei mit ? dagegen gehört nicht dazu:
+  // „App aktualisieren" fragt so (index.html?probe=…), ob der Server überhaupt
+  // erreichbar ist – aus dem Vorrat beantwortet, räumte es die App ohne Netz ab.
+  if (GEHOERT_DAZU.has(stueck) && (seite || !url.search)) {
+    event.respondWith(imVorrat(stueck).then((hit) => hit || frisch(request).then((res) => {
+      // Fehlt die Seite, ist der Vorrat weg (eine andere App im selben Ursprung
+      // hat ihn geräumt, oder der Browser brauchte Platz) oder leer wieder da:
+      // neu füllen.
+      if (seite && gut(res)) event.waitUntil(fuellen().catch(() => null));
+      return res;
+    })));
+    return;
+  }
+
+  // Alles andere darf in den Vorrat dieser Fassung dazu – solange es ihn gibt.
+  const ablegen = (res) => {
+    if (gut(res)) {
+      const kopie = res.clone();
+      event.waitUntil(caches.has(CACHE).then((da) => (da ? caches.open(CACHE).then((c) => c.put(request, kopie)) : null)).catch(() => null));
+    }
+    return res;
+  };
+
+  if (seite) {
+    const zuletztGut = () => imVorrat(request).then((hit) => hit || imVorrat('./index.html'));
     event.respondWith(
-      fresh(request)
-        .then((res) => {
-          if (gut(res)) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(request, copy));
-            return res;
-          }
-          // Fehler- oder Umleitungsseite: lieber die letzte gute Fassung zeigen.
-          // Nur wenn es keine gibt, sieht man, was der Server geschickt hat.
-          return zuletztGut().then((hit) => hit || res);
-        })
+      frisch(request)
+        // Fehler- oder Umleitungsseite: lieber die letzte gute Fassung zeigen.
+        // Nur wenn es keine gibt, sieht man, was der Server geschickt hat.
+        .then((res) => (gut(res) ? ablegen(res) : zuletztGut().then((hit) => hit || res)))
         .catch(() => zuletztGut().then((hit) => hit || Response.error())),
     );
     return;
   }
 
-  event.respondWith(
-    cached(request).then((hit) => {
-      const update = fresh(request)
-        .then((res) => {
-          if (gut(res)) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(request, copy));
-          }
-          return res;
-        })
-        .catch(() => hit);
-      return hit || update;
-    }),
-  );
+  event.respondWith(imVorrat(request).then((hit) => {
+    const erneuern = frisch(request).then(ablegen);
+    if (!hit) return erneuern;
+    event.waitUntil(erneuern.catch(() => null));
+    return hit;
+  }));
 });
 
 /* ------------------------------------------------------------------ *

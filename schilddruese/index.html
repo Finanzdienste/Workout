@@ -3,6 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/*
+ * Seite und Code immer aus derselben Fassung (README „Seite und Code aus einer Fassung“).
+ * Worker bis v19 holen die Seite vom Netz, den Code aber aus ihrem Vorrat.
+ * Kommt diese Seite über einen solchen Worker, zeigt das Skript die alte
+ * Seite, die zu diesem Code gehört, bis der neue Worker übernimmt. Es steht
+ * deshalb vor allem anderen. Die Fassung hier, VERSION in sw.js und die in
+ * js/rueckkanal.js zählen zusammen hoch.
+ */
+var SEITE = { fassung: 'v20', los: true, laeuft: false, getauscht: false };
+(function (sw) {
+  if (!sw || !sw.controller || !window.caches || sw.controller.scriptURL !== new URL('sw.js', location.href).href) return;
+  var html = document.documentElement, zuSpaet = false;
+  function nummer(vorrat) { return Number((/^schilddruese-v(\d+)$/.exec(vorrat) || [])[1]); }
+  try { if (localStorage.getItem('schilddruese.fassung') === SEITE.fassung) return; } catch (e) { /* dann eben nachsehen */ }
+  html.style.visibility = 'hidden';
+  var nachsehen = caches.keys().then(function (namen) {
+    var alt = namen.filter(function (n) { return nummer(n) < nummer('schilddruese-' + SEITE.fassung); }).sort(function (a, b) { return nummer(a) - nummer(b); })[0];
+    return alt && caches.open(alt).then(function (c) { return c.match('./index.html'); }).then(function (r) { return r && r.text(); });
+  }).then(function (seite) {
+    if (!seite || zuSpaet) return true;
+    SEITE.getauscht = true;
+    document.open(); document.write(seite); document.close();
+    return false;
+  }).catch(function () { return true; });
+  // Antwortet der Speicher des Browsers nicht, geht es nach zwei Sekunden trotzdem los.
+  var uhr = new Promise(function (ok) { setTimeout(function () { zuSpaet = !SEITE.getauscht; ok(zuSpaet); }, 2000); });
+  SEITE.los = Promise.race([nachsehen, uhr]).then(function (ja) { html.style.visibility = ''; return ja; });
+})(navigator.serviceWorker);
+</script>
 <meta name="theme-color" content="#1c6a86">
 <meta name="description" content="Tägliche Schilddrüsentablette abhaken, Dosis und Laborwerte festhalten, Zusammenfassung für den Arzttermin. Ihre Einträge bleiben auf dem Handy.">
 <title>Schilddrüse</title>
@@ -95,7 +125,13 @@
      Nur, wenn vorher schon der eigene Worker die Seite hatte: Beim allerersten
      Besuch steuert womöglich der Worker der Workout-App eine Ebene höher sie,
      und ein Neuladen risse die Nutzerin mitten aus dem Einrichten. Und nur
-     einmal je Sitzung, damit ein kaputter Worker keine Schleife auslöst.
+     einmal je Fassung, damit ein kaputter Worker keine Schleife auslöst (bis
+     v19 einmal je Sitzung – die App vom Startbildschirm bleibt aber tagelang
+     dieselbe Sitzung).
+
+     Seit v20 kommen Seite und Module immer aus derselben Fassung (ganz oben
+     und sw.js); dieses Skript bleibt das Sicherheitsnetz, falls eine Fassung
+     gar nicht anläuft.
      Schrift und Farbe gleich aus dem Speicher, damit die Leiste oben nicht
      erst hell aufblitzt.
 
@@ -126,10 +162,12 @@
   var eigenerWorker = new URL('./sw.js', location.href).href;
   var hatteWorker = Boolean(sw.controller && sw.controller.scriptURL === eigenerWorker);
   sw.addEventListener('controllerchange', function () {
-    if (!hatteWorker) return;
+    // Steht gerade die Seite einer alten Fassung da (oben), kümmert sich deren eigenes Skript.
+    if (!hatteWorker || SEITE.getauscht) return;
     try {
-      if (sessionStorage.getItem('schilddruese.neugeladen')) return;
-      sessionStorage.setItem('schilddruese.neugeladen', '1');
+      var schon = (sessionStorage.getItem('schilddruese.neugeladen') || '').split(',');
+      if (schon.indexOf(SEITE.fassung) >= 0) return;
+      sessionStorage.setItem('schilddruese.neugeladen', schon.concat(SEITE.fassung).join());
     } catch (x) {
       return;
     }
@@ -148,6 +186,12 @@
   });
 }());
 </script>
-<script type="module" src="js/app.js"></script>
+<script>
+/* Erst loslegen, wenn feststeht, dass Seite und Code zusammenpassen (oben). */
+(function () {
+  function los() { var s = document.createElement('script'); s.type = 'module'; s.src = 'js/app.js'; document.body.appendChild(s); }
+  if (SEITE.los === true) los(); else SEITE.los.then(function (ja) { if (ja) los(); });
+})();
+</script>
 </body>
 </html>

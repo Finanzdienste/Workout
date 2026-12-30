@@ -150,7 +150,7 @@ const gezeigt = [];
 const fenster = [];
 const geoeffnet = [];
 const selbst = {
-  location: { href: 'https://finanzdienste.github.io/Workout/mahlzeit/sw.js', origin: 'https://finanzdienste.github.io' },
+  location: new URL('https://finanzdienste.github.io/Workout/mahlzeit/sw.js'),
   addEventListener: (name, fn) => { hoerer[name] = fn; },
   registration: { showNotification: async (titel, o) => { gezeigt.push({ titel, ...o }); } },
   clients: { matchAll: async () => fenster, openWindow: async (u) => { geoeffnet.push(u); } },

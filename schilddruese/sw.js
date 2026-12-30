@@ -6,10 +6,17 @@
  * formal auch diesen Pfad ab, aber der Browser nimmt für eine Seite immer die
  * Registrierung mit dem längsten passenden Pfad – also diese.
  *
- * Zwei Strategien, ursprünglich aus ../sw.js:
+ * Zwei Strategien:
  *
- *   Seitenaufrufe   erst Netz, bei Fehlschlag der Zwischenspeicher.
- *   Alles andere    aus dem Zwischenspeicher, nur was dort fehlt vom Netz.
+ *   Die Fassung     (SHELL) Seite wie Module nur aus dem Zwischenspeicher
+ *                   dieser Fassung; vom Netz nur, wenn er weg ist.
+ *   Alles andere    vom Netz; andere Seiten im Ordner (uebersicht.html) ohne
+ *                   Netz durch die App ersetzt.
+ *
+ * Bis v19 kam die Seite zuerst vom Netz und nur die Module aus dem Vorrat:
+ * Beim ersten Öffnen nach einem Update lief die neue Seite mit den alten
+ * Modulen, bis der neue Worker übernahm (C18 und README „Seite und Code aus
+ * einer Fassung").
  *
  * Den Vorrat einer Fassung beschreibt nur ihre Installation – nie ein Abruf.
  * Vorher legte der Worker jede gute Antwort des Servers in seinen Vorrat
@@ -23,18 +30,18 @@
  * install und activate.
  *
  * VERSION bei jeder Änderung an einer der unten gelisteten Dateien
- * hochzählen – daran hängt das Aufräumen alter Zwischenspeicher, und ohne
- * das trifft beim ersten Öffnen nach einem Update ein frisches index.html
- * auf ein altes app.js.
+ * hochzählen – ohne das bekommt kein Handy die Änderung.
  *
  * Rückkanal (Nov. 2026): Dieselbe Fassung steht als APP_FASSUNG in
- * js/rueckkanal.js – sie wird dem Betreiber gemeldet. Beide zusammen
- * hochzählen (tests/test-sd-rueckkanal.mjs vergleicht sie). Die Übersicht
+ * js/rueckkanal.js – sie wird dem Betreiber gemeldet – und oben in
+ * index.html. Alle drei zusammen hochzählen (tests/test-sd-offline.mjs
+ * vergleicht sie; weicht eine ab, richtet sich keine neue Fassung ein). Die
+ * Übersicht
  * (uebersicht.html, uebersicht.js) gehört nicht in SHELL: Sie ist nicht Teil
  * der App, und sie soll immer frisch vom Netz kommen.
  */
 
-const VERSION = 'v19';
+const VERSION = 'v20';
 const CACHE = `schilddruese-${VERSION}`;
 
 const SHELL = [
@@ -68,12 +75,48 @@ const SHELL = [
   './manifest.webmanifest',
 ];
 
+const GEHOERT_DAZU = new Set(SHELL.map((url) => new URL(url, self.location).href));
+/* Darin steht die Fassung als Text; daran erkennt fuellen(), dass alles aus derselben Auslieferung ist. */
+const MIT_FASSUNG = ['./', './index.html', './js/rueckkanal.js'];
+
 /*
  * Am Zwischenspeicher des Browsers vorbei laden: GitHub Pages schickt die
  * Dateien mit zehn Minuten Haltbarkeit, und ein gewöhnliches fetch() bekäme
  * die alte Fassung – der Worker legte sie dann als vermeintlich frisch ab.
  */
 const frisch = (eingabe) => fetch(new Request(eingabe, { cache: 'reload' }));
+
+// Keine 503 von GitHub Pages und keine Umleitung ablegen oder ausliefern,
+// solange der Vorrat eine bessere hat.
+const gut = (res) => res && res.ok && !res.redirected && res.type === 'basic';
+
+/*
+ * Erst alles holen und prüfen, dann ablegen: Ein Vorrat ist ganz da oder gar
+ * nicht. Jede Datei wird gleich ganz gelesen – eine ungelesene Antwort hält
+ * ihre Verbindung fest, und über HTTP/1.1 hat der Browser nur sechs je
+ * Server; dann wartete das Einrichten auf sich selbst.
+ */
+async function fuellen() {
+  const dateien = await Promise.all(SHELL.map(async (url) => {
+    const res = await frisch(url);
+    if (!gut(res)) throw new Error(`${url}: ${res ? res.status : 'keine Antwort'}`);
+    return { url, art: res.headers.get('content-type') || '', inhalt: await res.arrayBuffer() };
+  }));
+  const text = (url) => new TextDecoder().decode(dateien.find((d) => d.url === url).inhalt);
+  if (!MIT_FASSUNG.every((url) => text(url).includes(`'${VERSION}'`))) throw new Error('zwei Fassungen gemischt');
+  const schonDa = await caches.has(CACHE);
+  const cache = await caches.open(CACHE);
+  try {
+    await Promise.all(dateien.map((d) => cache.put(d.url, new Response(d.inhalt, { headers: { 'content-type': d.art } }))));
+  } catch (e) {
+    if (!schonDa) await caches.delete(CACHE);
+    throw e;
+  }
+}
+
+/* Nie auf Verdacht öffnen: caches.open() legte einen weggeräumten Vorrat leer wieder an, und er sähe aus, als wäre er da. */
+const imVorrat = (was) => caches.has(CACHE)
+  .then((da) => (da ? caches.open(CACHE).then((c) => c.match(was)) : undefined));
 
 /*
  * Installiert wird nur ein vollständiger Vorrat. Vorher ging eine fehlende
@@ -91,18 +134,7 @@ const frisch = (eingabe) => fetch(new Request(eingabe, { cache: 'reload' }));
  * zweier Fassungen, genau der Fehler aus C18.
  */
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.has(CACHE).then((schonDa) => caches.open(CACHE)
-    .then((cache) => Promise.all(SHELL.map((url) => frisch(url).then((res) => {
-      if (!res || !res.ok) throw new Error(`${url}: ${res ? res.status : 'keine Antwort'}`);
-      return cache.put(url, res);
-    }))))
-    .then(() => self.skipWaiting())
-    // Gescheitert: den halb gefüllten Vorrat dieser Fassung wegräumen – er
-    // lag sonst neben dem alten, bis irgendwann ein Update gelang (Runde 6:
-    // G1). Die Installation scheitert trotzdem, der alte Worker bleibt. Nur
-    // einen Vorrat, den diese Installation angelegt hat: Kam der Worker mit
-    // derselben VERSION noch einmal, ist es der Vorrat des laufenden.
-    .catch((e) => (schonDa ? Promise.reject(e) : caches.delete(CACHE).then(() => { throw e; })))));
+  event.waitUntil(fuellen().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -124,26 +156,35 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  const imVorrat = (req) => caches.open(CACHE).then((c) => c.match(req));
+  const seite = request.mode === 'navigate';
+  const stueck = url.origin + url.pathname;
 
-  // Keine 503 von GitHub Pages und keine Umleitung als Seite ausliefern,
-  // solange der Vorrat eine bessere hat.
-  const gut = (res) => res && res.ok && !res.redirected && res.type === 'basic';
-  const zuletztGut = () => imVorrat(request).then((hit) => hit || imVorrat('./index.html'));
+  // Die Fassung: Seite und Code aus demselben Vorrat. Bei einem Seitenaufruf
+  // ist gleich, was hinter ? steht; wer eine Datei mit ? holt, will sie frisch.
+  if (GEHOERT_DAZU.has(stueck) && (seite || !url.search)) {
+    event.respondWith(imVorrat(stueck).then((hit) => hit || frisch(request).then((res) => {
+      // Fehlt die Seite, ist der Vorrat weg (eine andere App im selben Ursprung
+      // hat ihn geräumt, oder der Browser brauchte Platz) oder leer wieder da:
+      // neu füllen.
+      if (seite && gut(res)) event.waitUntil(fuellen().catch(() => null));
+      return res;
+    })));
+    return;
+  }
 
   // Beide Wege lesen den Vorrat nur, keiner schreibt hinein (Runde 6: G1,
-  // siehe oben). Die Seite kommt weiter zuerst vom Netz, die Module aus dem
-  // Vorrat dieses Workers – fehlt dort eines, vom Netz, ohne es abzulegen.
-  if (request.mode === 'navigate') {
+  // siehe oben).
+  if (seite) {
+    const dieApp = () => imVorrat('./index.html');
     event.respondWith(
       frisch(request)
-        .then((res) => (gut(res) ? res : zuletztGut().then((hit) => hit || res)))
-        .catch(() => zuletztGut().then((hit) => hit || Response.error())),
+        .then((res) => (gut(res) ? res : dieApp().then((hit) => hit || res)))
+        .catch(() => dieApp().then((hit) => hit || Response.error())),
     );
     return;
   }
 
-  event.respondWith(imVorrat(request).then((hit) => hit || frisch(request)));
+  event.respondWith(frisch(request));
 });
 
 /*

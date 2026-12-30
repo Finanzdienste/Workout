@@ -56,9 +56,8 @@ Wer jeden zweiten Tag in den Kalender schaut, soll ihn dort haben. *Dashboard*
 und *Mehr* bleiben gesetzt – ohne das eine gibt es kein Training, ohne das
 andere keinen Weg zurück zu dieser Einstellung –, dazu bis zu drei weitere; mehr
 als fünf werden auf schmalen Handys zur Briefmarke. Die drei Standardreiter
-stehen zusätzlich fest im HTML: Seite und Skript können aus unterschiedlich
-alten Zwischenspeichern stammen, und eine leere Leiste mit einem älteren Skript
-wäre eine App ohne Navigation.
+stehen zusätzlich fest im HTML: Läuft das Skript einmal nicht an, ist die
+Leiste trotzdem da.
 
 | Tab | Inhalt |
 | --- | --- |
@@ -5857,10 +5856,73 @@ Langhantelrudern") und Ende, aber nicht die laufende Zeit: im Sekundentakt
 vorgelesen wäre der Timer unbenutzbar. Die Tabs verweisen mit `aria-controls`
 auf die Ansicht, die Ansicht mit `aria-labelledby` zurück auf den aktiven Tab.
 
+## Seite und Code aus einer Fassung (v306, 30.12.2026)
+
+> Claude, 30.12.2026, nach Tutto t6: *„‚Meine Apps‘ holt Updates noch auf
+> dieselbe anfällige Art, deine anderen Apps vermutlich auch. Soll ich das
+> dort auch beheben?"* – Tobi: *„Jo"*
+
+**Vorher** holte `sw.js` die Seite frisch aus dem Netz, `js/app.js` und alles
+andere aber aus dem Zwischenspeicher. Beim ersten Öffnen nach einem Update lief
+also die neue Seite mit dem alten Code, bis der neue Service Worker übernahm
+und die App neu lud. Das ging meistens gut. Hieß aber in der neuen Seite etwas
+anders, das der alte Code beim Start braucht, brach er ab, *bevor* er sich zum
+Neuladen anmeldete, und die App blieb bis zum zweiten Öffnen stehen. In Tutto
+ist genau das am 30.12. passiert; hier nachgestellt mit einer umbenannten
+`#tabbar`: „Cannot read properties of null", leere Seite. Dazu erneuerte der
+Service Worker jede Datei nebenbei einzeln – war ein Update unterwegs, lagen
+danach Dateien zweier Fassungen im selben Zwischenspeicher.
+
+**Jetzt** (alle drei Apps in diesem Repo: Workout, Mahlzeit v45, Schilddrüse
+v20; dazu Meine Apps a19, Boxenstopp, Freizeit und Body Check):
+
+- **Auch die Seite kommt aus dem Zwischenspeicher ihrer Fassung.** Was in
+  `SHELL` steht, liefert der Service Worker nur noch daraus. Die App geht
+  dadurch auch bei schlechtem Empfang sofort auf. Neue Fassungen kommen wie
+  bisher von selbst: Der Browser sieht beim Öffnen nach `sw.js`, der neue
+  Service Worker richtet sich im Hintergrund ein, die Seite lädt einmal neu.
+- **Eingerichtet wird nur eine ganze Fassung** (`fuellen()` in `sw.js`): erst
+  alles holen, dann prüfen, dass Seite und Code zu `VERSION` gehören, dann
+  ablegen. Fehlt eine Datei oder läuft die Auslieferung noch, bleibt die alte
+  Fassung. Bis v305 ging eine fehlende Datei still durch.
+- **Fehlt die Seite im Zwischenspeicher, füllt er sich neu** – eine andere App
+  unter derselben Adresse hat ihn weggeräumt, oder der Browser brauchte Platz.
+- **Handys mit einem Service Worker bis v305** bekommen die neue Seite noch von
+  dem alten. Das Skript ganz oben in `index.html` merkt das (im
+  Zwischenspeicher liegt noch eine ältere Fassung) und zeigt die alte Seite,
+  die zum alten Code gehört, bis der neue übernimmt. Es muss stehen bleiben:
+  Wer die App lange nicht geöffnet hat, kommt mit einem alten zurück.
+- **Sicherheitsnetz:** Läuft eine Fassung gar nicht an, lädt die Seite von
+  selbst neu, sobald die nächste da ist. Läuft sie, entscheidet die App.
+- **Einmal neu laden je Fassung, nicht je Sitzung.** Die installierte App
+  bleibt tagelang dieselbe Sitzung; kamen an einem Tag drei Fassungen, lud sie
+  nur für die erste von selbst neu.
+
+Die Fassung steht damit an drei Stellen, die zusammen hochgezählt werden:
+`VERSION` in `sw.js`, `APP_FASSUNG` in `js/app.js` und oben in `index.html`.
+`tools/pruefung/versionspflicht.py` lässt keine Abweichung durch, auch nicht in
+`mahlzeit/` und `schilddruese/`. Unter *Mehr → Fassung* steht weiter der Name
+des Zwischenspeichers.
+
+Zwei Dinge, die dabei auffielen: „App aktualisieren" fragt mit
+`index.html?probe=…`, ob der Server erreichbar ist – aus dem Zwischenspeicher
+beantwortet, hätte der Notausgang die App ohne Netz abgeräumt; eine Datei mit
+`?` gehört deshalb nicht zur Fassung (`test-datensicherheit` prüft es). Und
+`fuellen()` liest jede Antwort sofort ganz: Ungelesene halten ihre Verbindung
+fest, über HTTP/1.1 hat der Browser nur sechs je Server, und das Einrichten
+wartete auf sich selbst.
+
+Test: `tests/test-update.mjs`, `test-mz-update.mjs` und `test-sd-update.mjs`
+spielen Updates mit echtem Service Worker – von einem Worker alter Bauart, auf
+die nächste Fassung, eine halbe Auslieferung, ein weggeräumter
+Zwischenspeicher, ohne Netz, eine Fassung, die nicht anläuft. Gegen v305 rot.
+Der gemeinsame Teil `tests/update-probe.mjs` ist in allen Repos dieselbe Datei.
+
 ## Nach einer Aktualisierung
 
-Hier steckten zwei Fehler übereinander, und beide sind die Sorte, die man nur
-im echten Betrieb sieht.
+(Der Stand vor v306 – was seitdem gilt, steht im Abschnitt darüber.) Hier
+steckten zwei Fehler übereinander, und beide sind die Sorte, die man nur im
+echten Betrieb sieht.
 
 **Der Browser-Zwischenspeicher fütterte den Service Worker mit alten Dateien.**
 GitHub Pages liefert alles mit zehn Minuten Haltbarkeit aus. Ein gewöhnliches
@@ -12879,18 +12941,17 @@ Branch und den Ordner `/ (root)` wählen. Die App liegt dann unter
 startet sie dann ohne Browser-Leiste im Vollbild.
 
 Einmal geladen, läuft die Seite auch **ohne Netz** – `sw.js` legt Oberfläche und
-Plandaten im Browser ab. Seitenaufrufe gehen erst ans Netz und fallen bei
-Fehlschlag auf den Zwischenspeicher zurück, damit eine neue Fassung sofort
-ankommt, sobald Empfang besteht. Übrige Dateien kommen sofort aus dem
-Zwischenspeicher und werden im Hintergrund erneuert.
+Plandaten im Browser ab. Seite und Code kommen immer aus diesem
+Zwischenspeicher, und zwar aus derselben Fassung; eine neue richtet sich beim
+Öffnen im Hintergrund ein, danach lädt die App einmal neu („Seite und Code aus
+einer Fassung").
 
-Wichtig beim Ändern: `VERSION` in `sw.js` hochzählen, **sobald sich eine Datei
-aus der Liste `SHELL` ändert** – nicht nur, wenn eine dazukommt oder wegfällt,
-wie hier früher stand. Übrige Dateien kommen aus dem Zwischenspeicher; bleibt
-die Version stehen, läuft beim ersten Öffnen nach einem Update ein frisches
-`index.html` mit einem alten `app.js`. `tools/pruefung/versionspflicht.py`
-prüft das gegen den ausgelieferten Stand – im Commit-Haken, in
-`npm run pruefen` und in CI.
+Wichtig beim Ändern: `VERSION` in `sw.js`, `APP_FASSUNG` in `js/app.js` und die
+Fassung oben in `index.html` zusammen hochzählen, **sobald sich eine Datei aus
+der Liste `SHELL` ändert** – nicht nur, wenn eine dazukommt oder wegfällt, wie
+hier früher stand. Bleibt die Version stehen, bekommt kein Handy die Änderung.
+`tools/pruefung/versionspflicht.py` prüft das gegen den ausgelieferten Stand –
+im Commit-Haken, in `npm run pruefen` und in CI.
 
 ### Das Symbol auf dem Startbildschirm
 

@@ -2564,3 +2564,11 @@ try {
     meldung(gemerkt);
   }
 } catch { /* ohne Sitzungsspeicher eben nicht */ }
+
+/*
+ * Bis hierher gekommen: Diese Fassung läuft (v20). Damit weiß index.html beim
+ * nächsten Start, dass Seite und Module zusammenpassen, und muss nicht erst
+ * im Vorrat nachsehen.
+ */
+if (window.SEITE) window.SEITE.laeuft = true;
+try { localStorage.setItem('schilddruese.fassung', rk.APP_FASSUNG); } catch { /* dann sieht sie eben jedes Mal nach */ }

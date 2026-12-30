@@ -150,7 +150,9 @@ check(!ohneUhrText.includes('Wann gegessen wurde') && ohneUhrText.includes('Tag 
 const o = await oeffne({ tag: BIS, zeit: '18:00', wieEcht: true, stand: { ...STAND, hinweise: { willkommen: BIS, sportNeu: BIS, uhrSpaeter: BIS, wochenblick: BIS, luecke: BIS } } });
 const p = o.page;
 const draussen = [];
-p.on('request', (r) => { if (!r.url().startsWith('http://127.0.0.1')) draussen.push(r.url()); });
+// Ob die KI eingerichtet ist, fragt die App 800 ms nach jedem Öffnen – das gehört nicht zum Protokoll und kam hier je nach Tempo noch mit hinein.
+const kiFrage = (r) => r.method() === 'GET' && /\/mahlzeit-ki$/.test(r.url());
+p.on('request', (r) => { if (!r.url().startsWith('http://127.0.0.1') && !kiFrage(r)) draussen.push(r.url()); });
 await p.click('#protokoll-knopf');
 await p.click('[data-tun="protokoll-zeitraum"][data-z="14"]');
 const ueberblick = await p.locator('#protokoll-ueberblick').innerText();

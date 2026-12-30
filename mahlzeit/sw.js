@@ -8,20 +8,27 @@
  *
  * Gebaut wie schilddruese/sw.js, mit deren Lehren:
  *
- *   Seitenaufrufe   erst Netz, ohne Netz der Vorrat.
- *   Alles andere    aus dem Vorrat, nur was dort fehlt vom Netz.
+ *   Die Fassung     (SHELL) Seite wie Code nur aus dem Vorrat dieser Fassung;
+ *                   vom Netz nur, wenn der Vorrat weg ist.
+ *   Andere Seiten   im Ordner: erst Netz, ohne Netz die App.
+ *   Alles andere    vom Netz.
+ *
+ * Bis v44 kam die Seite frisch vom Netz und nur der Code aus dem Vorrat: Beim
+ * ersten Öffnen nach einem Update lief die neue Seite mit altem Code (README
+ * „Seite und Code aus einer Fassung“).
  *
  * Den Vorrat füllt nur die Installation, nie ein Abruf – sonst mischen sich
  * nach einem abgebrochenen Update Module zweier Fassungen, und die App
  * startet nicht mehr. Und die Installation gelingt nur ganz oder gar nicht:
- * Fehlt eine Datei, bleibt der alte Worker mit seinem vollständigen Vorrat.
+ * Fehlt eine Datei oder passen Seite und Code nicht zu VERSION, bleibt der
+ * alte Worker mit seinem vollständigen Vorrat.
  *
  * VERSION bei jeder Änderung an einer Datei aus SHELL hochzählen; dieselbe
- * Fassung steht als FASSUNG in js/app.js (tests/test-mz-offline.mjs
- * vergleicht beide).
+ * Fassung steht als FASSUNG in js/app.js und oben in index.html
+ * (tests/test-mz-offline.mjs vergleicht alle drei).
  */
 
-const VERSION = 'v44';
+const VERSION = 'v45';
 const CACHE = `mahlzeit-${VERSION}`;
 /*
  * Bilder der Vorkochen-Rezepte (v30) liegen bei Boxenstopp im selben
@@ -65,18 +72,45 @@ const SHELL = [
   './manifest.webmanifest',
 ];
 
+const GEHOERT_DAZU = new Set(SHELL.map((url) => new URL(url, self.location).href));
+/* Darin steht die Fassung als Text; daran erkennt fuellen(), dass alles aus derselben Auslieferung ist. */
+const MIT_FASSUNG = ['./', './index.html', './js/app.js'];
+
 /* Am Zwischenspeicher des Browsers vorbei: GitHub Pages gibt zehn Minuten Haltbarkeit. */
 const frisch = (eingabe) => fetch(new Request(eingabe, { cache: 'reload' }));
+const gut = (res) => res && res.ok && !res.redirected && res.type === 'basic';
+
+/*
+ * Erst alles holen und prüfen, dann ablegen: Ein Vorrat ist ganz da oder gar
+ * nicht. Jede Datei wird gleich ganz gelesen – eine ungelesene Antwort hält
+ * ihre Verbindung fest, und über HTTP/1.1 hat der Browser nur sechs je
+ * Server; dann wartete das Einrichten auf sich selbst.
+ */
+async function fuellen() {
+  const dateien = await Promise.all(SHELL.map(async (url) => {
+    const res = await frisch(url);
+    if (!gut(res)) throw new Error(`${url}: ${res ? res.status : 'keine Antwort'}`);
+    return { url, art: res.headers.get('content-type') || '', inhalt: await res.arrayBuffer() };
+  }));
+  const text = (url) => new TextDecoder().decode(dateien.find((d) => d.url === url).inhalt);
+  if (!MIT_FASSUNG.every((url) => text(url).includes(`'${VERSION}'`))) throw new Error('zwei Fassungen gemischt');
+  const schonDa = await caches.has(CACHE);
+  const cache = await caches.open(CACHE);
+  try {
+    await Promise.all(dateien.map((d) => cache.put(d.url, new Response(d.inhalt, { headers: { 'content-type': d.art } }))));
+  } catch (e) {
+    if (!schonDa) await caches.delete(CACHE);
+    throw e;
+  }
+}
+
+/* Nie auf Verdacht öffnen: caches.open() legte einen weggeräumten Vorrat leer wieder an, und er sähe aus, als wäre er da. */
+const imVorrat = (was) => caches.has(CACHE)
+  .then((da) => (da ? caches.open(CACHE).then((c) => c.match(was)) : undefined));
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.has(CACHE).then((schonDa) => caches.open(CACHE)
-    .then((cache) => Promise.all(SHELL.map((url) => frisch(url).then((res) => {
-      if (!res || !res.ok) throw new Error(`${url}: ${res ? res.status : 'keine Antwort'}`);
-      return cache.put(url, res);
-    }))))
-    .then(() => self.skipWaiting())
-    // Gescheitert: den halb gefüllten Vorrat wegräumen, der alte Worker bleibt.
-    .catch((e) => (schonDa ? Promise.reject(e) : caches.delete(CACHE).then(() => { throw e; })))));
+  // Gescheitert heißt: Der alte Worker bleibt, der Browser versucht es wieder.
+  event.waitUntil(fuellen().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -107,19 +141,32 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const imVorrat = (req) => caches.open(CACHE).then((c) => c.match(req));
-  const gut = (res) => res && res.ok && !res.redirected && res.type === 'basic';
-  const zuletztGut = () => imVorrat(request).then((hit) => hit || imVorrat('./index.html'));
+  const seite = request.mode === 'navigate';
+  const stueck = url.origin + url.pathname;
 
-  if (request.mode === 'navigate') {
+  // Die Fassung: Seite und Code aus demselben Vorrat. Bei einem Seitenaufruf
+  // ist gleich, was hinter ? steht; wer eine Datei mit ? holt, will sie frisch.
+  if (GEHOERT_DAZU.has(stueck) && (seite || !url.search)) {
+    event.respondWith(imVorrat(stueck).then((hit) => hit || frisch(request).then((res) => {
+      // Fehlt die Seite, ist der Vorrat weg (eine andere App im selben Ursprung
+      // hat ihn geräumt, oder der Browser brauchte Platz) oder leer wieder da:
+      // neu füllen.
+      if (seite && gut(res)) event.waitUntil(fuellen().catch(() => null));
+      return res;
+    })));
+    return;
+  }
+
+  if (seite) {
+    const dieApp = () => imVorrat('./index.html');
     event.respondWith(
       frisch(request)
-        .then((res) => (gut(res) ? res : zuletztGut().then((hit) => hit || res)))
-        .catch(() => zuletztGut().then((hit) => hit || Response.error())),
+        .then((res) => (gut(res) ? res : dieApp().then((hit) => hit || res)))
+        .catch(() => dieApp().then((hit) => hit || Response.error())),
     );
     return;
   }
-  event.respondWith(imVorrat(request).then((hit) => hit || frisch(request)));
+  event.respondWith(frisch(request));
 });
 
 /*

@@ -30,7 +30,7 @@ import * as FU from './fuehrung.js';
 import * as B from './bericht.js';
 import { berichtPdf } from './bericht-pdf.js';
 
-export const FASSUNG = 'v44';
+export const FASSUNG = 'v45';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -4554,3 +4554,8 @@ zeige();
   if (b) oeffneEbene({ art: 'wochenblick', b, vonSelbst: true });
 }
 document.documentElement.dataset.bereit = '1';
+
+// v45: Bis hierher gekommen – diese Fassung läuft. Damit weiß index.html beim nächsten Start, dass Seite und Code
+// zusammenpassen, und dass die App selbst entscheidet, wann sie für eine neue Fassung neu lädt.
+if (window.SEITE) window.SEITE.laeuft = true;
+try { localStorage.setItem('mahlzeit.fassung', FASSUNG); } catch { /* dann sieht sie eben jedes Mal nach */ }

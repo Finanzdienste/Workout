@@ -79,7 +79,8 @@ offline funktionieren.“ Das gilt für jede Änderung und jede neue Funktion:
   `schilddruese/README.md`.
 - **`mahlzeit/`** (seit v264): Kalorien, Hafertage, Gewicht und Blutzucker für
   einen Arbeitskollegen von Tobi – ohne Fragen beim Start. Eigener Service
-  Worker (`VERSION` dort und `FASSUNG` in `js/app.js` zusammen hochzählen),
+  Worker (`VERSION` dort, `FASSUNG` in `js/app.js` und die Fassung oben in
+  `index.html` zusammen hochzählen),
   eigene Tests (`tests/test-mz-*.mjs`), Regeln in `mahlzeit/README.md`. Werte
   werden bewusst nicht bewertet (geht an einen Dritten).
 - **`apps/`**: nur noch eine Weiterleitung; *Meine Apps* (Tobis Übersicht,
@@ -137,8 +138,16 @@ offline funktionieren.“ Das gilt für jede Änderung und jede neue Funktion:
    verlinken, den neuen Test hineinkopieren, dort laufen lassen.
 4. README: Abschnitt mit Tobis Zitat, „(vNNN)“ in der Überschrift oder im
    ersten Satz.
-5. `const VERSION = 'vNNN'` in `sw.js` hochzählen (`versionspflicht.py` prüft
-   das, sobald eine Datei geändert ist, die der Service Worker vorhält).
+5. `const VERSION = 'vNNN'` in `sw.js`, `APP_FASSUNG` in `js/app.js` und die
+   Fassung oben in `index.html` zusammen hochzählen, danach `build-single.py`
+   (`versionspflicht.py` prüft das, sobald eine Datei geändert ist, die der
+   Service Worker vorhält, und lässt keine Abweichung zwischen den dreien
+   durch; in `schilddruese/` steht die mittlere in `js/rueckkanal.js`). Weicht
+   eine ab, richtet sich das Update auf keinem Handy ein. Wer an `sw.js`, am
+   Kopf von `index.html` oder am Start der App etwas ändert, lässt
+   `tests/test-update.mjs` (`test-mz-update`, `test-sd-update`) laufen und
+   prüft nach dem Veröffentlichen mit einem Browser, der die vorige Fassung
+   schon hat – ein frischer merkt nichts.
 6. Prüfen: `sh tools/pruefung/tore.sh`, `npm run lint`, die betroffenen Tests;
    bei Änderungen an `js/app.js`, `js/store.js` oder `js/plan.js` die volle
    Suite.
@@ -235,6 +244,15 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (30.12.2026)
+- Workout v306, Mahlzeit v45, Schilddrüse v20: **Seite und Code immer aus
+  derselben Fassung.** Bis dahin kam die Seite frisch vom Netz und der Code aus
+  dem Zwischenspeicher; beim ersten Öffnen nach einem Update passte beides
+  nicht immer zusammen (in Tutto am 30.12. eine tote Startseite). Tobi: „Jo"
+  auf den Vorschlag, es in allen Apps zu beheben. README „Seite und Code aus
+  einer Fassung", Tests `test-update`, `test-mz-update`, `test-sd-update`
+  (gemeinsam: `tests/update-probe.mjs`, in Apps, Workout, Boxenstopp, Freizeit
+  und Bauchbuch dieselbe Datei). Das Skript ganz oben in den drei `index.html`
+  stehen lassen: Es fängt Handys mit alten Service Workern ab.
 - Workout v305: **Beide Kurzhanteln: zwei verschiedene Stapel, gleich
   schwer.** Tobi am 30.12. (Bodenpresse 11,5 kg je Hand, + gesperrt, „zu
   leicht"): „Man kann doch die 5 kg Scheiben … auf die eine Seite und 2x2,5
@@ -681,9 +699,9 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Check misst mit Absicht nichts, Boxenstopp ist blind für Amy und Marielle.
   Supabase: `apps_uebersicht`, `apps_tag` mit Triggern auf `nutzung`,
   `sd_geraete`, `freizeit_person`, `freizeit_bock` (eingespielt am 25.11.).
-  Gefunden: Die Worker von Frag mal (Amy) und Body Check (Bauchbuch) löschen
-  beim Aktivieren alle fremden Vorräte im Ursprung – offen (README „Meine
-  Apps“). Meine Apps a2: Tobi hatte das Passwort der Übersichten vergessen –
+  Gefunden: Die Worker von Frag mal (Amy) und Body Check (Bauchbuch) löschten
+  beim Aktivieren alle fremden Vorräte im Ursprung – beide behoben (Body Check
+  am 30.12. mit v44), nur Saga tut es noch. Meine Apps a2: Tobi hatte das Passwort der Übersichten vergessen –
   am 25.11. neu gesetzt, in `admin_liste()` steht nur noch die Prüfsumme
   (README „Passwort vergessen“). Das Passwort nie ins Repo oder in Notizen.
   Meine Apps a3: bei Body Check das Tagebuch, das Amy nach „Ja, teilen“ teilt

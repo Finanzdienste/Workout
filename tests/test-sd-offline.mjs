@@ -47,6 +47,9 @@ const fehlt = module.filter((f) => !shell.includes(`js/${f}`));
 check(!fehlt.length, `jedes Modul unter schilddruese/js steht in SHELL${fehlt.length ? ` – es fehlen: ${fehlt.join(', ')}` : ''}`);
 const tot = shell.filter((f) => f && !existsSync(path.join(ORDNER, f)));
 check(!tot.length, `jeder Eintrag in SHELL gibt es als Datei${tot.length ? ` – nicht da: ${tot.join(', ')}` : ''}`);
+const fassungen = [['js/rueckkanal.js', /APP_FASSUNG = '([^']+)'/], ['index.html', /var SEITE = \{ fassung: '([^']+)'/]]
+  .map(([datei, m]) => [datei, readFileSync(path.join(ORDNER, datei), 'utf8').match(m)?.[1]]);
+check(fassungen.every(([, f]) => f === version), `die Fassung ist überall ${version} (sw.js${fassungen.map(([d, f]) => `, ${d} ${f}`).join('')})`);
 check(shell.includes('css/styles.css') && shell.includes('manifest.webmanifest') && shell.includes('index.html'), 'Seite, Stil und Manifest stehen im Vorrat');
 const kaputt = [];
 module.forEach((f) => {
@@ -129,6 +132,7 @@ check(fehler.length === 0, `keine Fehler in der Seite${fehler.length ? `: ${fehl
  * den übrigen passt.
  */
 const UPDATE_PORT = 8113;
+const MIT_FASSUNG = ['/schilddruese/sw.js', '/schilddruese/index.html', '/schilddruese/js/rueckkanal.js'];
 /*
  * Runde 4 (E25, E26) nutzt denselben Server weiter: `fassung` liefert einen
  * Worker mit eigener VERSION, `fehlt` beantwortet eine Datei mit 503 (Abbruch
@@ -158,14 +162,11 @@ const updateServer = createServer((req, res) => {
     res.writeHead(200, { 'content-type': TYPEN[path.extname(datei)] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(inhalt);
   };
-  if (lage.fassung && rel === '/schilddruese/sw.js') {
-    inhalt = inhalt.replace(/const VERSION = '([^']+)'/, `const VERSION = '$1-${lage.fassung}'`);
-    setTimeout(senden, 300);
-    return;
-  }
-  if (lage.update && rel === '/schilddruese/sw.js') {
-    inhalt = inhalt.replace(/const VERSION = '([^']+)'/, "const VERSION = '$1-neu'");
-    setTimeout(senden, 1500);
+  // Eine neue Fassung steht seit v20 an drei Stellen – sonst richtet der Worker sie nicht ein.
+  const zusatz = lage.fassung || (lage.update ? 'neu' : null);
+  if (zusatz && MIT_FASSUNG.includes(rel)) inhalt = String(inhalt).replaceAll(`'${version}'`, `'${version}-${zusatz}'`);
+  if (zusatz && rel === '/schilddruese/sw.js') {
+    setTimeout(senden, lage.fassung ? 300 : 1500);
     return;
   }
   if (lage.update && rel === '/schilddruese/js/dosis.js' && !lage.unpassend) {

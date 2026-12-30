@@ -136,6 +136,15 @@ const bildschirmzeitDurchLink = bildschirmzeitStarten('workout', { meldung: (tex
  * Laden aus, welche gilt – PLAN, TARGET und REST kommen von dort und meinen
  * überall dasselbe. Der Wechsel lädt die Seite neu, siehe 'set-focus'. */
 
+/*
+ * Die Fassung dieses Skripts – dieselbe wie VERSION in sw.js und die oben in
+ * index.html; tools/pruefung/versionspflicht.py lässt keine Abweichung durch.
+ * Daran erkennt der Service Worker, dass Seite und Code zusammengehören
+ * (README „Seite und Code aus einer Fassung"). Unter Mehr → Fassung steht
+ * weiter der Name des Zwischenspeichers, also was wirklich ausgeliefert wird.
+ */
+const APP_FASSUNG = 'v306';
+
 const view = document.getElementById('view');
 const tabbar = document.getElementById('tabbar');
 const toastEl = document.getElementById('toast');
@@ -11068,17 +11077,19 @@ function uhrGedeckelt(vorher, wo) {
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   // Nach einer neuen Fassung einmal neu laden.
   //
-  // Der Service Worker holt Seitenaufrufe aus dem Netz, alles andere zuerst
-  // aus dem Zwischenspeicher. Direkt nach einer Aktualisierung trifft damit
-  // ein frisches index.html auf altes app.js und data.js – dann steht in der
-  // Tabbar ein Tab, den das alte Skript nicht kennt, und im Kopf die
-  // Einheitenzahl des alten Plans. Übernimmt der neue Service Worker die
-  // Seite, ist alles Weitere frisch; ein Neuladen holt es sofort.
+  // Seite und Code kommen beide aus dem Vorrat einer Fassung (sw.js, seit
+  // v306). Die neue richtet sich im Hintergrund ein; übernimmt ihr Service
+  // Worker die Seite, holt ein Neuladen sie sofort. Bis v305 war es nötiger:
+  // Da traf direkt nach einer Aktualisierung ein frisches index.html auf altes
+  // app.js und data.js – in der Tabbar stand ein Tab, den das alte Skript nicht
+  // kannte, und im Kopf die Einheitenzahl des alten Plans.
   //
   // Nur wenn vorher schon einer die Seite hatte: bei der allerersten
   // Installation greift `clients.claim()` ebenfalls, und ein Neuladen wäre
-  // dort unnötig. Und nur einmal je Sitzung, damit ein kaputter Service
-  // Worker die Seite nicht in eine Schleife schickt.
+  // dort unnötig. Und nur einmal je Fassung, damit ein kaputter Service
+  // Worker die Seite nicht in eine Schleife schickt. Bis v305 galt „einmal je
+  // Sitzung" – die installierte App bleibt aber tagelang dieselbe Sitzung, und
+  // jede weitere Fassung kam dann erst beim übernächsten Öffnen.
   const hadController = !!navigator.serviceWorker.controller;
   // Die Fassung fürs Diagnoseprotokoll nachziehen, sobald ein Worker aktiviert
   // ist oder die Seite übernimmt: Dann steht sein Zwischenspeicher. Nach „App
@@ -11094,11 +11105,12 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       return;
     }
     try {
-      if (sessionStorage.getItem('workout.reloaded')) {
+      const schon = (sessionStorage.getItem('workout.reloaded') || '').split(',').filter(Boolean);
+      if (schon.includes(APP_FASSUNG)) {
         notieren('sw', { was: 'controllerchange', reload: false, grund: 'schon einmal' }, true);
         return;
       }
-      sessionStorage.setItem('workout.reloaded', '1');
+      sessionStorage.setItem('workout.reloaded', [...schon, APP_FASSUNG].join());
     } catch {
       notieren('sw', { was: 'controllerchange', reload: false, grund: 'kein speicher' }, true);
       return;   // ohne Speicher lieber gar nicht neu laden als endlos
@@ -11112,7 +11124,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.addEventListener('message', (e) => {
     notieren('sw', { was: 'nachricht', typ: e.data && e.data.typ });
   });
-  window.addEventListener('load', () => {
+  const anmelden = () => {
     navigator.serviceWorker.register('./sw.js').then((reg) => {
       // Ohne Registrierung zurück – ein Browser, der Worker sperrt, ohne es zu sagen.
       if (!reg) {
@@ -11134,7 +11146,10 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       // Kein Offline-Betrieb, aber die App läuft normal weiter.
       notieren('sw', { was: 'fehler', name: e && e.name, msg: e && e.message }, true);
     });
-  });
+  };
+  // Startet index.html dieses Skript erst nach dem Nachsehen im Vorrat, ist
+  // „load" womöglich schon vorbei.
+  if (document.readyState === 'complete') anmelden(); else window.addEventListener('load', anmelden);
 }
 
 // Hat jemand einen Stand geschickt? Steht im Anker der Adresse und wird dort
@@ -11579,3 +11594,14 @@ tickRest(); // eine Pause, die einen Neustart der Seite überdauert hat
 if (store.getState().rest) armRest();
 // Bleibt die App offen, sieht sie um Mitternacht selbst nach (tagesUhrStellen()).
 tagesUhrStellen();
+
+/*
+ * Bis hierher gekommen: Diese Fassung läuft. Damit weiß index.html beim
+ * nächsten Start, dass Seite und Code zusammenpassen, und dass die App selbst
+ * entscheidet, wann sie für eine neue Fassung neu lädt. Die Einzeldatei
+ * (dist/workout.html) hat keine SEITE – sie aktualisiert sich nicht.
+ */
+if (window.SEITE) {
+  window.SEITE.laeuft = true;
+  try { localStorage.setItem('workout.fassung', APP_FASSUNG); } catch { /* dann sieht sie eben jedes Mal nach */ }
+}

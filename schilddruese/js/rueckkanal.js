@@ -55,13 +55,14 @@ import { heuteISO, istISO } from './datum.js';
 export const BETREIBER = 'Tobi';
 
 /*
- * Die Fassung der App, die gemeldet wird – dieselbe wie VERSION in sw.js,
- * beide zusammen hochzählen (tests/test-sd-rueckkanal.mjs vergleicht sie).
+ * Die Fassung der App, die gemeldet wird – dieselbe wie VERSION in sw.js und
+ * oben in index.html, alle drei zusammen hochzählen
+ * (tests/test-sd-offline.mjs vergleicht sie).
  * Eine Konstante statt einer Frage an den Service Worker: Sie kommt aus
  * demselben Vorrat wie der übrige Code, nennt also genau die Fassung, die
  * gerade läuft – auch ohne Worker und ohne Warten auf seine Antwort.
  */
-export const APP_FASSUNG = 'v19';
+export const APP_FASSUNG = 'v20';
 
 /*
  * Das Supabase-Projekt der Workout-App (dort js/config.js). Adresse und

@@ -3,7 +3,8 @@
  *
  * Erst ohne Browser: Jede Datei der App steht in SHELL (mahlzeit/sw.js),
  * jeder Eintrag dort gibt es, jeder Import zeigt auf eine vorhandene Datei,
- * und VERSION passt zu FASSUNG in js/app.js. Dann im Browser, mit eigenem
+ * und VERSION passt zu FASSUNG in js/app.js und in index.html. Dann im
+ * Browser, mit eigenem
  * Server, der wirklich ausgeht (Playwrights Offline-Schalter schneidet den
  * Service Worker nicht ab, siehe test-sd-offline.mjs):
  *
@@ -44,6 +45,8 @@ module.forEach((f) => {
 check(!kaputt.length, `jeder Import zeigt auf eine vorhandene Datei${kaputt.length ? `: ${kaputt.join(', ')}` : ''}`);
 const fassung = readFileSync(path.join(ORDNER, 'js', 'app.js'), 'utf8').match(/export const FASSUNG = '([^']+)'/)?.[1];
 check(fassung === version, `FASSUNG in js/app.js (${fassung}) = VERSION in sw.js (${version})`);
+const seitenFassung = readFileSync(path.join(ORDNER, 'index.html'), 'utf8').match(/var SEITE = \{ fassung: '([^']+)'/)?.[1];
+check(seitenFassung === version, `die Fassung oben in index.html (${seitenFassung}) = VERSION in sw.js (${version})`);
 const manifest = JSON.parse(readFileSync(path.join(ORDNER, 'manifest.webmanifest'), 'utf8'));
 check(manifest.icons.every((i) => existsSync(path.join(ORDNER, i.src))), 'jedes Symbol aus dem Manifest gibt es');
 check(manifest.start_url === '.' && manifest.scope === '.' && manifest.lang === 'de', 'Manifest: deutsch, startet und gilt im eigenen Ordner');
