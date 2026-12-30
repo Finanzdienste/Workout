@@ -102,8 +102,14 @@ check(knapp.einzeln.length > 1,
 // aufzusteckbar – erreichbar bleibt nur die leere Stange. raste() schnappte
 // daraufhin **jedes** gewünschte Gewicht darauf: aus 12 kg Schulterdrücken
 // wurden 0. Die App hätte behauptet, er könne nichts heben.
+//
+// Seit v305 hat genau dieser Satz doch ein Raster: Die vier Seiten müssen
+// gleich schwer sein, nicht gleich bestückt (unten, Abschnitt 1e) – 5 kg je
+// Hand sind eine Seite 2,5, die andere 2 + 0,5. Ohne Raster bleibt ein Satz,
+// in dem keine zwei Stapel gleich schwer sind.
 const echterSatz = { stange: { kh: null, sz: null, lh: null },
   scheiben: [[0.5, 2], [1.25, 2], [2, 2], [2.5, 2], [4, 2], [5, 2], [10, 2], [20, 2]] };
+const ohneRaster = { stange: { kh: null, sz: null, lh: null }, scheiben: [[1.25, 2], [5, 2], [20, 2]] };
 const mangel = await page.evaluate(async (satz) => {
   const s = await import('./js/scheiben.js');
   return {
@@ -113,16 +119,95 @@ const mangel = await page.evaluate(async (satz) => {
     // Zum Vergleich: dort, wo es wirklich etwas zu wählen gibt, rastet es weiter.
     einzeln: s.raste(12, 'goblet', satz),
   };
-}, echterSatz);
+}, ohneRaster);
 console.log('     Mangel-Fall:', JSON.stringify(mangel));
 check(mangel.paar.length === 1,
-  `mit zwei Scheiben je Größe gibt es für ein Paar genau eine Möglichkeit (${JSON.stringify(mangel.paar)})`);
+  `mit zwei Scheiben je Größe und keinen gleich schweren Stapeln gibt es für ein Paar genau eine Möglichkeit (${JSON.stringify(mangel.paar)})`);
 check(mangel.rasteZwoelf === null,
   `und darauf wird nicht gerastet, sondern gar nicht (${mangel.rasteZwoelf}) – sonst würden aus 12 kg 0`);
 check(mangel.schrittHoch === null,
   'auch der +-Knopf greift dort nicht ins Leere, sondern rechnet frei weiter');
 check(typeof mangel.einzeln === 'number' && mangel.einzeln > 0,
   `wo es etwas zu wählen gibt, rastet es weiter (eine Hantel: ${mangel.einzeln})`);
+
+// --- 1e. Beide Kurzhanteln: zwei verschiedene Stapel, gleich schwer (v305) ---
+//
+//     „Man kann doch die 5 kg Scheiben bei ner Hantel auf die eine Seite und
+//      2x2,5 auf die andere Seite machen. Hast du die Variante schon
+//      berücksichtigt?" (Tobi, 30.12.2026)
+//
+// Sein Vorrat: 4× 1,25, 4× 2, 4× 2,5, 2× 5, 2× 10. Bis v304 war bei 11,5 kg je
+// Hand Schluss – von den 5ern und 10ern gibt es keine vier.
+const zweiStapel = await page.evaluate(async (echter) => {
+  const s = await import('./js/scheiben.js');
+  const satz = s.normSatz({ scheiben: [[1.25, 4], [2, 4], [2.5, 4], [5, 2], [10, 2]] });
+  const liste = s.erreichbar('dumbbells', satz);
+  const summe = (x) => x.reduce((a, [w, k]) => a + w * k, 0);
+  // Jede Zahl der Liste hat eine Belegung, sie wiegt, was sie soll, auf allen
+  // vier Seiten, und sie braucht nicht mehr Scheiben, als daliegen.
+  const faul = liste.filter((kg) => {
+    const b = s.belegung(kg, 'dumbbells', satz);
+    if (!b) return true;
+    const seiten = b.seiten || [b, b];
+    if (seiten.some((x) => Math.abs(2 * summe(x) - kg) > 1e-9)) return true;
+    const je = s.scheibenJe(b, 'dumbbells');
+    return satz.scheiben.some(([w, n]) => (je.get(w) || 0) > n);
+  });
+  // Gegenprobe ohne die Rechnung: alle Paare (Stapel A, Stapel B) aufzählen.
+  const roh = new Set();
+  const geh = (i, a, b) => {
+    if (i === satz.scheiben.length) { if (Math.abs(a - b) < 1e-9) roh.add(2 * a); return; }
+    const [w, n] = satz.scheiben[i];
+    for (let ka = 0; 2 * ka <= n; ka++) for (let kb = 0; 2 * (ka + kb) <= n; kb++) geh(i + 1, a + ka * w, b + kb * w);
+  };
+  geh(0, 0, 0);
+  const gross = s.normSatz({ scheiben: [[1.25, 20], [2.5, 20], [5, 20], [10, 20], [15, 20], [20, 20]] });
+  const t0 = performance.now();
+  const grossListe = s.erreichbar('dumbbells', gross);
+  return {
+    liste, einfach: s.erreichbar('dumbbells', satz, true), faul,
+    roh: [...roh].sort((x, y) => x - y),
+    zehn: s.belegung(10, 'dumbbells', satz), text: s.belegungText(14, 'dumbbells', satz),
+    gleich: s.belegung(11.5, 'dumbbells', satz), gleichText: s.belegungText(11.5, 'dumbbells', satz),
+    fuenfzehn: s.belegung(15, 'dumbbells', satz),
+    hoch: s.nachbar(11.5, 1, 'dumbbells', satz, 0.5), rasteEinfach: s.raste(13, 'dumbbells', satz, true), raste: s.raste(13, 'dumbbells', satz),
+    echter: s.erreichbar('dumbbells', s.normSatz(echter)), echterFuenf: s.belegung(5, 'dumbbells', s.normSatz(echter)),
+    // Im Wechsel: 14 kg je Hand brauchen alle vier 2er – für 3,25 kg auf der
+    // Brust (2 + 1,25) bleibt keine. Mit 2 kg weniger an den Hanteln schon.
+    mitCrunch: s.zusammen([['dumbbells', 14], ['plate', 3.25]], satz),
+    mitCrunchLeicht: s.zusammen([['dumbbells', 10], ['plate', 3.25]], satz),
+    paarLeicht: s.zusammenBelegung([['dumbbells', 10], ['plate', 3.25]], satz),
+    // Was gleich bestückt zusammengeht, bleibt gleich bestückt.
+    paarGleich: s.zusammenBelegung([['dumbbells', 5], ['plate', 2]], satz),
+    grossAnzahl: grossListe.length, grossGleich: s.erreichbar('dumbbells', gross, true).length, ms: performance.now() - t0,
+  };
+}, echterSatz);
+console.log('     zwei Stapel:', JSON.stringify(zweiStapel));
+check(zweiStapel.einfach.at(-1) === 11.5 && [10, 12.5, 14, 16.5, 20, 26.5].every((kg) => zweiStapel.liste.includes(kg)),
+  `Tobis Vorrat: gleich bestückt bis ${zweiStapel.einfach.at(-1)} kg, mit zwei Stapeln ${zweiStapel.liste.filter((kg) => kg > 11.5).join(' · ')} kg je Hand`);
+check(JSON.stringify(zweiStapel.liste) === JSON.stringify(zweiStapel.roh),
+  'die Liste ist genau die, die das Aufzählen aller Stapelpaare ergibt');
+check(zweiStapel.faul.length === 0,
+  `jede Zahl der Liste hat eine Belegung, die aufgeht und nur nimmt, was daliegt (${zweiStapel.faul.join(', ') || 'alle'})`);
+check(JSON.stringify(zweiStapel.zehn) === JSON.stringify({ seiten: [[[5, 1]], [[2.5, 2]]] }),
+  `10 kg je Hand: eine Seite der 5er, die andere zwei 2,5er (${JSON.stringify(zweiStapel.zehn)})`);
+check(zweiStapel.text === 'beide Hanteln: eine Seite 1× 5 + 1× 2 kg, andere Seite 2× 2,5 + 1× 2 kg',
+  `und so steht es da: „${zweiStapel.text}"`);
+check(Array.isArray(zweiStapel.gleich) && /^je Seite .* \(beide Hanteln\)$/.test(zweiStapel.gleichText),
+  `was gleich bestückt geht, bleibt es: 11,5 kg „${zweiStapel.gleichText}"`);
+check(zweiStapel.fuenfzehn === null && zweiStapel.hoch === 12.5,
+  `15 kg gehen auch so nicht, und + führt von 11,5 auf ${zweiStapel.hoch}`);
+check(zweiStapel.rasteEinfach === 11.5 && zweiStapel.raste === 12.5,
+  `ein Vorschlag der App bleibt beim einfachen Aufbau (13 → ${zweiStapel.rasteEinfach}), der Knopf nimmt beide (13 → ${zweiStapel.raste})`);
+check(zweiStapel.echter.length > 1 && JSON.stringify(zweiStapel.echterFuenf) === JSON.stringify({ seiten: [[[2.5, 1]], [[2, 1], [0.5, 1]]] }),
+  `der Satz mit je zwei Scheiben hat damit ein Raster (${zweiStapel.echter.join(' · ')}): 5 kg sind 2,5 | 2 + 0,5`);
+check(zweiStapel.mitCrunch === false && zweiStapel.mitCrunchLeicht === true
+  && zweiStapel.paarLeicht && !!zweiStapel.paarLeicht[0].seiten && JSON.stringify(zweiStapel.paarLeicht[1]) === '[[2,1],[1.25,1]]',
+  'im Wechsel zählt jede Scheibe einmal: 14 kg je Hand und 3,25 kg auf der Brust gehen nicht zugleich, 10 kg und 3,25 schon');
+check(Array.isArray(zweiStapel.paarGleich[0]),
+  'und wo beide gleich bestückt nebeneinander passen, bleibt es dabei');
+check(zweiStapel.grossAnzahl === zweiStapel.grossGleich && zweiStapel.ms < 1500,
+  `ein großer Vorrat (6 Größen zu je 20) bleibt bei der alten Liste und hält nichts auf (${Math.round(zweiStapel.ms)} ms)`);
 
 // --- 1d. Die SZ-Stange ist eine eigene Stange --------------------------
 //
@@ -358,14 +443,55 @@ check(neben.runter === 10, `− geht auf den nächsten erreichbaren Wert darunte
 // dort nur „Aufbauen: Kurzhanteln auf 12 kg" – ohne Scheiben und ohne Grund.
 check(neben.zeile.includes('12 kg lässt sich so nicht stecken – nächstes: 12,5 kg'),
   `die Rüstzeile sagt, dass 12 kg nicht aufgehen, und was geht (${neben.zeile})`);
-// Und wo es für beide Kurzhanteln gar kein Raster gibt (zwei Stück je Größe),
-// rechnet der Knopf frei weiter, statt stehen zu bleiben.
-const frei = await daneben(echterSatz);
+// Und wo es für beide Kurzhanteln gar kein Raster gibt (zwei Stück je Größe,
+// keine zwei Stapel gleich schwer), rechnet der Knopf frei weiter, statt
+// stehen zu bleiben.
+const frei = await daneben(ohneRaster);
 console.log('     ohne Raster für beide Kurzhanteln:', JSON.stringify(frei));
 check(frei.hoch === 14 && frei.runter === 10,
   `ohne Raster für beide Kurzhanteln: freie Schritte 12 → ${frei.hoch} / ${frei.runter}`);
 check(!/nicht stecken/.test(frei.zeile),
   `ohne Raster gibt es nichts, wogegen 12 kg danebenliegen könnten – kein Hinweis (${frei.zeile})`);
+// Der Satz mit je zwei von acht Größen hat seit v305 eins: 12 kg liegen
+// zwischen 10 und 14, und die Zeile sagt es.
+const zweiJe = await daneben(echterSatz);
+check(zweiJe.hoch === 14 && zweiJe.runter === 10 && zweiJe.zeile.includes('12 kg lässt sich so nicht stecken – nächstes: 10 kg'),
+  `je zwei Scheiben von acht Größen: + und − gehen auf 14 und 10, die Zeile nennt das Nächste (${zweiJe.zeile})`);
+
+// Tobis Fall an der Übung selbst (v305): Kurzhantel-Bodenpresse 11,5 kg je
+// Hand, „Wieso kann ich hier kein plus machen?" – das + stand gesperrt.
+const tobisPlus = await page.evaluate(async () => {
+  const store = await import('./js/store.js');
+  const { workingWeight, naechstesGewicht, ruestHint, aufwaermsaetze } = await import('./js/gewichte.js');
+  const { EX_BY_ID } = await import('./js/uebung.js');
+  const id = 'kurzhantel-bodenpresse';
+  const davor = { scheiben: store.getState().scheiben, kg: store.weightOf(id) };
+  store.setSetting('scheiben', { stange: {}, scheiben: [[1.25, 4], [2, 4], [2.5, 4], [5, 2], [10, 2]] });
+  store.setWeight(id, 11.5);
+  const zeile = () => ruestHint(1, 'db', [{ id }], 0).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const out = { jetzt: workingWeight(id), hoch: naechstesGewicht(id, 1), vorher: zeile() };
+  store.setWeight(id, out.hoch);
+  out.zeile = zeile();
+  out.weiter = naechstesGewicht(id, 1);
+  out.zurueck = naechstesGewicht(id, -1);
+  const ex = EX_BY_ID.get(id);
+  out.warm = aufwaermsaetze(ex, out.hoch, ex.db.reps).map((x) => x.kg);
+  // Der Stand von vorher – die Abschnitte danach rechnen damit weiter.
+  store.setSetting('scheiben', davor.scheiben);
+  if (davor.kg === null) delete store.getState().weights[id]; else store.setWeight(id, davor.kg);
+  return out;
+});
+console.log('     Tobis Plus:', JSON.stringify(tobisPlus));
+check(tobisPlus.jetzt === 11.5 && tobisPlus.hoch === 12.5,
+  `Bodenpresse bei 11,5 kg je Hand: + führt auf ${tobisPlus.hoch} kg, statt gesperrt zu sein`);
+check(tobisPlus.zeile.includes('Kurzhanteln auf 12,5 kg je Hand (beide Hanteln: eine Seite 1× 5 + 1× 1,25 kg, andere Seite 2× 2,5 + 1× 1,25 kg)'),
+  `und die Rüstzeile sagt, wie: ${tobisPlus.zeile}`);
+check(/je Seite 1× 2,5 \+ 1× 2 \+ 1× 1,25 kg \(beide Hanteln\)/.test(tobisPlus.vorher),
+  'bei 11,5 kg stand und steht der gleiche Aufbau auf allen vier Seiten');
+check(tobisPlus.weiter === 14 && tobisPlus.zurueck === 11.5,
+  `von dort weiter auf ${tobisPlus.weiter}, zurück auf ${tobisPlus.zurueck}`);
+check(tobisPlus.warm.every((kg) => [0, 2.5, 4, 5, 6.5, 7.5, 9, 11.5].includes(kg)),
+  `die Aufwärmsätze bleiben beim einfachen Aufbau (${tobisPlus.warm.join(', ')} kg)`);
 await setze(SATZ);
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForTimeout(300);

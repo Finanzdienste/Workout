@@ -10316,6 +10316,70 @@ festgehaltenen Stand. In `tests/test-figur.mjs` zählen beim Sitzen auf dem Buch
 darunter darf trotzdem nichts im Boden stecken.
 
 
+### Beide Kurzhanteln: zwei verschiedene Stapel, gleich schwer (v305)
+
+Tobi am 30.12., Kurzhantel-Bodenpresse bei 11,5 kg je Hand: „Wieso kann ich
+hier kein plus machen?" – „Find das Gewicht bei kurzfhantel floor Press zu
+leicht aktuell" – und dann:
+
+> *„Man kann doch die 5 kg Scheiben bei net Handel auf die eine Seite und
+> 2x2,5 auf die andere Seite machen. Hast du dir Variante schon
+> berücksichtigt?"*
+
+**Vorher** galt für ein Paar „derselbe Aufbau zweimal": Eine Stufe brauchte
+vier Scheiben derselben Größe, je Hantel links und rechts eine
+(`RASTER.dumbbells`, `pro: 4`). Mit seinem Vorrat – 4× 1,25, 4× 2, 4× 2,5,
+2× 5, 2× 10 – war bei 11,5 kg Schluss, das + war gesperrt, und 30 kg Scheiben
+kamen nie aufs Paar.
+
+**Jetzt** müssen die vier Seiten gleich schwer sein, nicht gleich bestückt.
+Erlaubt sind zwei Stapel: Eine Seite jeder Hantel trägt den einen, die andere
+den anderen. Beide Hanteln sind gleich gebaut, jede Scheibe eines Stapels
+braucht es zweimal. Mit seinem Vorrat kommen dazu:
+
+| je Hand | eine Seite | andere Seite |
+| --- | --- | --- |
+| 10 kg | 5 | 2× 2,5 |
+| 12,5 kg | 5 + 1,25 | 2× 2,5 + 1,25 |
+| 14 kg | 5 + 2 | 2× 2,5 + 2 |
+| 16,5 kg | 5 + 2 + 1,25 | 2× 2,5 + 2 + 1,25 |
+| 20 kg | 10 | 5 + 2× 2,5 |
+| 22,5 / 24 / 26,5 kg | 10 + … | 5 + 2× 2,5 + … |
+
+Die Rüstzeile sagt es so: *„Aufbauen: Kurzhanteln auf 12,5 kg je Hand (beide
+Hanteln: eine Seite 1× 5 + 1× 1,25 kg, andere Seite 2× 2,5 + 1× 1,25 kg)"*.
+
+**Wie gerechnet wird** (`js/scheiben.js`): Zwei Stapel für ein Paar sind
+dieselbe Rechnung wie zwei einzelne Kurzhanteln desselben Gewichts aus einem
+Vorrat (`halbiert()`). `erreichbar()` zählt die Stapelpaare Größe für Größe
+auf (`paarErreichbar()`, je Vorrat gemerkt, nach 1,5 Mio. Schritten bleibt es
+bei der alten Liste – wer von allem zwanzig hat, hat von allem vier).
+`belegung()`, `zusammen()` und `zusammenBelegung()` fragen zuerst die alte
+Rechnung und mischen nur, wo sie nichts findet: **Was gleich bestückt geht,
+bleibt gleich bestückt.** Eine gemischte Belegung ist `{ seiten: [a, b] }`
+und mit Absicht keine Liste; gezählt wird über `scheibenJe()`.
+
+**Was bewusst einfach bleibt:** Gewichte, die die App von sich aus vorschlägt
+– Startgewicht und Aufwärmsätze –, rasten weiter nur auf gleich bestückte
+Hanteln (`einfach` an `erreichbar()`/`raste()`/`gerastet()`). Vier
+verschiedene Stapel gibt es nicht: Das baut niemand, und es passte nicht in
+eine Zeile.
+
+**Im Supersatz** zählt jede Scheibe einmal: 14 kg je Hand brauchen alle vier
+2er, also gehen sie nicht zugleich mit 3,25 kg auf der Brust (2 + 1,25); mit
+10 kg je Hand schon. `zusammen()` antwortet weiter „weiß ich nicht", wenn
+sich ein Paar auch so für sich nicht bauen lässt.
+
+**Nebenbei:** Der Satz mit je zwei Scheiben von acht Größen (0,5 bis 20), für
+den es bis v304 „nichts aufzustecken" gab, hat damit ein Raster – 5 kg je
+Hand sind 2,5 | 2 + 0,5. Ohne Raster bleibt, wer keine zwei gleich schweren
+Stapel legen kann; der Text unter *Mehr → Was bei dir rumliegt* sagt das.
+
+Geprüft in `tests/test-scheiben.mjs` 1c/1e (Liste gegen das Aufzählen aller
+Stapelpaare, jede Belegung geht auf, Text, großer Vorrat, Tobis + an der
+Bodenpresse) und `tests/test-supersatz.mjs` (3000 zufällige Sätze gegen die
+Aufzählung, jetzt mit zwei Stapeln). `test-scheiben` ist gegen v304 rot.
+
 ### Sliding Leg Curl: + führt zur einbeinigen Fassung (v304)
 
 Tobi am 30.12. mitten im Training: „Find sliding leg curl ziemlich leicht".

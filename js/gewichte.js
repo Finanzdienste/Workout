@@ -10,7 +10,7 @@ import { EX_BY_ID, repsBereich } from './uebung.js';
 import { esc, fmtNum } from './text.js';
 import { levelFaktor } from './stufen.js';
 import {
-  belegung, belegungAlsText, belegungText, erreichbar, gepflegt, nachbar, normSatz, raste, stangeZaehlt,
+  belegung, belegungAlsText, belegungText, erreichbar, gepflegt, nachbar, normSatz, raste, scheibenJe, stangeZaehlt,
 } from './scheiben.js';
 
 /** Der eingetragene Scheibensatz – oder ein leerer, wenn nichts eingetragen ist. */
@@ -23,9 +23,11 @@ export const meinSatz = () => normSatz(store.getState().scheiben);
  * Vertrag: Die App rät keinen Scheibensatz herbei, aber sobald sie einen
  * kennt, schlägt sie nichts Unmögliches mehr vor.
  */
-export function gerastet(ex, kg) {
+export function gerastet(ex, kg, einfach = false) {
   if (kg === null || !ex || !gepflegt(ex.equip, meinSatz())) return kg;
-  const r = raste(kg, ex.equip, meinSatz());
+  // `einfach`: nur gleich bestückte Kurzhanteln – für Gewichte, die die App
+  // von sich aus vorschlägt (siehe erreichbar() in js/scheiben.js).
+  const r = raste(kg, ex.equip, meinSatz(), einfach);
   return r === null ? kg : r;
 }
 
@@ -80,7 +82,7 @@ const STANGEN = new Set(['barbell', 'hipbar', 'szbar']);
  */
 function aufwaermGewicht(ex, roh) {
   const satz = meinSatz();
-  const r = gepflegt(ex.equip, satz) ? raste(roh, ex.equip, satz) : null;
+  const r = gepflegt(ex.equip, satz) ? raste(roh, ex.equip, satz, true) : null;
   if (r !== null) return r;
   const step = ex.step || 2.5;
   const raster = STANGEN.has(ex.equip) ? Math.min(step, 2.5) : step;
@@ -116,9 +118,9 @@ export function startWeight(ex) {
   if (ex.weight === null) return null;
   const f = levelFaktor();
   // 0 kg heißt "ohne Zusatzlast" (Klimmzüge) – das bleibt 0, egal wer trainiert.
-  if (!ex.weight || f === 1) return gerastet(ex, ex.weight);
+  if (!ex.weight || f === 1) return gerastet(ex, ex.weight, true);
   const step = ex.step || 2.5;
-  return gerastet(ex, Math.max(step, Math.round((ex.weight * f) / step) * step));
+  return gerastet(ex, Math.max(step, Math.round((ex.weight * f) / step) * step), true);
 }
 
 /** Gewicht, mit dem diese Übung heute gearbeitet wird. */
@@ -469,9 +471,13 @@ function woSieStecken(id, kg, mit) {
   if (!ex || !mit.belegung || !mit.partner || !mit.partnerBelegung) return '';
   const allein = belegung(kg, ex.equip, meinSatz());
   if (!allein) return '';
-  const zahl = (b, w) => (b.find(([x]) => Math.abs(x - w) < 1e-9) || [0, 0])[1];
-  const fehlen = allein.map(([w]) => w)
-    .filter((w) => zahl(allein, w) > zahl(mit.belegung, w) && zahl(mit.partnerBelegung, w) > 0);
+  // In Stück gezählt (scheibenJe()): Eine Belegung mit zwei Stapeln (v305) ist
+  // keine Liste mehr.
+  const hier = scheibenJe(allein, ex.equip);
+  const imPaar = scheibenJe(mit.belegung, ex.equip);
+  const beimPartner = scheibenJe(mit.partnerBelegung, (EX_BY_ID.get(mit.partner.id) || {}).equip);
+  const fehlen = [...hier.keys()].sort((a, b) => b - a)
+    .filter((w) => hier.get(w) > (imPaar.get(w) || 0) && (beimPartner.get(w) || 0) > 0);
   if (!fehlen.length) return '';
   const p = setupOf(mit.partner.id, workingWeight(mit.partner.id));
   const wo = (p && AN_GERAET[p.fam]) || 'beim Partner';

@@ -136,8 +136,8 @@ function scheibenVorschau(equip, was, satz) {
   // Fehler der App – der Grund stand in einem Zweig, der nie erreicht wurde.
   if (liste.length <= 1) {
     const grund = equip === 'dumbbells'
-      ? ' – für ein Paar braucht eine Stufe vier Scheiben derselben Größe, zwei je Hantel. '
-        + 'Davon hast du keine Größe viermal.'
+      ? ' – für ein Paar müssen alle vier Seiten gleich schwer sein: von einer Größe vier Scheiben, '
+        + 'oder zwei gleich schwere Stapel (eine Seite 5, die andere 2× 2,5). Beides gibt dein Vorrat nicht her.'
       : ' – für eine Stufe braucht es zwei Scheiben derselben Größe.';
     return `<div class="hint">${esc(was)}: <strong>nichts aufzustecken</strong>${grund}
       <span class="muted">Hier rechnet die App weiter in festen Schritten.</span></div>`;

@@ -355,9 +355,13 @@ const schnell = await page.evaluate(async () => {
     const ist = zusammen(lasten, satzVon(spec));
     return { ms: Math.round(performance.now() - t0), ok: ist === soll };
   });
-  // Die alte Aufzählung, wörtlich – als Maßstab für die Antwort.
+  // Die alte Aufzählung, wörtlich – als Maßstab für die Antwort. Seit v305 mit
+  // einer Zeile mehr: Ein Kurzhantel-Paar darf zwei verschiedene Stapel
+  // tragen, das sind zwei einzelne Hanteln desselben Gewichts aus einem Vorrat
+  // (paarErreichbar() in js/scheiben.js).
   const basisVon = (r, satz) => (r.stange ? (satz.stange[r.stange] || 0) : 0);
-  const alt = (lasten, satz) => {
+  const alt = (roh, satz) => {
+    const lasten = roh.flatMap(([equip, kg]) => (equip === 'dumbbells' ? [['onehand', kg], ['onehand', kg]] : [[equip, kg]]));
     const offen = lasten.filter(([equip]) => RASTER[equip]);
     const geht = (i, vorrat) => {
       if (i >= offen.length) return true;
@@ -378,7 +382,8 @@ const schnell = await page.evaluate(async () => {
       };
       return suche(0, ziel, vorrat);
     };
-    if (offen.some(([equip, kg]) => (kg || 0) > basisVon(RASTER[equip], satz) && !belegung(kg, equip, satz))) return null;
+    if (roh.filter(([equip]) => RASTER[equip])
+      .some(([equip, kg]) => (kg || 0) > basisVon(RASTER[equip], satz) && !belegung(kg, equip, satz))) return null;
     return geht(0, satz.scheiben.map((z) => z.slice()));
   };
   let seed = 7;

@@ -235,7 +235,17 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (30.12.2026)
-- Workout v304: **Sliding Leg Curl: + führt zur einbeinigen Fassung.** Tobi
+- Workout v305: **Beide Kurzhanteln: zwei verschiedene Stapel, gleich
+  schwer.** Tobi am 30.12. (Bodenpresse 11,5 kg je Hand, + gesperrt, „zu
+  leicht"): „Man kann doch die 5 kg Scheiben … auf die eine Seite und 2x2,5
+  auf die andere Seite machen". `paarErreichbar()`, `halbiert()`,
+  `gefaltet()`, `scheibenJe()` in `js/scheiben.js`; eine gemischte Belegung
+  ist `{ seiten: [a, b] }`, keine Liste. Sein Vorrat (aus dem Bildschirmfoto
+  geschlossen: 4× 1,25, 4× 2, 4× 2,5, 2× 5, 2× 10) geht damit auf 12,5 / 14 /
+  16,5 / 20 … 26,5 kg je Hand. Startgewicht und Aufwärmsätze bleiben beim
+  einfachen Aufbau. README „Beide Kurzhanteln: zwei verschiedene Stapel",
+  Tests `test-scheiben` 1c/1e, `test-supersatz`.
+- Davor v304: **Sliding Leg Curl: + führt zur einbeinigen Fassung.** Tobi
   am 30.12.: „Find sliding leg curl ziemlich leicht". Katalogfeld `leichter`
   an `einbeiniger-sliding-leg-curl` (nur für − und +, kein Tausch über die
   Anfängerstufe; `leichterVon()`/`schwererVon()` in `js/plan.js`). Kein Plan

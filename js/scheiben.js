@@ -191,7 +191,7 @@ const basisVon = (r, satz) => (r.stange ? (satz.stange[r.stange] || 0) : 0);
  * Gibt null zurück, wenn nichts eingetragen ist – der Unterschied zu einer
  * leeren Liste ist wichtig: „weiß ich nicht" ist nicht „geht nichts".
  */
-export function erreichbar(equip, satz) {
+function erreichbarGleich(equip, satz) {
   const r = RASTER[equip];
   if (!r || !gepflegt(equip, satz)) return null;
   const basis = basisVon(r, satz);
@@ -209,13 +209,94 @@ export function erreichbar(equip, satz) {
 }
 
 /**
+ * Beide Kurzhanteln: zwei verschiedene Stapel, gleich schwer (v305).
+ *
+ *     „Man kann doch die 5 kg Scheiben bei ner Hantel auf die eine Seite und
+ *      2x2,5 auf die andere Seite machen. Hast du die Variante schon
+ *      berücksichtigt?" (Tobi, 30.12.2026)
+ *
+ * Hatte sie nicht. Bis v304 galt für ein Paar „derselbe Aufbau zweimal": von
+ * jeder Größe vier Scheiben, je Hantel links und rechts eine. Mit 4× 1,25,
+ * 4× 2, 4× 2,5, 2× 5 und 2× 10 war bei 11,5 kg je Hand Schluss, das + stand
+ * gesperrt – und daneben lagen 30 kg, die nie aufs Paar kamen.
+ *
+ * Gleich schwer müssen die vier Seiten sein, nicht gleich bestückt. Erlaubt
+ * sind deshalb zwei Stapel: eine Seite jeder Hantel bekommt den einen, die
+ * andere den anderen (5 | 2× 2,5). Beide Hanteln sind dann gleich gebaut, und
+ * jeder Stapel kostet je Scheibe zwei Stück – eine je Hantel. Das ist dieselbe
+ * Rechnung wie zwei einzelne Kurzhanteln desselben Gewichts aus einem Vorrat
+ * (`onehand`, zwei Scheiben je Stufe), und so wird sie auch geführt
+ * (halbiert() unten). Vier verschiedene Stapel wären noch einmal mehr, nur
+ * baut das niemand, und es ließe sich nicht mehr in einer Zeile sagen.
+ *
+ * Was gleich bestückt geht, bleibt gleich bestückt: belegung() und
+ * zusammenBelegung() fragen zuerst die alte Rechnung und mischen nur, wo sie
+ * nichts findet.
+ *
+ * Aufgezählt werden Paare (Stapel A, Stapel B) Größe für Größe; übrig bleiben
+ * die mit gleicher Summe. Bei einem großen Vorrat wüchse das über jedes Maß
+ * (zehn Stufen von sechs Größen), und dort braucht es niemand – wer von allem
+ * zwanzig hat, hat von allem vier. Nach PAAR_GRENZE Schritten bleibt es
+ * deshalb bei der alten Liste; gemerkt wird das Ergebnis je Vorrat.
+ */
+const PAAR_GRENZE = 1500000;   // Rechenschritte, nach denen aufgegeben wird
+const paarCache = new Map();
+
+function paarErreichbar(satz) {
+  const basis = basisVon(RASTER.dumbbells, satz);
+  const key = JSON.stringify([satz.scheiben, basis]);
+  if (paarCache.has(key)) return paarCache.get(key);
+  // Je Größe: was eine Stufe je Hand bringt (in Viertelkilo – zwei Seiten, also
+  // 2 × w) und wie viele Stufen da sind, auf beide Stapel zu verteilen.
+  const groessen = satz.scheiben.map(([w, n]) => [Math.round(w * 8), Math.floor(n / 2)]).filter(([, m]) => m > 0);
+  const K = 1 << 16;   // Stapel A und B in einer Zahl, der kleinere vorn
+  let staende = new Set([0]);
+  let schritte = 0;
+  for (const [q, m] of groessen) {
+    const neu = new Set();
+    for (const st of staende) {
+      const a = Math.floor(st / K);
+      const b = st % K;
+      for (let ka = 0; ka <= m; ka++) {
+        for (let kb = 0; ka + kb <= m; kb++) {
+          const x = a + ka * q;
+          const y = b + kb * q;
+          neu.add(x <= y ? x * K + y : y * K + x);
+        }
+      }
+      schritte += ((m + 1) * (m + 2)) / 2;
+      if (schritte > PAAR_GRENZE) break;
+    }
+    if (schritte > PAAR_GRENZE) break;
+    staende = neu;
+  }
+  const liste = schritte > PAAR_GRENZE ? null
+    : [...staende].filter((st) => Math.floor(st / K) === st % K)
+      .map((st) => Math.round(basis * 4 + (st % K)) / 4).sort((a, b) => a - b);
+  if (paarCache.size > 20) paarCache.clear();
+  paarCache.set(key, liste);
+  return liste;
+}
+
+/**
+ * Alle Gewichte, die sich einstellen lassen – beim Kurzhantel-Paar auch mit
+ * zwei verschiedenen Stapeln (oben). `einfach`: nur gleich bestückt, für
+ * Vorschläge, die niemand gewählt hat (Startgewicht, Aufwärmsätze).
+ */
+export function erreichbar(equip, satz, einfach = false) {
+  const gleich = erreichbarGleich(equip, satz);
+  if (!gleich || equip !== 'dumbbells' || einfach) return gleich;
+  return paarErreichbar(satz) || gleich;
+}
+
+/**
  * Den nächsten wirklich einstellbaren Wert zu `kg`.
  *
  * Bei genau gleichem Abstand nach unten: Lieber ein halbes Kilo zu leicht als
  * ein halbes zu schwer – das ist die Richtung, in die ein Satz noch aufgeht.
  */
-export function raste(kg, equip, satz) {
-  const liste = erreichbar(equip, satz);
+export function raste(kg, equip, satz, einfach = false) {
+  const liste = erreichbar(equip, satz, einfach);
   // Eine einzige Möglichkeit ist kein Raster, sondern ein Mangel – und zwar
   // einer, der sich stillschweigend auf jedes Gewicht legt.
   //
@@ -269,7 +350,7 @@ export function nachbar(kg, richtung, equip, satz, mindestens = 0) {
  * Scheibenzahl, nicht die erstbeste. Der Suchraum ist klein genug dafür –
  * höchstens acht Größen mit je einer Handvoll Stufen.
  */
-export function belegung(kg, equip, satz) {
+function belegungGleich(kg, equip, satz) {
   const r = RASTER[equip];
   if (!r || !gepflegt(equip, satz)) return null;
   const ziel = Math.round((kg - basisVon(r, satz)) * 4) / 4;
@@ -290,6 +371,58 @@ export function belegung(kg, equip, satz) {
   };
   suche(0, ziel, [], 0);
   return beste ? beste.wahl.sort((a, b) => b[0] - a[0]) : null;
+}
+
+/**
+ * Die Belegung eines Gewichts. Beim Kurzhantel-Paar, das sich nicht gleich
+ * bestücken lässt, die mit zwei Stapeln (v305, paarErreichbar() oben):
+ * `{ seiten: [a, b] }`, a und b wie sonst die Liste – eine Seite jeder Hantel
+ * bekommt a, die andere b. Mit Absicht keine Liste: Wer sie wie eine liest,
+ * zählte nur die halben Scheiben, und das soll auffallen statt still falsch zu
+ * sein. Zum Zählen gibt es scheibenJe().
+ */
+export function belegung(kg, equip, satz) {
+  const gleich = belegungGleich(kg, equip, satz);
+  if (gleich || equip !== 'dumbbells' || !gepflegt(equip, satz)) return gleich;
+  const b = zusammenBelegungKern(halbiert([[equip, kg]]), satz);
+  return b ? gefaltet([[equip, kg]], b)[0] : null;
+}
+
+/** Ein Paar als zwei einzelne Hanteln desselben Gewichts – siehe paarErreichbar(). */
+const halbiert = (lasten) => lasten.flatMap(([equip, kg]) => (equip === 'dumbbells'
+  ? [['onehand', kg], ['onehand', kg]] : [[equip, kg]]));
+
+/** Zurück von halbiert(): je Paar aus zwei Belegungen wieder eine. */
+function gefaltet(lasten, wahlen) {
+  let x = 0;
+  const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  return lasten.map(([equip]) => {
+    if (equip !== 'dumbbells') return wahlen[x++];
+    const a = wahlen[x++];
+    const b = wahlen[x++];
+    if (!a || !b) return null;
+    if (gleich(a, b)) return a;
+    // Feste Reihenfolge: der Stapel mit den größeren Scheiben zuerst.
+    const vorn = (p, q) => {
+      for (let i = 0; i < Math.max(p.length, q.length); i++) {
+        const [pw, pk] = p[i] || [0, 0];
+        const [qw, qk] = q[i] || [0, 0];
+        if (pw !== qw) return pw > qw;
+        if (pk !== qk) return pk > qk;
+      }
+      return true;
+    };
+    return { seiten: vorn(a, b) ? [a, b] : [b, a] };
+  });
+}
+
+/** Wie viele Scheiben je Größe eine Belegung in die Hand gibt: Map Größe → Stück. */
+export function scheibenJe(b, equip) {
+  const m = new Map();
+  const dazu = (liste, pro) => liste.forEach(([w, k]) => m.set(w, (m.get(w) || 0) + k * pro));
+  if (b && b.seiten) b.seiten.forEach((s) => dazu(s, 2));
+  else if (Array.isArray(b)) dazu(b, (RASTER[equip] || { pro: 1 }).pro);
+  return m;
 }
 
 /**
@@ -388,6 +521,18 @@ function vorrechnen(lasten, satz) {
 }
 
 export function zusammen(lasten, satz) {
+  const gleich = zusammenKern(lasten, satz);
+  // Reicht es nicht mit gleich bestückten Kurzhanteln – oder lässt sich ihr
+  // Gewicht so gar nicht bauen –, entscheidet die Rechnung mit zwei Stapeln
+  // (v305). Sie schließt die andere ein: Ihr Nein gilt für beide.
+  if (gleich === true || !lasten.some(([equip]) => equip === 'dumbbells')) return gleich;
+  // Ein Paar, das sich auch so für sich nicht bauen lässt, ist kein Konflikt
+  // zwischen den beiden – „weiß ich nicht", wie in vorrechnen().
+  if (gleich === null && lasten.some((l) => l[0] === 'dumbbells' && zusammenKern(halbiert([l]), satz) !== true)) return null;
+  return zusammenKern(halbiert(lasten), satz);
+}
+
+function zusammenKern(lasten, satz) {
   const p = vorrechnen(lasten, satz);
   if (!p || p === 'allein') return null;
   const { rs, v, ziele, nach, stufen, aussichtslos } = p;
@@ -446,6 +591,14 @@ export function zusammen(lasten, satz) {
  * die Suche zu lang würde – dann rechnet die Anzeige wie vorher je Übung.
  */
 export function zusammenBelegung(lasten, satz) {
+  const gleich = zusammenBelegungKern(lasten, satz);
+  if (gleich || !lasten.some(([equip]) => equip === 'dumbbells')) return gleich;
+  // Erst wenn es gleich bestückt nicht aufgeht: zwei Stapel (v305).
+  const b = zusammenBelegungKern(halbiert(lasten), satz);
+  return b ? gefaltet(lasten, b) : null;
+}
+
+function zusammenBelegungKern(lasten, satz) {
   const p = vorrechnen(lasten, satz);
   if (!p || p === 'allein') return null;
   const { offen, rs, v, ziele, nach, stufen, aussichtslos } = p;
@@ -455,7 +608,7 @@ export function zusammenBelegung(lasten, satz) {
   };
 
   // Zuerst die Belegungen für sich: Liegen sie zusammen im Vorrat, gelten die.
-  const fuerSich = offen.map(([equip, kg], i) => (ziele[i] ? belegung(kg, equip, satz) : []));
+  const fuerSich = offen.map(([equip, kg], i) => (ziele[i] ? belegungGleich(kg, equip, satz) : []));
   if (fuerSich.every(Boolean)) {
     const braucht = new Map();
     fuerSich.forEach((b, i) => b.forEach(([w, k]) => braucht.set(w, (braucht.get(w) || 0) + k * rs[i].pro)));
@@ -514,7 +667,7 @@ export function zusammenBelegung(lasten, satz) {
 export function belegungAlsText(b, equip, satz) {
   if (!b) return '';
   const r = RASTER[equip];
-  if (!b.length) {
+  if (!b.seiten && !b.length) {
     if (!r.stange) return '';
     // Zählt die Stange nicht mit (Leergewicht 0 oder gar nicht eingetragen),
     // ist „leere Stange" als Ansage sinnlos – dann ist die Aussage: gar nichts
@@ -522,7 +675,10 @@ export function belegungAlsText(b, equip, satz) {
     const leer = basisVon(r, satz) === 0;
     return leer ? 'ohne Scheiben' : 'leere Stange';
   }
-  const teile = b.map(([w, k]) => `${k}× ${fmtNum(w)}`).join(' + ');
+  const stapel = (x) => x.map(([w, k]) => `${k}× ${fmtNum(w)}`).join(' + ');
+  // Zwei Stapel (v305): beide Hanteln gleich, ihre Seiten verschieden bestückt.
+  if (b.seiten) return `beide Hanteln: eine Seite ${stapel(b.seiten[0])} kg, andere Seite ${stapel(b.seiten[1])} kg`;
+  const teile = stapel(b);
   // „je Seite" gilt überall dort, wo Scheiben auf eine Stange gehen – bei
   // beiden Kurzhanteln je Seite *jeder* Hantel, also viermal die Zahl.
   if (equip === 'dumbbells') return `je Seite ${teile} kg (beide Hanteln)`;
