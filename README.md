@@ -10361,7 +10361,10 @@ und mit Absicht keine Liste; gezählt wird über `scheibenJe()`.
 
 **Was bewusst einfach bleibt:** Gewichte, die die App von sich aus vorschlägt
 – Startgewicht und Aufwärmsätze –, rasten weiter nur auf gleich bestückte
-Hanteln (`einfach` an `erreichbar()`/`raste()`/`gerastet()`). Vier
+Hanteln (`einfach` an `erreichbar()`/`raste()`/`gerastet()`) – außer der
+einfache Aufbau gibt gar kein Raster her, dann gilt das mit zwei Stapeln:
+lieber zwei verschiedene Seiten als ein Gewicht, das sich nicht aufstecken
+lässt (`tests/test-aufwaermen.mjs`). Vier
 verschiedene Stapel gibt es nicht: Das baut niemand, und es passte nicht in
 eine Zeile.
 

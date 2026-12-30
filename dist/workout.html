@@ -18600,7 +18600,11 @@ function erreichbar(equip, satz, einfach = false) {
  * ein halbes zu schwer – das ist die Richtung, in die ein Satz noch aufgeht.
  */
 function raste(kg, equip, satz, einfach = false) {
-  const liste = erreichbar(equip, satz, einfach);
+  let liste = erreichbar(equip, satz, einfach);
+  // Gibt der einfache Aufbau kein Raster her, gilt das mit zwei Stapeln (v305):
+  // Ein Vorschlag, der sich gar nicht aufstecken lässt, ist schlechter als
+  // einer mit zwei verschiedenen Seiten.
+  if (einfach && (!liste || liste.length <= 1)) liste = erreichbar(equip, satz);
   // Eine einzige Möglichkeit ist kein Raster, sondern ein Mangel – und zwar
   // einer, der sich stillschweigend auf jedes Gewicht legt.
   //

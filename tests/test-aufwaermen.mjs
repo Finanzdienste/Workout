@@ -103,7 +103,10 @@ const ohneRaster = await page.evaluate(async () => {
     ? Math.min(ex.step, 2.5) : ex.step);
   // Gibt es ein Raster aus den Scheiben, zählt das; sonst die Schrittweite.
   const passt = (ex, kg, satz) => {
-    const liste = erreichbar(ex.equip, satz);
+    // Wie aufwaermGewicht(): erst der einfache Aufbau, bei beiden Kurzhanteln
+    // sonst der mit zwei Stapeln (v305, raste() in js/scheiben.js).
+    const einfach = erreichbar(ex.equip, satz, true);
+    const liste = einfach && einfach.length > 1 ? einfach : erreichbar(ex.equip, satz);
     if (liste && liste.length > 1) return liste.includes(kg);
     const r = kg / raster(ex);
     return Math.abs(r - Math.round(r)) < 1e-9;
@@ -126,10 +129,15 @@ const ohneRaster = await page.evaluate(async () => {
   // kein Raster, für alles andere schon.
   const zweiJe = daneben({ stange: { kh: null, sz: null, lh: null },
     scheiben: [[0.5, 2], [1.25, 2], [2, 2], [2.5, 2], [4, 2], [5, 2], [10, 2], [20, 2]] });
+  // Seit v305 hat dieser Satz für ein Paar doch ein Raster (zwei verschiedene
+  // Stapel, gleich schwer) – die Aufwärmsätze liegen dann darauf.
+  const khZweiJe = aufwaermsaetze(EX_BY_ID.get('kurzhantel-bodenpresse'), 17.5, '6–12').map((s) => s.kg);
+  // Wirklich ohne Raster: keine Größe viermal, keine zwei Stapel gleich schwer.
+  store.setSetting('scheiben', { stange: { kh: null, sz: null, lh: null }, scheiben: [[1.25, 2], [5, 2], [20, 2]] });
   const kh = aufwaermsaetze(EX_BY_ID.get('kurzhantel-bodenpresse'), 17.5, '6–12').map((s) => s.kg);
   store.setSetting('scheiben', null);
   return {
-    ohne, zweiJe, kh,
+    ohne, zweiJe, kh, khZweiJe,
     rudern: aufwaermsaetze(EX_BY_ID.get('einarmiges-kh-rudern'), 35, '6–12').map((s) => s.kg),
     becken: aufwaermsaetze(EX_BY_ID.get('beckenheben'), 12, '10–15').map((s) => s.kg),
   };
@@ -137,7 +145,7 @@ const ohneRaster = await page.evaluate(async () => {
 console.log('     ohne Scheiben:', JSON.stringify(ohneRaster.ohne.slice(0, 6)));
 console.log('     zwei je Größe:', JSON.stringify(ohneRaster.zweiJe.slice(0, 6)));
 console.log('     Rudern 35:', ohneRaster.rudern.join(' / '), '· Beckenheben 12:', ohneRaster.becken.join(' / '),
-  '· Bodenpresse 17,5 mit zwei je Größe:', ohneRaster.kh.join(' / '));
+  '· Bodenpresse 17,5 ohne Raster:', ohneRaster.kh.join(' / '), '· mit zwei je Größe:', ohneRaster.khZweiJe.join(' / '));
 check(ohneRaster.ohne.length === 0,
   `ohne Scheiben liegt jeder Aufwärmsatz auf der Schrittweite der Übung (${ohneRaster.ohne.length} daneben)`);
 check(ohneRaster.zweiJe.length === 0,
@@ -146,6 +154,8 @@ check(ohneRaster.rudern.join('/') === '17.5/25',
   `an der Stange ein Paar 1,25er fein: 35 → 17,5 / 25 (${ohneRaster.rudern.join(' / ')})`);
 check(ohneRaster.kh.join('/') === '7.5/12.5',
   `beide Kurzhanteln ohne Raster: 17,5 → 7,5 / 12,5 je Hand, nicht 8,75 / 13,25 (${ohneRaster.kh.join(' / ')})`);
+check(ohneRaster.khZweiJe.join('/') === '9/14',
+  `je zwei Scheiben von acht Größen: 17,5 → 9 / 14 je Hand, beides mit zwei Stapeln aufzustecken (${ohneRaster.khZweiJe.join(' / ')})`);
 check(ohneRaster.becken.join('/') === '8', `Beckenheben 12 → 8, nicht 7,25 (${ohneRaster.becken.join(' / ')})`);
 
 // --- 3. In der App: eine Zeile, kein Knopf -----------------------------
