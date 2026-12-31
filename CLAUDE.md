@@ -701,7 +701,7 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   `sd_geraete`, `freizeit_person`, `freizeit_bock` (eingespielt am 25.11.).
   Gefunden: Die Worker von Frag mal (Amy) und Body Check (Bauchbuch) löschten
   beim Aktivieren alle fremden Vorräte im Ursprung – beide behoben (Body Check
-  am 30.12. mit v44), nur Saga tut es noch. Meine Apps a2: Tobi hatte das Passwort der Übersichten vergessen –
+  am 30.12. mit v44), Saga ebenso (Version 9, 31.12.). Meine Apps a2: Tobi hatte das Passwort der Übersichten vergessen –
   am 25.11. neu gesetzt, in `admin_liste()` steht nur noch die Prüfsumme
   (README „Passwort vergessen“). Das Passwort nie ins Repo oder in Notizen.
   Meine Apps a3: bei Body Check das Tagebuch, das Amy nach „Ja, teilen“ teilt
