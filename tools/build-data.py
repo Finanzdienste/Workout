@@ -284,6 +284,7 @@ def main():
                     **({'schmerz': m['schmerz']} if m.get('schmerz') else {}),
                     # Die leichtere Ausfuehrung fuer − und + (v304, siehe unten).
                     **({'leichter': m['leichter']} if m.get('leichter') else {}),
+            **({'handscheibe': True} if m.get('handscheibe') else {}),
                     # Name und Wiederholungen kommen aus der Excel – es sei
                     # denn, exercise-meta.json setzt eigene. Nötig geworden, als
                     # aus dem liegenden ein Überkopf-Trizepsstrecker wurde: Der
@@ -349,6 +350,7 @@ def main():
             # fuehrt – ohne dass die Anfaengerstufe von selbst tauscht (v304,
             # leichterVon() in js/plan.js).
             **({'leichter': m['leichter']} if m.get('leichter') else {}),
+            **({'handscheibe': True} if m.get('handscheibe') else {}),
             'detail': m.get('detail', []),
             **({'schmerz': m['schmerz']} if m.get('schmerz') else {}),
             'db': {'name': m['name'], 'reps': m['reps'], 'equip': m['dbEquip'],

@@ -10378,6 +10378,33 @@ festgehaltenen Stand. In `tests/test-figur.mjs` zählen beim Sitzen auf dem Buch
 darunter darf trotzdem nichts im Boden stecken.
 
 
+### Reverse Fly: je Hand eine Scheibe statt einer Hantel (v308)
+
+Tobi am 1.1., Reverse Fly mit 2,5 kg je Hand:
+
+> *„Hier hab ich immer nur eine hantelscheibe in der Hand. Ist das schlimm?
+> Dann könnte ich ja theoretisch auch 1,25 kg machen"* – und auf den Vorschlag,
+> es der App beizubringen: *„Jo"*
+
+Schlimm ist es nicht, es zählt nur, was die Hand hält. **Vorher** rechnete die
+App ein Hantelpaar: 2,5 kg je Hand sind dort 1,25 auf jeder Seite und damit das
+Kleinste, das − sprang auf 0. **Jetzt** gehen + und − über 1,25 → 2 → 2,5 → 4 →
+5 kg, und die Rüstzeile sagt *„✓ Je Hand eine Scheibe zu 2,5 kg – keine Hantel
+nötig"*.
+
+Das Katalogfeld heißt `handscheibe` und steht nur am Reverse Fly. Es gilt für
+jede Größe bis 5 kg, von der zwei daliegen (`haeltScheibe()` in
+`js/gewichte.js`); was dazwischen und darüber liegt, kommt weiter an die Hanteln.
+`equip` bleibt `dumbbells`, die Pläne ändern sich also nicht. Weil die Hanteln
+dabei liegen bleiben, baut die nächste Übung von dem um, was davor darauf war,
+und der Reverse Fly darf im Supersatz mit einer Hantelübung wechseln – wenn der
+Vorrat für beide zugleich reicht (`geraetJetzt()`, `freieScheibeReicht()`) und
+nur, wo das ein Paar mehr ergibt (`nurMitScheibe()`); sonst bleiben die Paare,
+wie sie waren.
+Ohne eingetragene Scheiben bleibt alles wie bisher.
+
+Geprüft in `tests/test-scheiben.mjs` Abschnitt 10; gegen v307 rot.
+
 ### Oben im Training: was ansteht, und Zurück/Weiter fest (v307)
 
 Tobi am 1.1. mitten im Training, den Balken rot eingekreist:

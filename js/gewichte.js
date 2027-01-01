@@ -17,6 +17,34 @@ import {
 export const meinSatz = () => normSatz(store.getState().scheiben);
 
 /**
+ * Je Hand eine Scheibe statt einer Hantel (v308).
+ *
+ *     „Hier hab ich immer nur eine hantelscheibe in der Hand. Ist das schlimm?
+ *      Dann könnte ich ja theoretisch auch 1,25 kg machen" (Tobi, 1.1.2027)
+ *
+ * Reverse Fly, 2,5 kg je Hand: Als Hantelpaar sind das 1,25 auf jeder Seite, und
+ * darunter kommt nur noch 0 – das − sprang von 2,5 auf 0. Mit einer Scheibe in
+ * der Hand gibt es 1,25 und 2 auch. Gilt für Übungen mit `handscheibe` im
+ * Katalog, für jede Größe, von der zwei daliegen, bis 5 kg – eine größere hält
+ * man nicht mehr locker am Rand. Was dazwischen und darüber liegt, kommt weiter
+ * an die Hanteln.
+ */
+const HANDSCHEIBE_BIS = 5;
+
+function handScheiben(ex) {
+  if (!ex || !ex.handscheibe) return [];
+  return meinSatz().scheiben.filter(([w, n]) => n >= 2 && w <= HANDSCHEIBE_BIS).map(([w]) => w);
+}
+
+/** Hält diese Übung bei diesem Gewicht je Hand eine Scheibe? */
+export function haeltScheibe(exId, kg) {
+  return handScheiben(EX_BY_ID.get(exId)).some((w) => Math.abs(w - (kg || 0)) < 1e-9);
+}
+
+/** Womit diese Übung bei diesem Gewicht gemacht wird – ihr Gerät, oder 'handscheibe'. */
+export const geraetJetzt = (exId, kg) => (haeltScheibe(exId, kg) ? 'handscheibe' : (EX_BY_ID.get(exId) || {}).equip);
+
+/**
  * Ein Gewicht auf das einrasten, was sich hier wirklich einstellen lässt.
  *
  * Ist nichts eingetragen, bleibt die Zahl, wie sie war. Das ist der ganze
@@ -27,7 +55,7 @@ export function gerastet(ex, kg, einfach = false) {
   if (kg === null || !ex || !gepflegt(ex.equip, meinSatz())) return kg;
   // `einfach`: nur gleich bestückte Kurzhanteln – für Gewichte, die die App
   // von sich aus vorschlägt (siehe erreichbar() in js/scheiben.js).
-  const r = raste(kg, ex.equip, meinSatz(), einfach);
+  const r = raste(kg, ex.equip, meinSatz(), einfach, handScheiben(ex));
   return r === null ? kg : r;
 }
 
@@ -234,6 +262,7 @@ export function setupOf(exId, kg) {
   const ex = EX_BY_ID.get(exId);
   const fam = ex && RUEST_FAM[ex.equip];
   if (!fam || !kg) return null;   // Klimmzüge stehen mit 0 kg im Rucksack: nichts zu tun
+  if (haeltScheibe(exId, kg)) return null;   // eine Scheibe je Hand: die Hanteln bleiben, wie sie sind
   return { fam, kg, label: FAM_LABEL[fam], note: gewichtNotiz(exId) };
 }
 
@@ -487,7 +516,15 @@ function woSieStecken(id, kg, mit) {
 export function ruestHint(n, mode, list, i, mit = {}) {
   if (mode !== 'db') return '';
   const id = list[i].id;
-  const cur = setupOf(id, workingWeight(id));
+  const jetzt = workingWeight(id);
+  if (haeltScheibe(id, jetzt)) {
+    // Im Supersatz können es zwei kleinere sein, weil der Partner die große trägt.
+    const b = mit.belegung;
+    const zwei = b && (b.length > 1 || b[0][1] > 1);
+    return `<div class="ruest gleich">✓ ${zwei ? `Scheiben ${esc(belegungAlsText(b, 'handscheibe', meinSatz()))}`
+      : `Je Hand eine Scheibe zu ${esc(fmtNum(jetzt))} kg`} – keine Hantel nötig</div>`;
+  }
+  const cur = setupOf(id, jetzt);
   if (!cur) return '';
   const prev = vorherAufgebaut(list, i, mit.ablauf || null);
   const kg = `${fmtNum(cur.kg)} kg${cur.note ? ` ${cur.note}` : ''}`;
@@ -586,14 +623,15 @@ export function naechstesGewicht(exId, richtung, mode = 'db') {
   // Kein Raster (nichts eingetragen, oder bei beiden Kurzhanteln von keiner
   // Größe vier Stück): freie Schritte. Vorher gab nachbar() im zweiten Fall
   // null zurück, und der Knopf blieb einfach stehen.
-  if (!liste || liste.length <= 1) return Math.max(0, jetzt + richtung * schritt);
+  if (!liste || (liste.length <= 1 && !handScheiben(ex).length)) return Math.max(0, jetzt + richtung * schritt);
   // Liegt das Gewicht neben dem Raster – gesetzt, bevor die Scheiben
   // eingetragen waren, oder frei eingetippt –, geht der erste Schritt auf den
   // nächsten erreichbaren Wert, ohne Mindestweite. Sonst sprang 12 kg je Hand
   // bei 2,5er-Schritten auf 15 und über die 12,5 hinweg, die nur ein halbes
   // Kilo daneben liegen.
-  const aufRaster = liste.some((w) => Math.abs(w - jetzt) < 1e-9);
-  const n = nachbar(jetzt, richtung, ex.equip, meinSatz(), aufRaster ? mindestSchritt(jetzt, schritt) : 0);
+  const lose = handScheiben(ex);
+  const aufRaster = [...liste, ...lose].some((w) => Math.abs(w - jetzt) < 1e-9);
+  const n = nachbar(jetzt, richtung, ex.equip, meinSatz(), aufRaster ? mindestSchritt(jetzt, schritt) : 0, lose);
   return n === null ? jetzt : n;
 }
 

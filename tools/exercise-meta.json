@@ -816,6 +816,7 @@
   },
   "reverse-fly": {
     "kurz": "Reverse Fly",
+    "handscheibe": true,
     "group": "Schulter (hinten)",
     "tier": 3,
     "dbEquip": "Kurzhanteln",
@@ -827,6 +828,11 @@
       [
         "Leicht ist hier richtig",
         "Die hintere Schulter ist klein. Fünf Kilo je Hand sind nicht wenig, wenn die Bewegung wirklich aus dem Schulterblatt kommt. Sobald du schwingen musst, ist es zu schwer.",
+        "db"
+      ],
+      [
+        "Eine Scheibe statt der Hantel",
+        "Bei so wenig Gewicht geht es genauso gut mit einer einzelnen Scheibe je Hand – außen greifen, Daumen innen. Es zählt nur, was die Hand hält, und du sparst dir den Umbau. So gibt es auch die kleinen Schritte dazwischen, die an zwei Hanteln nicht gehen.",
         "db"
       ],
       [

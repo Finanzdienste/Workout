@@ -851,6 +851,73 @@ check(notizen.hand === 'je Hand', 'andere Zusätze bleiben, wie sie sind');
   check(ohne.liste === '' && ohne.fokus.stapel === '', 'ohne Hanteln keine Scheibe und keine Zeile');
 }
 
+// --- 10. Reverse Fly: je Hand eine Scheibe (v308) -------------------------
+//
+//     „Hier hab ich immer nur eine hantelscheibe in der Hand. Ist das schlimm?
+//      Dann könnte ich ja theoretisch auch 1,25 kg machen" (Tobi, 1.1.2027)
+//
+// Das − sprang von 2,5 auf 0: Als Hantelpaar sind 2,5 kg schon das Kleinste.
+{
+  const lose = await page.evaluate(async () => {
+    const store = await import('./js/store.js');
+    const G = await import('./js/gewichte.js');
+    const U = await import('./js/supersatz.js');
+    const id = 'reverse-fly';
+    const davor = { scheiben: store.getState().scheiben, gewichte: { ...store.getState().weights } };
+    const text = (h) => h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    store.setSetting('scheiben', { stange: {}, scheiben: [[1.25, 4], [2, 4], [2.5, 4], [5, 2], [10, 2]] });
+    const lauf = (was, von, richtung, mal) => {
+      store.setWeight(was, von);
+      const w = [von];
+      for (let k = 0; k < mal; k++) { const kg = G.naechstesGewicht(was, richtung); store.setWeight(was, kg); w.push(kg); }
+      return w;
+    };
+    const out = { hoch: lauf(id, 0, 1, 6), runter: lauf(id, 5, -1, 5), seitheben: lauf('sitzendes-seitheben', 0, 1, 2) };
+    const zeile = (kg) => { store.setWeight(id, kg); return text(G.ruestHint(1, 'db', [{ id }], 0)); };
+    out.zeilen = [1.25, 2, 2.5, 4].map(zeile);
+    // Die Hanteln bleiben, wie sie sind: Die nächste Übung baut von der davor um.
+    store.setWeight(id, 2.5);
+    store.setWeight('kurzhantel-bodenpresse', 11.5);
+    store.setWeight('sitzendes-seitheben', 6.5);
+    out.danach = text(G.ruestHint(1, 'db', [{ id: 'kurzhantel-bodenpresse' }, { id }, { id: 'sitzendes-seitheben' }], 2));
+    // Im Wechsel mit einer Hantel geht es jetzt – solange die Scheiben reichen.
+    const mit = (kg, goblet) => {
+      store.setWeight(id, kg);
+      store.setWeight('goblet-squat', goblet);
+      return U.passtZusammen({ id }, { id: 'goblet-squat' }, 'db');
+    };
+    out.wechsel = [mit(2.5, 21.5), mit(4, 21.5)];
+    store.setSetting('scheiben', { stange: {}, scheiben: [[2.5, 2], [10, 2]] });
+    out.knapp = [mit(2.5, 20), mit(2.5, 25)];
+    // Von einer Größe nur eine Scheibe: je Hand geht das nicht.
+    store.setSetting('scheiben', { stange: {}, scheiben: [[1.25, 1], [2, 2], [2.5, 4]] });
+    out.einzeln = lauf(id, 0, 1, 2);
+    // Ohne eingetragene Scheiben rät die App weiter nichts.
+    store.setSetting('scheiben', null);
+    out.ohne = lauf(id, 5, -1, 1);
+    out.ohneZeile = zeile(5);
+    store.setSetting('scheiben', davor.scheiben);
+    store.getState().weights = davor.gewichte;
+    return out;
+  });
+  console.log('     Scheibe je Hand:', JSON.stringify(lose));
+  check(JSON.stringify(lose.hoch) === '[0,1.25,2,2.5,4,5,6.5]' && JSON.stringify(lose.runter) === '[5,4,2.5,2,1.25,0]',
+    `Reverse Fly: + und − gehen über 1,25, 2 und 2,5 kg (${lose.hoch.join(' → ')})`);
+  check(lose.seitheben[1] === 2.5, `am Seitheben ändert sich nichts (${lose.seitheben.join(' → ')})`);
+  check(lose.zeilen.slice(0, 3).every((z, k) => z === `✓ Je Hand eine Scheibe zu ${['1,25', '2', '2,5'][k]} kg – keine Hantel nötig`)
+    && /^Aufbauen: Kurzhanteln auf 4 kg je Hand/.test(lose.zeilen[3]),
+    `die Rüstzeile sagt, womit: „${lose.zeilen[2]}", bei 4 kg wieder die Hanteln`);
+  check(/^Umbauen: Kurzhanteln von 11,5 auf 6,5 kg/.test(lose.danach),
+    `danach stehen die Hanteln noch wie vorher (${lose.danach})`);
+  check(lose.wechsel[0] === true && lose.wechsel[1] === false,
+    'mit Scheiben in der Hand geht sie im Wechsel mit dem Goblet Squat, mit Hanteln nicht');
+  check(lose.knapp[0] === true && lose.knapp[1] === false,
+    'aber nur, wenn die Scheiben dann nicht an der anderen Hantel stecken');
+  check(JSON.stringify(lose.einzeln) === '[0,2,2.5]', `eine Größe zählt nur, wenn zwei daliegen (${lose.einzeln.join(' → ')})`);
+  check(lose.ohne[1] === 4 && /^Aufbauen: Kurzhanteln auf 5 kg je Hand$/.test(lose.ohneZeile),
+    `ohne eingetragene Scheiben alles wie bisher (${lose.ohne.join(' → ')}, „${lose.ohneZeile}")`);
+}
+
 check(errs.length === 0, `keine Fehler${errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''}`);
 console.log(`\n${fails ? fails + ' FEHLER' : 'alle Prüfungen bestanden'}`);
 await browser.close();

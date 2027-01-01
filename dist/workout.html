@@ -4860,6 +4860,11 @@ const EXERCISES = [
         "db"
       ],
       [
+        "Eine Scheibe statt der Hantel",
+        "Bei so wenig Gewicht geht es genauso gut mit einer einzelnen Scheibe je Hand – außen greifen, Daumen innen. Es zählt nur, was die Hand hält, und du sparst dir den Umbau. So gibt es auch die kleinen Schritte dazwischen, die an zwei Hanteln nicht gehen.",
+        "db"
+      ],
+      [
         "Ellenbogen",
         "Leicht gebeugt und in diesem Winkel festgehalten. Öffnen sie sich beim Heben, wird daraus ein Trizeps-Kickback."
       ],
@@ -4874,6 +4879,7 @@ const EXERCISES = [
         "text": "Dasselbe wie beim Band-Pull-Apart, und hier noch häufiger: Der Trapezmuskel zieht die Schultern hoch, statt dass die Schulterblätter zueinander wandern. Dann brennt der Nacken und die hintere Schulter bleibt kalt.\n\nWas hilft: leichteres Gewicht als man denkt – die hintere Schulter ist klein, und alles über ein paar Kilo macht hier jemand anders. Dazu die Arme nicht ganz strecken und oben nicht höher als bis auf Schulterhöhe.\n\nBleibt die Verspannung über Tage, ist sie kein Formfehler mehr. Unter Beschwerden steht die Nackenverspannung; sie nimmt vor allem das Seitheben und die Crunches heraus, der Reverse Fly bleibt – mit leichterem Gewicht ist er dort kein Problem."
       }
     ],
+    "handscheibe": true,
     "db": {
       "name": "Reverse Fly",
       "reps": "12–20",
@@ -18502,6 +18508,10 @@ const RASTER = {
   goblet: { stange: 'kh', pro: 2, faktor: 2 },
   onehand: { stange: 'kh', pro: 2, faktor: 2 },
   plate: { stange: null, pro: 1, faktor: 1 },
+  // Je Hand eine Scheibe statt einer Hantel (v308, haeltScheibe() in
+  // js/gewichte.js): zwei Scheiben, jede zählt in ihrer Hand einmal. Kein
+  // `equip` einer Übung, sondern wie eine Kurzhantelübung gerade gemacht wird.
+  handscheibe: { stange: null, pro: 2, faktor: 1 },
   backpack: { stange: null, pro: 1, faktor: 1 },
 };
 
@@ -18695,18 +18705,23 @@ function erreichbar(equip, satz, einfach = false) {
   return paarErreichbar(satz) || gleich;
 }
 
+/** Die Liste und weitere Gewichte, die auf anderem Weg gehen (handScheiben() in js/gewichte.js). */
+const mitDazu = (liste, dazu) => (liste && dazu.length
+  ? [...new Set([...liste, ...dazu])].sort((a, b) => a - b) : liste);
+
 /**
  * Den nächsten wirklich einstellbaren Wert zu `kg`.
  *
  * Bei genau gleichem Abstand nach unten: Lieber ein halbes Kilo zu leicht als
  * ein halbes zu schwer – das ist die Richtung, in die ein Satz noch aufgeht.
  */
-function raste(kg, equip, satz, einfach = false) {
+function raste(kg, equip, satz, einfach = false, dazu = []) {
   let liste = erreichbar(equip, satz, einfach);
   // Gibt der einfache Aufbau kein Raster her, gilt das mit zwei Stapeln (v305):
   // Ein Vorschlag, der sich gar nicht aufstecken lässt, ist schlechter als
   // einer mit zwei verschiedenen Seiten.
   if (einfach && (!liste || liste.length <= 1)) liste = erreichbar(equip, satz);
+  liste = mitDazu(liste, dazu);
   // Eine einzige Möglichkeit ist kein Raster, sondern ein Mangel – und zwar
   // einer, der sich stillschweigend auf jedes Gewicht legt.
   //
@@ -18738,8 +18753,8 @@ function raste(kg, equip, satz, einfach = false) {
  * Gibt es nichts in dieser Größenordnung, wird der nächste erreichbare Wert
  * genommen – ein kleiner Sprung ist besser als gar keiner.
  */
-function nachbar(kg, richtung, equip, satz, mindestens = 0) {
-  const liste = erreichbar(equip, satz);
+function nachbar(kg, richtung, equip, satz, mindestens = 0, dazu = []) {
+  const liste = mitDazu(erreichbar(equip, satz), dazu);
   // Dieselbe Bremse wie in raste(): Mit nur einer Möglichkeit gäbe es keinen
   // Schritt nach oben, und der +-Knopf stünde für immer auf „kein weiterer
   // Schritt" – obwohl es an vier fehlenden Scheiben liegt, nicht am Training.
@@ -19091,6 +19106,7 @@ function belegungAlsText(b, equip, satz) {
   const teile = stapel(b);
   // „je Seite" gilt überall dort, wo Scheiben auf eine Stange gehen – bei
   // beiden Kurzhanteln je Seite *jeder* Hantel, also viermal die Zahl.
+  if (equip === 'handscheibe') return `je Hand ${teile} kg`;
   if (equip === 'dumbbells') return `je Seite ${teile} kg (beide Hanteln)`;
   if (r.faktor === 2) return `je Seite ${teile} kg`;
   return `${teile} kg`;
@@ -19118,6 +19134,34 @@ function belegungText(kg, equip, satz) {
 const meinSatz = () => normSatz(store.getState().scheiben);
 
 /**
+ * Je Hand eine Scheibe statt einer Hantel (v308).
+ *
+ *     „Hier hab ich immer nur eine hantelscheibe in der Hand. Ist das schlimm?
+ *      Dann könnte ich ja theoretisch auch 1,25 kg machen" (Tobi, 1.1.2027)
+ *
+ * Reverse Fly, 2,5 kg je Hand: Als Hantelpaar sind das 1,25 auf jeder Seite, und
+ * darunter kommt nur noch 0 – das − sprang von 2,5 auf 0. Mit einer Scheibe in
+ * der Hand gibt es 1,25 und 2 auch. Gilt für Übungen mit `handscheibe` im
+ * Katalog, für jede Größe, von der zwei daliegen, bis 5 kg – eine größere hält
+ * man nicht mehr locker am Rand. Was dazwischen und darüber liegt, kommt weiter
+ * an die Hanteln.
+ */
+const HANDSCHEIBE_BIS = 5;
+
+function handScheiben(ex) {
+  if (!ex || !ex.handscheibe) return [];
+  return meinSatz().scheiben.filter(([w, n]) => n >= 2 && w <= HANDSCHEIBE_BIS).map(([w]) => w);
+}
+
+/** Hält diese Übung bei diesem Gewicht je Hand eine Scheibe? */
+function haeltScheibe(exId, kg) {
+  return handScheiben(EX_BY_ID.get(exId)).some((w) => Math.abs(w - (kg || 0)) < 1e-9);
+}
+
+/** Womit diese Übung bei diesem Gewicht gemacht wird – ihr Gerät, oder 'handscheibe'. */
+const geraetJetzt = (exId, kg) => (haeltScheibe(exId, kg) ? 'handscheibe' : (EX_BY_ID.get(exId) || {}).equip);
+
+/**
  * Ein Gewicht auf das einrasten, was sich hier wirklich einstellen lässt.
  *
  * Ist nichts eingetragen, bleibt die Zahl, wie sie war. Das ist der ganze
@@ -19128,7 +19172,7 @@ function gerastet(ex, kg, einfach = false) {
   if (kg === null || !ex || !gepflegt(ex.equip, meinSatz())) return kg;
   // `einfach`: nur gleich bestückte Kurzhanteln – für Gewichte, die die App
   // von sich aus vorschlägt (siehe erreichbar() in js/scheiben.js).
-  const r = raste(kg, ex.equip, meinSatz(), einfach);
+  const r = raste(kg, ex.equip, meinSatz(), einfach, handScheiben(ex));
   return r === null ? kg : r;
 }
 
@@ -19335,6 +19379,7 @@ function setupOf(exId, kg) {
   const ex = EX_BY_ID.get(exId);
   const fam = ex && RUEST_FAM[ex.equip];
   if (!fam || !kg) return null;   // Klimmzüge stehen mit 0 kg im Rucksack: nichts zu tun
+  if (haeltScheibe(exId, kg)) return null;   // eine Scheibe je Hand: die Hanteln bleiben, wie sie sind
   return { fam, kg, label: FAM_LABEL[fam], note: gewichtNotiz(exId) };
 }
 
@@ -19588,7 +19633,15 @@ function woSieStecken(id, kg, mit) {
 function ruestHint(n, mode, list, i, mit = {}) {
   if (mode !== 'db') return '';
   const id = list[i].id;
-  const cur = setupOf(id, workingWeight(id));
+  const jetzt = workingWeight(id);
+  if (haeltScheibe(id, jetzt)) {
+    // Im Supersatz können es zwei kleinere sein, weil der Partner die große trägt.
+    const b = mit.belegung;
+    const zwei = b && (b.length > 1 || b[0][1] > 1);
+    return `<div class="ruest gleich">✓ ${zwei ? `Scheiben ${esc(belegungAlsText(b, 'handscheibe', meinSatz()))}`
+      : `Je Hand eine Scheibe zu ${esc(fmtNum(jetzt))} kg`} – keine Hantel nötig</div>`;
+  }
+  const cur = setupOf(id, jetzt);
   if (!cur) return '';
   const prev = vorherAufgebaut(list, i, mit.ablauf || null);
   const kg = `${fmtNum(cur.kg)} kg${cur.note ? ` ${cur.note}` : ''}`;
@@ -19687,14 +19740,15 @@ function naechstesGewicht(exId, richtung, mode = 'db') {
   // Kein Raster (nichts eingetragen, oder bei beiden Kurzhanteln von keiner
   // Größe vier Stück): freie Schritte. Vorher gab nachbar() im zweiten Fall
   // null zurück, und der Knopf blieb einfach stehen.
-  if (!liste || liste.length <= 1) return Math.max(0, jetzt + richtung * schritt);
+  if (!liste || (liste.length <= 1 && !handScheiben(ex).length)) return Math.max(0, jetzt + richtung * schritt);
   // Liegt das Gewicht neben dem Raster – gesetzt, bevor die Scheiben
   // eingetragen waren, oder frei eingetippt –, geht der erste Schritt auf den
   // nächsten erreichbaren Wert, ohne Mindestweite. Sonst sprang 12 kg je Hand
   // bei 2,5er-Schritten auf 15 und über die 12,5 hinweg, die nur ein halbes
   // Kilo daneben liegen.
-  const aufRaster = liste.some((w) => Math.abs(w - jetzt) < 1e-9);
-  const n = nachbar(jetzt, richtung, ex.equip, meinSatz(), aufRaster ? mindestSchritt(jetzt, schritt) : 0);
+  const lose = handScheiben(ex);
+  const aufRaster = [...liste, ...lose].some((w) => Math.abs(w - jetzt) < 1e-9);
+  const n = nachbar(jetzt, richtung, ex.equip, meinSatz(), aufRaster ? mindestSchritt(jetzt, schritt) : 0, lose);
   return n === null ? jetzt : n;
 }
 
@@ -19898,7 +19952,8 @@ function eigeneGriffe(a, b, mode) {
 const last = (x, mode) => {
   const ex = EX_BY_ID.get(x.id);
   if (mode === 'bw') return [null, 0];
-  return [ex ? ex.equip : x.equip, ex ? workingWeight(x.id) || 0 : 0];
+  const kg = ex ? workingWeight(x.id) || 0 : 0;
+  return [ex ? geraetJetzt(x.id, kg) : x.equip, kg];
 };
 
 /**
@@ -19965,12 +20020,27 @@ function paarBelegung(a, b, mode) {
 function freieScheibeReicht(a, b, mode) {
   if (mode === 'bw') return false;
   const frei = (x) => {
-    const ex = EX_BY_ID.get(x.id);
-    const r = ex && RASTER[ex.equip];
+    // Auch die Scheibe in der Hand hängt an keiner Stange (haeltScheibe(), v308).
+    const r = RASTER[geraetJetzt(x.id, workingWeight(x.id))];
     return !!r && !r.stange;
   };
   if (!frei(a) && !frei(b)) return false;
   return zusammen([last(a, mode), last(b, mode)], meinSatz()) === true;
+}
+
+/**
+ * Dürfen diese beiden nur deshalb zusammen, weil eine davon eine Scheibe in der
+ * Hand hält statt der Hantel (haeltScheibe() in js/gewichte.js, v308)?
+ *
+ * Solche Paare zählen wie die mit der zweiten Kurzhantel (paare()): nur, wo sie
+ * ein Paar mehr bringen. Cut, Einheit 14 tauschte sonst Goblet Squat ↔
+ * Wadenheben gegen Reverse Fly ↔ Goblet Squat – gleich viele Paare, nur andere.
+ */
+function nurMitScheibe(a, b, mode) {
+  if (mode === 'bw') return false;
+  const ga = geraet(a.id, mode);
+  return !!ga && ga === geraet(b.id, mode)
+    && [a, b].some((x) => geraetJetzt(x.id, workingWeight(x.id)) === 'handscheibe');
 }
 
 /** Dürfen diese beiden im Wechsel laufen? */
@@ -20027,8 +20097,11 @@ function paare(items, mode, griffe = true) {
     if (!gemerkt.has(k)) gemerkt.set(k, passtZusammen(items[i], items[j], mode));
     return gemerkt.get(k);
   };
-  const waehle = (zweite) => {
-    const p = zweite ? passt : (i, j) => !eigeneGriffe(items[i], items[j], mode) && passt(i, j);
+  // Stufe 0: wie ohne beides. 1: auch mit der zweiten Kurzhantel. 2: auch mit
+  // der Scheibe in der Hand (nurMitScheibe()).
+  const waehle = (stufe) => {
+    const p = (i, j) => (stufe > 0 || !eigeneGriffe(items[i], items[j], mode))
+      && (stufe > 1 || !nurMitScheibe(items[i], items[j], mode)) && passt(i, j);
     const nah = paareGierig(items, false, p);
     const weit = paareGierig(items, true, p);
     // Über die Lücke nur, wenn es nicht weniger Paare ergibt. Bei gleich vielen
@@ -20036,10 +20109,16 @@ function paare(items, mode, griffe = true) {
     // den langen Pausen, dort spart ein Partner am meisten Zeit.
     return zahl(weit) >= zahl(nah) ? weit : nah;
   };
-  const ohne = waehle(false);
-  if (!griffe || !items.some((a, i) => items.some((b, j) => j > i && eigeneGriffe(a, b, mode)))) return ohne;
-  const mit = waehle(true);
-  return zahl(mit) > zahl(ohne) ? mit : ohne;
+  const irgendwo = (fn) => items.some((a, i) => items.some((b, j) => j > i && fn(a, b, mode)));
+  let beste = waehle(0);
+  if (!griffe) return beste;
+  // Jede Stufe nur, wenn sie ein Paar mehr bringt als die davor.
+  [[1, eigeneGriffe], [2, nurMitScheibe]].forEach(([stufe, fn]) => {
+    if (!irgendwo(fn)) return;
+    const mit = waehle(stufe);
+    if (zahl(mit) > zahl(beste)) beste = mit;
+  });
+  return beste;
 }
 
 /**
@@ -30342,7 +30421,7 @@ const bildschirmzeitDurchLink = bildschirmzeitStarten('workout', { meldung: (tex
  * (README „Seite und Code aus einer Fassung"). Unter Mehr → Fassung steht
  * weiter der Name des Zwischenspeichers, also was wirklich ausgeliefert wird.
  */
-const APP_FASSUNG = 'v307';
+const APP_FASSUNG = 'v308';
 
 const view = document.getElementById('view');
 const tabbar = document.getElementById('tabbar');

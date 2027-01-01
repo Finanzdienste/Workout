@@ -42,7 +42,7 @@
  */
 
 import { EX_BY_ID } from './uebung.js';
-import { RUEST_FAM, meinSatz, workingWeight } from './gewichte.js';
+import { RUEST_FAM, geraetJetzt, meinSatz, workingWeight } from './gewichte.js';
 import { RASTER, zusammen, zusammenBelegung } from './scheiben.js';
 import { bwGeraet } from './figure.js';
 
@@ -129,7 +129,8 @@ export function eigeneGriffe(a, b, mode) {
 const last = (x, mode) => {
   const ex = EX_BY_ID.get(x.id);
   if (mode === 'bw') return [null, 0];
-  return [ex ? ex.equip : x.equip, ex ? workingWeight(x.id) || 0 : 0];
+  const kg = ex ? workingWeight(x.id) || 0 : 0;
+  return [ex ? geraetJetzt(x.id, kg) : x.equip, kg];
 };
 
 /**
@@ -196,12 +197,27 @@ export function paarBelegung(a, b, mode) {
 function freieScheibeReicht(a, b, mode) {
   if (mode === 'bw') return false;
   const frei = (x) => {
-    const ex = EX_BY_ID.get(x.id);
-    const r = ex && RASTER[ex.equip];
+    // Auch die Scheibe in der Hand hängt an keiner Stange (haeltScheibe(), v308).
+    const r = RASTER[geraetJetzt(x.id, workingWeight(x.id))];
     return !!r && !r.stange;
   };
   if (!frei(a) && !frei(b)) return false;
   return zusammen([last(a, mode), last(b, mode)], meinSatz()) === true;
+}
+
+/**
+ * Dürfen diese beiden nur deshalb zusammen, weil eine davon eine Scheibe in der
+ * Hand hält statt der Hantel (haeltScheibe() in js/gewichte.js, v308)?
+ *
+ * Solche Paare zählen wie die mit der zweiten Kurzhantel (paare()): nur, wo sie
+ * ein Paar mehr bringen. Cut, Einheit 14 tauschte sonst Goblet Squat ↔
+ * Wadenheben gegen Reverse Fly ↔ Goblet Squat – gleich viele Paare, nur andere.
+ */
+function nurMitScheibe(a, b, mode) {
+  if (mode === 'bw') return false;
+  const ga = geraet(a.id, mode);
+  return !!ga && ga === geraet(b.id, mode)
+    && [a, b].some((x) => geraetJetzt(x.id, workingWeight(x.id)) === 'handscheibe');
 }
 
 /** Dürfen diese beiden im Wechsel laufen? */
@@ -258,8 +274,11 @@ export function paare(items, mode, griffe = true) {
     if (!gemerkt.has(k)) gemerkt.set(k, passtZusammen(items[i], items[j], mode));
     return gemerkt.get(k);
   };
-  const waehle = (zweite) => {
-    const p = zweite ? passt : (i, j) => !eigeneGriffe(items[i], items[j], mode) && passt(i, j);
+  // Stufe 0: wie ohne beides. 1: auch mit der zweiten Kurzhantel. 2: auch mit
+  // der Scheibe in der Hand (nurMitScheibe()).
+  const waehle = (stufe) => {
+    const p = (i, j) => (stufe > 0 || !eigeneGriffe(items[i], items[j], mode))
+      && (stufe > 1 || !nurMitScheibe(items[i], items[j], mode)) && passt(i, j);
     const nah = paareGierig(items, false, p);
     const weit = paareGierig(items, true, p);
     // Über die Lücke nur, wenn es nicht weniger Paare ergibt. Bei gleich vielen
@@ -267,10 +286,16 @@ export function paare(items, mode, griffe = true) {
     // den langen Pausen, dort spart ein Partner am meisten Zeit.
     return zahl(weit) >= zahl(nah) ? weit : nah;
   };
-  const ohne = waehle(false);
-  if (!griffe || !items.some((a, i) => items.some((b, j) => j > i && eigeneGriffe(a, b, mode)))) return ohne;
-  const mit = waehle(true);
-  return zahl(mit) > zahl(ohne) ? mit : ohne;
+  const irgendwo = (fn) => items.some((a, i) => items.some((b, j) => j > i && fn(a, b, mode)));
+  let beste = waehle(0);
+  if (!griffe) return beste;
+  // Jede Stufe nur, wenn sie ein Paar mehr bringt als die davor.
+  [[1, eigeneGriffe], [2, nurMitScheibe]].forEach(([stufe, fn]) => {
+    if (!irgendwo(fn)) return;
+    const mit = waehle(stufe);
+    if (zahl(mit) > zahl(beste)) beste = mit;
+  });
+  return beste;
 }
 
 /**

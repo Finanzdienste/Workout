@@ -96,6 +96,10 @@ export const RASTER = {
   goblet: { stange: 'kh', pro: 2, faktor: 2 },
   onehand: { stange: 'kh', pro: 2, faktor: 2 },
   plate: { stange: null, pro: 1, faktor: 1 },
+  // Je Hand eine Scheibe statt einer Hantel (v308, haeltScheibe() in
+  // js/gewichte.js): zwei Scheiben, jede zählt in ihrer Hand einmal. Kein
+  // `equip` einer Übung, sondern wie eine Kurzhantelübung gerade gemacht wird.
+  handscheibe: { stange: null, pro: 2, faktor: 1 },
   backpack: { stange: null, pro: 1, faktor: 1 },
 };
 
@@ -289,18 +293,23 @@ export function erreichbar(equip, satz, einfach = false) {
   return paarErreichbar(satz) || gleich;
 }
 
+/** Die Liste und weitere Gewichte, die auf anderem Weg gehen (handScheiben() in js/gewichte.js). */
+const mitDazu = (liste, dazu) => (liste && dazu.length
+  ? [...new Set([...liste, ...dazu])].sort((a, b) => a - b) : liste);
+
 /**
  * Den nächsten wirklich einstellbaren Wert zu `kg`.
  *
  * Bei genau gleichem Abstand nach unten: Lieber ein halbes Kilo zu leicht als
  * ein halbes zu schwer – das ist die Richtung, in die ein Satz noch aufgeht.
  */
-export function raste(kg, equip, satz, einfach = false) {
+export function raste(kg, equip, satz, einfach = false, dazu = []) {
   let liste = erreichbar(equip, satz, einfach);
   // Gibt der einfache Aufbau kein Raster her, gilt das mit zwei Stapeln (v305):
   // Ein Vorschlag, der sich gar nicht aufstecken lässt, ist schlechter als
   // einer mit zwei verschiedenen Seiten.
   if (einfach && (!liste || liste.length <= 1)) liste = erreichbar(equip, satz);
+  liste = mitDazu(liste, dazu);
   // Eine einzige Möglichkeit ist kein Raster, sondern ein Mangel – und zwar
   // einer, der sich stillschweigend auf jedes Gewicht legt.
   //
@@ -332,8 +341,8 @@ export function raste(kg, equip, satz, einfach = false) {
  * Gibt es nichts in dieser Größenordnung, wird der nächste erreichbare Wert
  * genommen – ein kleiner Sprung ist besser als gar keiner.
  */
-export function nachbar(kg, richtung, equip, satz, mindestens = 0) {
-  const liste = erreichbar(equip, satz);
+export function nachbar(kg, richtung, equip, satz, mindestens = 0, dazu = []) {
+  const liste = mitDazu(erreichbar(equip, satz), dazu);
   // Dieselbe Bremse wie in raste(): Mit nur einer Möglichkeit gäbe es keinen
   // Schritt nach oben, und der +-Knopf stünde für immer auf „kein weiterer
   // Schritt" – obwohl es an vier fehlenden Scheiben liegt, nicht am Training.
@@ -685,6 +694,7 @@ export function belegungAlsText(b, equip, satz) {
   const teile = stapel(b);
   // „je Seite" gilt überall dort, wo Scheiben auf eine Stange gehen – bei
   // beiden Kurzhanteln je Seite *jeder* Hantel, also viermal die Zahl.
+  if (equip === 'handscheibe') return `je Hand ${teile} kg`;
   if (equip === 'dumbbells') return `je Seite ${teile} kg (beide Hanteln)`;
   if (r.faktor === 2) return `je Seite ${teile} kg`;
   return `${teile} kg`;

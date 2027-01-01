@@ -143,7 +143,7 @@ const bildschirmzeitDurchLink = bildschirmzeitStarten('workout', { meldung: (tex
  * (README „Seite und Code aus einer Fassung"). Unter Mehr → Fassung steht
  * weiter der Name des Zwischenspeichers, also was wirklich ausgeliefert wird.
  */
-const APP_FASSUNG = 'v307';
+const APP_FASSUNG = 'v308';
 
 const view = document.getElementById('view');
 const tabbar = document.getElementById('tabbar');

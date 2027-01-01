@@ -1517,6 +1517,11 @@ export const EXERCISES = [
         "db"
       ],
       [
+        "Eine Scheibe statt der Hantel",
+        "Bei so wenig Gewicht geht es genauso gut mit einer einzelnen Scheibe je Hand – außen greifen, Daumen innen. Es zählt nur, was die Hand hält, und du sparst dir den Umbau. So gibt es auch die kleinen Schritte dazwischen, die an zwei Hanteln nicht gehen.",
+        "db"
+      ],
+      [
         "Ellenbogen",
         "Leicht gebeugt und in diesem Winkel festgehalten. Öffnen sie sich beim Heben, wird daraus ein Trizeps-Kickback."
       ],
@@ -1531,6 +1536,7 @@ export const EXERCISES = [
         "text": "Dasselbe wie beim Band-Pull-Apart, und hier noch häufiger: Der Trapezmuskel zieht die Schultern hoch, statt dass die Schulterblätter zueinander wandern. Dann brennt der Nacken und die hintere Schulter bleibt kalt.\n\nWas hilft: leichteres Gewicht als man denkt – die hintere Schulter ist klein, und alles über ein paar Kilo macht hier jemand anders. Dazu die Arme nicht ganz strecken und oben nicht höher als bis auf Schulterhöhe.\n\nBleibt die Verspannung über Tage, ist sie kein Formfehler mehr. Unter Beschwerden steht die Nackenverspannung; sie nimmt vor allem das Seitheben und die Crunches heraus, der Reverse Fly bleibt – mit leichterem Gewicht ist er dort kein Problem."
       }
     ],
+    "handscheibe": true,
     "db": {
       "name": "Reverse Fly",
       "reps": "12–20",

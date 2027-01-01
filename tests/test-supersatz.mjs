@@ -317,7 +317,16 @@ const zweiHanteln = await page.evaluate(async () => {
     reicht: mit([[5, 6]]),           // je Seite 2× 5 an der einen, 1× 5 an der anderen
     knapp: mit([[5, 4], [2.5, 2]]),  // die Goblet-Hantel braucht alle vier 5er
     ausweichen: mit([[5, 4], [2.5, 4]]),   // Wadenheben mit vier 2,5ern
-    flyWaden: S.passtZusammen(x('reverse-fly'), x(WH), 'db'),
+    // Seit v308 mit 5 kg eine Scheibe je Hand – dann sind die Griffe frei. Mit
+    // 4 kg hängt das Gewicht an den Hanteln, und daneben bleibt keiner.
+    flyScheibe: S.passtZusammen(x('reverse-fly'), x(WH), 'db'),
+    flyWaden: (() => {
+      store.setWeight('reverse-fly', 4);
+      store.getState().scheiben = { stange: {}, scheiben: [[2, 4], [5, 4]] };
+      const r = S.passtZusammen(x('reverse-fly'), x(WH), 'db');
+      delete store.getState().weights['reverse-fly'];
+      return r;
+    })(),
     gobletCrunches: S.eigeneGriffe(x(GS), x('gewichtete-crunches'), 'db'),
     bw: S.eigeneGriffe(x(GS), x(WH), 'bw'),
   };
@@ -333,6 +342,8 @@ check(zweiHanteln.knapp === false,
   'reichen die Scheiben nicht für beide Hanteln zugleich, bleibt es getrennt – sonst wanderten sie jeden Satz');
 check(zweiHanteln.flyWaden === false,
   'Reverse Fly (beide Hanteln) + Wadenheben bleiben getrennt – daneben ist kein Griff frei');
+check(zweiHanteln.flyScheibe === true,
+  'mit einer Scheibe je Hand dürfen sie zusammen (v308) – gepaart wird so nur, wo es ein Paar mehr bringt');
 check(zweiHanteln.gobletCrunches === false && zweiHanteln.bw === false,
   'die Scheibe auf der Brust ist kein Griff, und ohne Hanteln gibt es keine');
 
