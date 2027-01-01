@@ -30,7 +30,10 @@ import path from 'node:path';
  * manche schickt beim Öffnen von selbst etwas nach (eine offene Idee, die Nutzung, eine Sicherung) – aus einem
  * Test käme das bei echten Leuten an. Einmal passiert, am 30.12.2026.
  */
-export const OHNE_DRAUSSEN = { args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] };
+// Dazu ein Proxy, den es nicht gibt (127.0.0.1 geht an ihm vorbei): In einer Cloud-Sitzung löst der Proxy der
+// Umgebung die Namen auf, die Regel allein griffe dort nicht, und die Probe bräche ab (gefunden am 1.1.2027).
+export const OHNE_DRAUSSEN = { args: ['--proxy-server=127.0.0.1:9', '--proxy-bypass-list=127.0.0.1',
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] };
 
 /** Der Abruf eines Workers alter Bauart. `erneuern`: Er legte neue Dateien nebenbei einzeln in seinen Vorrat. */
 const alterAbruf = (erneuern) => `self.addEventListener('fetch', (event) => {

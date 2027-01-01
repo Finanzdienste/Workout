@@ -31,7 +31,7 @@
  * (tools/pruefung/versionspflicht.py vergleicht alle drei).
  */
 
-const VERSION = 'v306';
+const VERSION = 'v307';
 const CACHE = `workout-${VERSION}`;
 
 const SHELL = [

@@ -2233,7 +2233,7 @@ export function resolve(item, mode) {
     // diese App nicht macht.
     statt: item.statt || null,
     stattWarum: item.stattWarum || null,
-    name: v.name, reps: stufe.reps, equip: v.equip, cue: v.cue, rest: stufe.rest,
+    name: v.name, kurz: v.kurz, reps: stufe.reps, equip: v.equip, cue: v.cue, rest: stufe.rest,
     pattern: v.pattern, muscles: v.muscles,
     // Wie man die Last allein zu Hause hochnimmt und ablegt – nur in der
     // Hantel-Variante und nur, wo es eine gibt (tools/build-data.py, heben()).

@@ -243,8 +243,14 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   ältere Code. Der stündliche Lauf kommt bei Tobi zur halben Stunde; eine
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
-## Stand (30.12.2026)
-- Workout v306, Mahlzeit v45, Schilddrüse v20: **Seite und Code immer aus
+## Stand (1.1.2027)
+- Workout v307: **Oben im Training kurze Namen unter dem Balken, Zurück und
+  Weiter fest in den Ecken der Figur.** Tobi am 1.1.: „unter diesem Balken
+  ganz kurz die jeweilige Übung"; „Zurück und weiter Button soll immer auf der
+  gleichen Höhe sein". Jede Übung hat `kurz` (`bwKurz`) in
+  `tools/exercise-meta.json`, `|` = Trennstelle; eine neue Übung braucht es.
+  README „Oben im Training", Test `tests/test-fokus-kopf.mjs`.
+- Davor v306, Mahlzeit v45, Schilddrüse v20: **Seite und Code immer aus
   derselben Fassung.** Bis dahin kam die Seite frisch vom Netz und der Code aus
   dem Zwischenspeicher; beim ersten Öffnen nach einem Update passte beides
   nicht immer zusammen (in Tutto am 30.12. eine tote Startseite). Tobi: „Jo"

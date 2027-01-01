@@ -648,6 +648,16 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px)); }
 }
 .fo .focus-fig > svg { height: 100%; width: 100%; }
 .fo .focus-sets { margin-bottom: 10px; }
+/* Zurueck und Weiter liegen in den oberen Ecken der Figur (v307) und kosten
+   keine Hoehe: Die Zeile selbst ist null hoch. */
+.fo-nav { position: relative; z-index: 2; height: 0; }
+.fo-nav .btn {
+  position: absolute; top: 8px;
+  width: auto; min-height: 44px; margin: 0; padding: 8px 13px; font-size: 14px;
+}
+.fo-nav .btn:first-child { left: 8px; }
+.fo-nav .btn:last-child { right: 8px; }
+.fo-nav .btn-ghost { background: var(--bg-elev); }
 .focus-top {
   display: flex;
   align-items: center;
@@ -876,9 +886,21 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px)); }
    flex-grow steht am Element und kommt aus der Satzzahl. */
 .prog { display: flex; gap: 7px; margin: 0 0 12px; }
 .prog-ex {
-  flex: 1 1 0; min-width: 0;
-  display: flex; padding: 0; border: 0; background: none;
+  /* Ein Sockel fuer alle, der Rest nach Satzzahl: Sonst blieben einer Uebung
+     mit zwei Saetzen auf einem schmalen Handy 33 px fuer ihren Namen. */
+  flex: 1 1 26px; min-width: 0;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 0; border: 0; background: none;
 }
+/* Der kurze Name unter seinen Sätzen (v307). Trennstellen kommen aus dem
+   Katalog; geschnitten wird nichts, lieber eine Zeile mehr. */
+.prog-name {
+  width: 100%; text-align: left;
+  font-size: 10.5px; font-weight: 600; line-height: 1.15;
+  letter-spacing: -.1px; color: var(--muted);
+  hyphens: manual; overflow-wrap: anywhere;
+}
+.prog-ex.cur .prog-name { color: var(--accent); font-weight: 700; }
 .prog-sets { display: flex; gap: 2px; width: 100%; }
 .prog-sets i { flex: 1 1 0; height: 10px; border-radius: 3px; background: var(--line); }
 .prog-sets i.on { background: var(--ok); }
@@ -3379,6 +3401,7 @@ const EXERCISES = [
       "name": "Goblet Squat",
       "reps": "8–12",
       "equip": "Kurzhantel",
+      "kurz": "Goblet Squat",
       "cue": "Hantel senkrecht vor der Brust halten, Ellenbogen zwischen den Knien führen. Tief absitzen, Rumpf aufrecht, Fersen am Boden.",
       "rest": 150,
       "pattern": "squat",
@@ -3404,6 +3427,7 @@ const EXERCISES = [
       "name": "1½-Wdh. Bodyweight Squat",
       "reps": "12–25",
       "equip": "Ohne Gerät",
+      "kurz": "1½ Squat",
       "cue": "1½-Wiederholungen: tief absitzen, nur zur Hälfte hoch, wieder tief, dann ganz hoch – das zusammen zählt als EINE Wiederholung. Tempo bewusst langsam. Der Sinn: Der untere Bereich ist der schwerste, und den durchläufst du damit doppelt so oft. Zu schwer? Ohne die Zwischenstufe, und sie erst dazunehmen, wenn die Tiefe steht.",
       "rest": 150,
       "pattern": "squatbw",
@@ -3463,6 +3487,7 @@ const EXERCISES = [
       "name": "Sliding Leg Curl",
       "reps": "8–15",
       "equip": "Handtuch, glatter Boden",
+      "kurz": "Leg Curl",
       "cue": "Rücken am Boden, die Fersen in Socken auf glattem Boden – oder auf je einem Handtuch. Hüfte oben halten und beide Fersen zugleich langsam wegschieben, dann kontrolliert heranziehen – einmal hin und zurück mit beiden Beinen ist eine Wiederholung. Sackt die Hüfte ab oder kommst du nicht zurück, schiebe weniger weit weg – der halbe Weg mit hoher Hüfte ist mehr wert als der ganze mit durchhängendem Becken. Notfalls mit den Händen am Boden nachhelfen. Zu leicht? Erst drei Sekunden hinaus – und gehen so 15 saubere, auf + tippen: dieselbe Übung mit einem Bein.",
       "rest": 120,
       "pattern": "legcurl",
@@ -3485,6 +3510,7 @@ const EXERCISES = [
       "name": "Sliding Leg Curl",
       "reps": "8–15",
       "equip": "Handtuch, glatter Boden",
+      "kurz": "Leg Curl",
       "cue": "Rücken am Boden, die Fersen in Socken auf glattem Boden – oder auf je einem Handtuch. Hüfte oben halten und beide Fersen zugleich langsam wegschieben, dann kontrolliert heranziehen – einmal hin und zurück mit beiden Beinen ist eine Wiederholung. Die Hüfte darf nie absacken – das ist der eigentliche Reiz. Langsam ausstrecken, etwa drei Sekunden. Zu schwer? Weniger weit wegschieben; der halbe Weg mit hoher Hüfte ist mehr wert als der ganze mit durchhängendem Becken. Notfalls mit den Händen am Boden nachhelfen. Zu leicht? Erst drei Sekunden hinaus – und gehen so 15 saubere, auf + tippen: dieselbe Übung mit einem Bein. Braucht glatten Boden – auf Teppich rutscht nichts; dort stattdessen die Fersen auf die Stuhlkante, Hüfte oben halten und langsam ausstrecken.",
       "rest": 120,
       "pattern": "legcurl",
@@ -3554,6 +3580,7 @@ const EXERCISES = [
       "name": "Gewichtete Liegestütze",
       "reps": "8–15",
       "equip": "Rucksack",
+      "kurz": "Liege­stütze + kg",
       "cue": "Rucksack auf den oberen Rücken, hoch zwischen die Schulterblätter, Gurte fest – rutscht er Richtung Becken, hebelt er dich hoch. Füllung: Hantelscheiben, in ein Handtuch gewickelt – die wiegen genau, was draufsteht. Körper bleibt eine Linie, Ellenbogen ca. 45°. Mehr Tiefe bringen zwei gleich dicke Bücher unter den Händen; dann sinkt die Brust darunter.",
       "rest": 150,
       "pattern": "pushup",
@@ -3575,6 +3602,7 @@ const EXERCISES = [
       "name": "Langsame Liegestütze (3 s ablassen)",
       "reps": "8–20",
       "equip": "Ohne Gerät (optional zwei Bücherstapel)",
+      "kurz": "Liege­stütze lang­sam",
       "cue": "3 Sekunden kontrolliert ablassen, kurz am Boden entspannen, explosiv hoch. Die Zeit unter Spannung ersetzt das Gewicht. Mehr Tiefe bringen zwei gleich hohe Bücherstapel unter den Händen.",
       "rest": 150,
       "pattern": "pushup",
@@ -3649,6 +3677,7 @@ const EXERCISES = [
       "name": "Chin-ups",
       "reps": "5–10",
       "equip": "Klimmzugstange + Rucksack",
+      "kurz": "Chin-ups",
       "cue": "Untergriff, schulterbreit. Aus dem ruhigen, vollen Hang starten – Bauch und Po fest, nicht schwingen. Brust zur Stange, langsam ablassen. Erst die sauberen, so viele gehen. Reicht es nicht bis zur unteren Zahl des Bereichs, die Füße auf einem Stuhl abstützen und mit den Beinen nur so viel nachhelfen, wie nötig – eine einzelne Wiederholung ist ein Maximalversuch, kein Trainingssatz. Zusatzgewicht erst, wenn 10 saubere stehen – dann Rucksack auf den Rücken (Hantelscheiben, in ein Handtuch gewickelt) und in den Schritten deiner Scheiben hoch. Bis dahin bleibt das Feld auf 0.",
       "rest": 180,
       "pattern": "pullup",
@@ -3678,6 +3707,7 @@ const EXERCISES = [
       "name": "Chin-ups",
       "reps": "5–10",
       "equip": "Klimmzugstange (+ Stuhl)",
+      "kurz": "Chin-ups",
       "cue": "Untergriff, schulterbreit. Aus dem ruhigen, vollen Hang starten – Bauch und Po fest, nicht schwingen. Brust zur Stange, langsam ablassen. Zu schwer? Die Füße auf einem Stuhl abstützen und nur so viel mit den Beinen nachhelfen, wie nötig ist – der ganze Weg bleibt, und die Hilfe wird von Woche zu Woche kleiner.",
       "rest": 180,
       "pattern": "pullup",
@@ -3753,6 +3783,7 @@ const EXERCISES = [
       "name": "Sitzendes Seitheben",
       "reps": "12–20",
       "equip": "Kurzhanteln",
+      "kurz": "Seit­heben sitzend",
       "cue": "Sitzend, kein Schwung. Bis Schulterhöhe anheben, kleiner Finger leicht höher, langsam senken.",
       "rest": 120,
       "pattern": "lateral",
@@ -3776,6 +3807,7 @@ const EXERCISES = [
       "name": "Sitzendes Band-Seitheben",
       "reps": "12–20",
       "equip": "Loop-Band + Stuhl",
+      "kurz": "Seit­heben sitzend",
       "cue": "Auf einen Stuhl setzen, Loop-Band unter beide Füße, Enden in den Händen. Ausatmen und die Schultern locker fallen lassen. Arme fast gestreckt und etwa 30° vor dem Körper zur Seite heben, bis knapp unter Schulterhöhe, langsam zurück. Die Schulter darf sich dabei leicht mitbewegen, nur nicht zum Ohr hochziehen. Merkst du es vor allem im Nacken, ist das Band oben zu stark: Füße enger zusammen, einarmig oder das leichtere Band. Sitzend, weil so weder Beine noch Rumpf nachhelfen können – genau wie beim sitzenden Seitheben mit Hanteln. Schwerer wird es mit dem nächststärkeren Band.",
       "rest": 120,
       "pattern": "lateral",
@@ -3842,6 +3874,7 @@ const EXERCISES = [
       "name": "Überkopf-Trizepsstrecker",
       "reps": "8–12",
       "equip": "Kurzhanteln",
+      "kurz": "Trizeps­strecker",
       "cue": "Sitzend, Oberarme senkrecht neben den Ohren und dort stehen lassen. Zwei Kurzhanteln – je eine pro Hand – hinter dem Kopf ablassen, bis es hinten am Oberarm zieht, dann strecken. Rippen unten lassen, nicht ins Hohlkreuz ausweichen.",
       "rest": 120,
       "pattern": "tricepsoh",
@@ -3861,6 +3894,7 @@ const EXERCISES = [
       "name": "Überkopf-Trizepsstrecker am Band",
       "reps": "10–20",
       "equip": "Loop-Band + Stuhl",
+      "kurz": "Trizeps­strecker",
       "cue": "Auf den Stuhl setzen, das Band unter beide Füße klemmen und die Enden hinter dem Kopf fassen. Oberarme senkrecht neben den Ohren, nur strecken – die Ellenbogen bleiben stehen. Über Kopf steht der lange Trizepskopf auf voller Länge; genau dort soll der Zug ankommen. Schwerer wird es mit dem nächststärkeren Band.",
       "rest": 120,
       "pattern": "tricepsoh",
@@ -3922,6 +3956,7 @@ const EXERCISES = [
       "name": "Einbeiniges stehendes Wadenheben",
       "reps": "10–20 je Bein",
       "equip": "Kurzhantel",
+      "kurz": "Waden stehend",
       "cue": "Ballen auf die unterste Treppenstufe, die Ferse sinkt frei darunter. Ganz hoch auf den Ballen, oben 1 s halten. Das freie Bein hängt einfach locker hinten, es wird nirgends abgelegt; wer wackelt, hält sich mit der freien Hand am Geländer fest.",
       "rest": 90,
       "pattern": "calf1",
@@ -3941,6 +3976,7 @@ const EXERCISES = [
       "name": "Einbeiniges Wadenheben",
       "reps": "15–30 je Bein",
       "equip": "Treppenstufe",
+      "kurz": "Waden stehend",
       "cue": "Fußballen auf die unterste Treppenstufe, Ferse tief absenken – flach auf dem Boden fehlt genau der gedehnte Teil, auf den es hier ankommt. Ganz hoch auf den Ballen, oben 1 s halten. Ohne Gewicht dafür deutlich mehr Wiederholungen.",
       "rest": 90,
       "pattern": "calf1",
@@ -4032,6 +4068,7 @@ const EXERCISES = [
       "name": "Sitzendes Wadenheben",
       "reps": "12–20",
       "equip": "Kurzhantel",
+      "kurz": "Waden sitzend",
       "cue": "Auf einen Stuhl setzen, Knie 90° gebeugt, Schienbeine senkrecht. Fußballen auf ein dickes Buch, die Fersen ragen frei darüber hinaus. Die Kurzhantel liegt quer über beiden Oberschenkeln direkt hinter den Knien, beide Hände halten sie fest. Fersen so hoch es geht, oben 1 s halten, dann langsam ganz tief unter die Buchkante.",
       "rest": 90,
       "pattern": "calfseated",
@@ -4051,6 +4088,7 @@ const EXERCISES = [
       "name": "Einbeiniges Wadenheben mit gebeugtem Knie",
       "reps": "10–20 je Bein",
       "equip": "Treppenstufe",
+      "kurz": "Waden gebeugt",
       "cue": "Einbeinig: Ballen des Standbeins auf die Treppenstufe – im Büro ein dicker Ordner oder ein Stapel Bücher an der Wand –, das andere Bein hängt angewinkelt hinten. Eine Hand flach an der Wand, sie hält nur das Gleichgewicht. Knie etwa 30° beugen und dort halten. Ferse in 3 s ganz tief unter die Kante, unten 2 s in der Dehnung bleiben, dann so hoch es geht und oben 1 s halten.",
       "rest": 90,
       "pattern": "calfbent1",
@@ -4116,6 +4154,7 @@ const EXERCISES = [
       "name": "Fersenerhöhter Goblet Squat",
       "reps": "8–12",
       "equip": "Kurzhantel + Hantelscheiben",
+      "kurz": "Fersen-Squat",
       "cue": "Fersen auf je einer Hantelscheibe, 2–4 cm hoch. Dadurch mehr Quadrizeps und größere Tiefe. Knie darf über die Zehen wandern.",
       "rest": 150,
       "pattern": "squatheel",
@@ -4139,6 +4178,7 @@ const EXERCISES = [
       "name": "Fersenerhöhter 1½-Wdh. Bodyweight Squat",
       "reps": "12–25",
       "equip": "festes Buch",
+      "kurz": "Fersen-Squat",
       "cue": "Fersen auf je einem festen Buch, 2–4 cm hoch – nur die Ferse, der Ballen bleibt am Boden. Dann 1½-Wiederholungen: tief absitzen, nur zur Hälfte hoch, wieder tief, dann ganz hoch – das zusammen zählt als EINE Wiederholung. Tempo bewusst langsam. Die Erhöhung lässt das Knie weiter über die Zehen wandern und betont den vorderen Oberschenkel deutlich stärker. Zu schwer? Ohne die Zwischenstufe, und sie erst dazunehmen, wenn die Tiefe steht.",
       "rest": 150,
       "pattern": "squatheelbw",
@@ -4208,6 +4248,7 @@ const EXERCISES = [
       "name": "SZ-Curls",
       "reps": "8–15",
       "equip": "SZ-Stange",
+      "kurz": "SZ-Curls",
       "cue": "Ellenbogen am Körper, Oberkörper still. Kontrolliert ablassen, kein Schwung. Handgelenk gerade halten – knickt es unter Last nach hinten ab, liegt die Stange zu weit in den Fingern oder das Gewicht ist zu hoch.",
       "rest": 120,
       "pattern": "curl",
@@ -4227,6 +4268,7 @@ const EXERCISES = [
       "name": "Band-Curls",
       "reps": "10–20",
       "equip": "Loop-Band",
+      "kurz": "Band-Curls",
       "cue": "Band unter beide Füße, Enden in den Händen, Handflächen nach vorn. Ellenbogen bleiben am Rumpf, nur der Unterarm bewegt sich. Oben kurz halten, langsam zurück. Schwerer wird es mit breiterem Stand auf dem Band.",
       "rest": 120,
       "pattern": "curl",
@@ -4282,6 +4324,7 @@ const EXERCISES = [
       "name": "Gewichtete Crunches",
       "reps": "10–20",
       "equip": "Scheibe",
+      "kurz": "Crunches",
       "cue": "Scheibe mit beiden Händen flach auf die Brust, Kinn locker. Nur die Brustwirbelsäule einrollen, nicht die Hüfte beugen.",
       "rest": 90,
       "pattern": "crunch",
@@ -4301,6 +4344,7 @@ const EXERCISES = [
       "name": "Crunches",
       "reps": "15–30",
       "equip": "Ohne Gerät",
+      "kurz": "Crunches",
       "cue": "Ohne Gewicht, dafür mehr Wiederholungen und 2 s Halten in der Endposition. Arme über dem Kopf macht es schwerer.",
       "rest": 90,
       "pattern": "crunch",
@@ -4350,6 +4394,7 @@ const EXERCISES = [
       "name": "Einbeiniger Sliding Leg Curl",
       "reps": "6–12 je Bein",
       "equip": "Handtuch, glatter Boden",
+      "kurz": "Leg Curl 1 Bein",
       "cue": "Rücken am Boden, eine Ferse in Socke auf glattem Boden – oder auf einem Handtuch –, das andere Bein angewinkelt in der Luft. Hüfte oben halten und die Ferse langsam wegschieben, dann kontrolliert heranziehen. Die Hüfte darf dabei nicht absacken und nicht zur Seite kippen. Zu schwer? Mit einem Bein hinaus, mit beiden zurück – oder mit − zurück zu beiden Beinen.",
       "rest": 120,
       "pattern": "legcurl1",
@@ -4372,6 +4417,7 @@ const EXERCISES = [
       "name": "Einbeiniger Sliding Leg Curl",
       "reps": "6–12 je Bein",
       "equip": "Handtuch, glatter Boden",
+      "kurz": "Leg Curl 1 Bein",
       "cue": "Rücken am Boden, eine Ferse in Socke auf glattem Boden – oder auf einem Handtuch –, das andere Bein angewinkelt in der Luft. Hüfte oben halten und die Ferse langsam wegschieben, dann kontrolliert heranziehen – ohne dass die Hüfte absackt oder zur Seite kippt. Ist das Herausschieben zu schwer: hinaus einbeinig, zurück mit beiden Beinen. Braucht glatten Boden – auf Teppich rutscht nichts; dort stattdessen die Fersen auf die Stuhlkante, Hüfte oben halten und langsam ausstrecken.",
       "rest": 120,
       "pattern": "legcurl1",
@@ -4440,6 +4486,7 @@ const EXERCISES = [
       "name": "Füße-erhöhte Liegestütze",
       "reps": "8–15",
       "equip": "Stuhl",
+      "kurz": "Liege­stütze erhöht",
       "cue": "Füße auf einen Stuhl, Körper eine Linie, Ellenbogen ca. 45°. Je höher die Füße, desto mehr obere Brust und Schulter. Schaffst du keine 8? Dann in die Gegenrichtung: Füße auf den Boden, und wenn das noch zu viel ist, die Hände auf eine Treppenstufe – je höher die Hände, desto leichter. Von dort Stufe für Stufe wieder herunter.",
       "rest": 150,
       "pattern": "pushupfeet",
@@ -4462,6 +4509,7 @@ const EXERCISES = [
       "name": "Füße-erhöhte Liegestütze",
       "reps": "8–20",
       "equip": "Stuhl",
+      "kurz": "Liege­stütze erhöht",
       "cue": "Füße auf einen Stuhl, Körper eine Linie, Ellenbogen ca. 45°. Je höher die Füße, desto mehr obere Brust und Schulter. Für mehr Reiz langsamer ablassen, drei Sekunden abwärts. Zu schwer? Füße auf den Boden, danach die Hände auf eine Treppenstufe – je höher die Hände, desto leichter.",
       "rest": 150,
       "pattern": "pushupfeet",
@@ -4556,6 +4604,7 @@ const EXERCISES = [
       "name": "Floor Press",
       "reps": "6–12",
       "equip": "Langhantel",
+      "kurz": "Floor Press",
       "cue": "Rücken am Boden, Stange über der unteren Brust. Oberarme setzen unten kurz ab – das ist der Bewegungsstopp, nicht der Boden als Ablage. Handgelenke gerade über den Ellenbogen. Und hier wirklich eine Wiederholung in Reserve lassen: Ohne Ablage kommt die Stange nur über den Bauch wieder herunter, und dafür brauchst du Kraft.",
       "rest": 180,
       "pattern": "pressbar",
@@ -4579,6 +4628,7 @@ const EXERCISES = [
       "name": "Liegestütze",
       "reps": "8–20",
       "equip": "Ohne Gerät",
+      "kurz": "Liege­stütze",
       "cue": "Saubere Liegestütze mit kurzer Pause in der tiefsten Position – gleicher Bewegungsstopp wie beim Floor Press.",
       "rest": 150,
       "pattern": "pushup",
@@ -4647,6 +4697,7 @@ const EXERCISES = [
       "name": "Langhantelrudern",
       "reps": "8–12",
       "equip": "Langhantel",
+      "kurz": "Rudern",
       "cue": "Hüfte nach hinten, Rumpf etwa 60° vorgeneigt, Rücken flach und dort halten. Stange am Schienbein entlang zum Bauchnabel ziehen, Ellenbogen eng am Körper, oben die Schulterblätter zusammen. Nicht mit dem Rumpf hochreißen – die Neigung bleibt die ganze Zeit gleich. Zwischen den Sätzen abstellen, nicht fallen lassen.",
       "rest": 150,
       "pattern": "rowbar",
@@ -4672,6 +4723,7 @@ const EXERCISES = [
       "name": "Vorgebeugtes Band-Rudern",
       "reps": "10–20",
       "equip": "Loop-Band",
+      "kurz": "Band-Rudern",
       "cue": "Beide Füße auf das Band, hüftbreit, Enden in beiden Händen. Rumpf etwa 60° vorgeneigt, Rücken flach. Ellenbogen eng am Körper nach hinten ziehen, oben die Schulterblätter zusammen. Schwerer wird es mit dem nächststärkeren Band.",
       "rest": 150,
       "pattern": "rowbar",
@@ -4754,6 +4806,7 @@ const EXERCISES = [
       "name": "Hip Thrust",
       "reps": "8–15",
       "equip": "Langhantel + Polster",
+      "kurz": "Hip Thrust",
       "cue": "Schulterblätter auf der Sofakante, das Sofa fest an der Wand. Stange über die angewinkelten Beine bis auf die Hüftbeuge rollen, ein dick gefaltetes Handtuch darunter – ohne Polster ist bei 40 kg der Knochen die Grenze, nicht das Gesäß. Oben Gesäß fest anspannen, Rippen unten lassen. Die Stange bleibt die ganze Zeit auf der Hüfte.",
       "rest": 150,
       "pattern": "thrust",
@@ -4775,6 +4828,7 @@ const EXERCISES = [
       "name": "Einbeiniger Hip Thrust",
       "reps": "10–20 je Bein",
       "equip": "Sofakante",
+      "kurz": "Hip Thrust",
       "cue": "Schulterblätter auf die Sofakante, das Sofa fest an der Wand, einbeinig, freies Bein angewinkelt. Oben Gesäß fest anspannen, Rippen unten lassen, 1–2 s halten – das ersetzt die fehlende Zusatzlast. Schwerer wird es mit dem Loop-Band über der Hüfte, Enden unter dem Standfuß: Die Bandspannung ist oben am größten, also dort, wo sonst die Hantel drückt.",
       "rest": 150,
       "pattern": "thrust1",
@@ -4824,6 +4878,7 @@ const EXERCISES = [
       "name": "Reverse Fly",
       "reps": "12–20",
       "equip": "Kurzhanteln",
+      "kurz": "Reverse Fly",
       "cue": "Vorgebeugt, leichte Gewichte. Arme fast gestreckt seitlich öffnen, Bewegung aus dem Schulterblatt.",
       "rest": 120,
       "pattern": "reversefly",
@@ -4845,6 +4900,7 @@ const EXERCISES = [
       "name": "Vorgebeugtes Band-Reverse-Fly",
       "reps": "12–20",
       "equip": "Loop-Band",
+      "kurz": "Reverse Fly",
       "cue": "Auf das Band stellen, Enden überkreuz in die Hände, vorgebeugt wie mit den Hanteln. Arme fast gestreckt seitlich öffnen, Bewegung aus dem Schulterblatt. Schwerer wird es mit dem nächststärkeren Band.",
       "rest": 120,
       "pattern": "reversefly",
@@ -4915,6 +4971,7 @@ const EXERCISES = [
       "name": "Pull-ups",
       "reps": "4–10",
       "equip": "Klimmzugstange + Rucksack",
+      "kurz": "Pull-ups",
       "cue": "Obergriff, etwas weiter als schulterbreit. Aus dem ruhigen, vollen Hang starten – Bauch und Po fest, nicht schwingen. Schulterblätter zuerst nach unten ziehen, Brust zur Stange, langsam ablassen. Der weite Obergriff nimmt den Bizeps aus der Bewegung – der Rücken macht mehr, deshalb schaffst du hier weniger als bei Chin-ups. Noch keine 4? Dann die Füße auf einem Stuhl und mit den Beinen so viel nachhelfen, dass der Bereich steht – einzelne Maximalversuche bringen für den Aufbau wenig. Zusatzgewicht im Rucksack, sobald acht saubere stehen.",
       "rest": 180,
       "pattern": "pullupwide",
@@ -4945,6 +5002,7 @@ const EXERCISES = [
       "name": "Pull-ups",
       "reps": "4–10",
       "equip": "Klimmzugstange (+ Stuhl)",
+      "kurz": "Pull-ups",
       "cue": "Obergriff, etwas weiter als schulterbreit. Aus dem ruhigen, vollen Hang starten – Bauch und Po fest, nicht schwingen. Schulterblätter zuerst nach unten ziehen, Brust zur Stange, langsam ablassen. Der weite Obergriff nimmt den Bizeps aus der Bewegung – der Rücken macht mehr, deshalb schaffst du hier weniger als im Untergriff. Noch keine ganze? Die Füße auf einem Stuhl abstützen und mit den Beinen nur so viel nachhelfen, wie nötig ist. Drei bis vier Wochen, dann geht die erste freie.",
       "rest": 180,
       "pattern": "pullupwide",
@@ -5017,6 +5075,7 @@ const EXERCISES = [
       "name": "Band-Seitheben",
       "reps": "12–20",
       "equip": "Loop-Band",
+      "kurz": "Seit­heben",
       "cue": "Loop-Band unter beide Füße, Enden in den Händen. Arme fast gestreckt zur Seite heben, bis sie waagerecht sind – und keinen Zentimeter höher. Die Schultern vorher locker fallen lassen und mit dem Ellenbogen führen, nicht mit der Hand: Zieht die Schulter zum Ohr, macht der Nacken die Arbeit statt der Seitendelta. Kein Schwung aus der Hüfte. Beim Band steigt der Widerstand nach oben, also genau dort, wo die seitliche Schulter am stärksten ist; bei der Hantel ist es umgekehrt. Schwerer wird es mit dem nächststärkeren Band.",
       "rest": 120,
       "pattern": "lateralstand",
@@ -5039,6 +5098,7 @@ const EXERCISES = [
       "name": "Band-Seitheben",
       "reps": "12–20",
       "equip": "Loop-Band",
+      "kurz": "Seit­heben",
       "cue": "Loop-Band unter beide Füße, Enden in den Händen. Ausatmen und die Schultern locker fallen lassen. Arme fast gestreckt und etwa 30° vor dem Körper zur Seite heben, bis sie waagerecht sind, nicht höher – kein Schwung aus der Hüfte. Die Schulter darf sich dabei leicht mitbewegen, nur nicht zum Ohr hochziehen. Beim Band steigt der Widerstand nach oben, also genau dort, wo die seitliche Schulter am stärksten ist; bei der Hantel ist es umgekehrt. Merkst du es vor allem im Nacken: Füße enger zusammen, einarmig oder das leichtere Band. Schwerer wird es mit dem nächststärkeren Band.",
       "rest": 120,
       "pattern": "lateralstand",
@@ -5089,6 +5149,7 @@ const EXERCISES = [
       "name": "Hammercurls",
       "reps": "10–20",
       "equip": "Kurzhanteln",
+      "kurz": "Hammer­curls",
       "cue": "Kurzhanteln neben den Oberschenkeln, Handflächen zeigen zueinander – Daumen oben, und das bleibt so. Ellenbogen am Rumpf, nur der Unterarm bewegt sich. Oben kurz halten, zwei bis drei Sekunden ablassen. Dreht sich die Hand unterwegs auf, ist das Gewicht zu hoch: Die neutrale Stellung ist hier nicht Geschmackssache, sie ist der Grund für die Übung.",
       "rest": 120,
       "pattern": "hammercurl",
@@ -5108,6 +5169,7 @@ const EXERCISES = [
       "name": "Band-Hammercurls",
       "reps": "10–20",
       "equip": "Loop-Band",
+      "kurz": "Hammer­curls",
       "cue": "Band unter beide Füße, Enden in den Händen, Handflächen zeigen zueinander. Ellenbogen am Rumpf, nur der Unterarm bewegt sich. Oben kurz halten, langsam zurück. Schwerer wird es mit breiterem Stand auf dem Band.",
       "rest": 120,
       "pattern": "curl",
@@ -5160,6 +5222,7 @@ const EXERCISES = [
       "name": "Sitzendes Schulterdrücken",
       "reps": "6–12",
       "equip": "Kurzhanteln",
+      "kurz": "Schulter­drücken",
       "cue": "Aufrecht sitzen, Rippen unten lassen. Hanteln von Schulterhöhe senkrecht nach oben, Ellenbogen leicht vor der Schulterachse. Oben nicht in den Rücken ausweichen.",
       "rest": 150,
       "pattern": "ohp",
@@ -5185,6 +5248,7 @@ const EXERCISES = [
       "name": "Band-Schulterdrücken",
       "reps": "8–15",
       "equip": "Loop-Band",
+      "kurz": "Schulter­drücken",
       "cue": "Auf das Band stellen, Enden auf Schulterhöhe, Handflächen nach vorn. Senkrecht nach oben drücken, bis die Arme fast gestreckt sind, Rippen unten lassen. Schwerer wird es mit dem nächststärkeren Band, leichter mit dem schwächeren.",
       "rest": 150,
       "pattern": "ohpstand",
@@ -5276,6 +5340,7 @@ const EXERCISES = [
       "name": "Rumänisches Kreuzheben",
       "reps": "8–12",
       "equip": "Langhantel",
+      "kurz": "Kreuz­heben",
       "cue": "Stange dicht am Bein, Knie fast gestreckt lassen und die Hüfte nach hinten schieben, bis es hinten am Oberschenkel zieht. Rücken gerade, Schulterblätter fest. Nicht tiefer als die Dehnung erlaubt – die Stange kommt nicht auf den Boden, sondern bis etwa Schienbeinmitte und wieder hoch. Abgesetzt wird nur vor und nach dem Satz, kontrolliert.",
       "rest": 150,
       "pattern": "hinge",
@@ -5299,6 +5364,7 @@ const EXERCISES = [
       "name": "Kreuzheben in Schrittstellung (Band)",
       "reps": "10–20 je Bein",
       "equip": "Loop-Band",
+      "kurz": "Kreuz­heben",
       "cue": "Loop-Band unter den vorderen Fuß, Enden in den Händen. Der hintere Fuß steht eine gute Fußlänge dahinter, nur auf den Zehen: Er hält das Gleichgewicht, das Gewicht liegt vorn. Vorderes Knie leicht beugen und so lassen, die Hüfte nach hinten schieben, bis es hinten am Oberschenkel zieht, Rücken gerade. Hoch über das Gesäß. Zu leicht: das rote Band, oder beide Bänder zusammen.",
       "rest": 150,
       "pattern": "hingestep",
@@ -5366,6 +5432,7 @@ const EXERCISES = [
       "name": "Split Squat",
       "reps": "8–12 je Bein",
       "equip": "Kurzhanteln",
+      "kurz": "Split Squat",
       "cue": "Ein Bein weit vorn, das hintere Knie senkt sich Richtung Boden. Rumpf aufrecht, das Gewicht auf der ganzen vorderen Fußsohle. Hinteren Fuß erhöhen macht es schwerer.",
       "rest": 150,
       "pattern": "splitsquat",
@@ -5391,6 +5458,7 @@ const EXERCISES = [
       "name": "Split Squat ohne Gewicht",
       "reps": "12–20 je Bein",
       "equip": "Ohne Gerät",
+      "kurz": "Split Squat",
       "cue": "Gleiche Stellung ohne Gewicht, dafür langsam: drei Sekunden ablassen, unten kurz halten.",
       "rest": 150,
       "pattern": "splitsquat",
@@ -5462,6 +5530,7 @@ const EXERCISES = [
       "name": "Hängendes Knieheben",
       "reps": "8–15",
       "equip": "Klimmzugstange",
+      "kurz": "Knie­heben",
       "cue": "An der Stange hängen, Schultern aktiv nach unten ziehen. Knie anheben und das Becken am Ende einrollen – nicht schwingen, die letzten Grad machen die Arbeit. Schaffst du keine 8? Dann dieselbe Bewegung im Liegen: auf dem Rücken, Hände unter dem Gesäß, Knie anheben und das Becken einrollen. Damit bist du sofort im Bereich – an der Stange hört man meist wegen des Griffs auf, nicht wegen des Bauchs.",
       "rest": 120,
       "pattern": "kneeraise",
@@ -5480,6 +5549,7 @@ const EXERCISES = [
       "name": "Hängendes Knieheben",
       "reps": "8–15",
       "equip": "Klimmzugstange",
+      "kurz": "Knie­heben",
       "cue": "An der Stange hängen, Schultern aktiv nach unten ziehen. Knie anheben und das Becken am Ende einrollen – nicht schwingen, die letzten Grad machen die Arbeit. Schaffst du keine 8? Dann dieselbe Bewegung im Liegen: auf dem Rücken, Hände unter dem Gesäß, Knie anheben und das Becken einrollen. Damit bist du sofort im Bereich – an der Stange hört man meist wegen des Griffs auf, nicht wegen des Bauchs.",
       "rest": 120,
       "pattern": "kneeraise",
@@ -5523,6 +5593,7 @@ const EXERCISES = [
       "name": "Band-Pull-Apart",
       "reps": "12–20",
       "equip": "Loop-Band",
+      "kurz": "Pull-Apart",
       "cue": "Arme vorn auf Schulterhöhe, Band gespannt. Nach außen ziehen, bis die Arme eine Linie bilden, Schulterblätter zusammen. Rumpf bleibt stehen, kein Schwung. Schwerer wird es mit dem nächststärkeren Band, leichter mit dem schwächeren – die Bandstärke stellst du in der Übung selbst ein.",
       "rest": 120,
       "pattern": "pullapart",
@@ -5543,6 +5614,7 @@ const EXERCISES = [
       "name": "Band-Pull-Apart",
       "reps": "12–20",
       "equip": "Loop-Band",
+      "kurz": "Pull-Apart",
       "cue": "Arme vorn auf Schulterhöhe, Band gespannt. Nach außen ziehen, bis die Arme eine Linie bilden, Schulterblätter zusammen. Rumpf bleibt stehen, kein Schwung. Schwerer wird es mit dem nächststärkeren Band, leichter mit dem schwächeren – die Bandstärke stellst du in der Übung selbst ein.",
       "rest": 120,
       "pattern": "pullapart",
@@ -5610,6 +5682,7 @@ const EXERCISES = [
       "name": "Inverted Row",
       "reps": "8–15",
       "equip": "Klimmzugstange tief + Rucksack",
+      "kurz": "Inverted Row",
       "cue": "Stange etwa hüfthoch, darunter legen, Fersen auf dem Boden. Körper von Kopf bis Ferse eine Linie, Gesäß fest. Brust zur Stange ziehen, Ellenbogen dicht am Körper, oben kurz halten. Je waagerechter der Körper, desto schwerer – Füße erhöht macht es härter, Knie angewinkelt leichter. Zusatzlast kommt in den Rucksack auf die Brust.",
       "rest": 150,
       "pattern": "invrow",
@@ -5635,6 +5708,7 @@ const EXERCISES = [
       "name": "Inverted Row",
       "reps": "8–20",
       "equip": "Klimmzugstange tief",
+      "kurz": "Inverted Row",
       "cue": "Stange etwa hüfthoch, darunter legen, Fersen auf dem Boden. Körper von Kopf bis Ferse eine Linie, Gesäß fest. Brust zur Stange ziehen, Ellenbogen dicht am Körper, oben kurz halten. Je waagerechter der Körper, desto schwerer – Füße erhöht macht es härter. Zu schwer? Knie anwinkeln und die Füße näher heranstellen; das nimmt Last weg, ohne die Bewegung zu verändern.",
       "rest": 150,
       "pattern": "invrow",
@@ -5700,6 +5774,7 @@ const EXERCISES = [
       "name": "Einbeiniges Kreuzheben",
       "reps": "8–12 je Bein",
       "equip": "Kurzhantel",
+      "kurz": "Kreuz­heben 1 Bein",
       "cue": "Eine Kurzhantel in der Hand der freien Seite. Auf einem Bein stehen, Knie leicht gebeugt und dort lassen. Hüfte nach hinten schieben, Oberkörper und freies Bein kippen wie eine Wippe, bis es hinten am Oberschenkel zieht. Rücken gerade, Schultern parallel zum Boden. Zurück über das Gesäß, nicht über den unteren Rücken.",
       "rest": 120,
       "pattern": "hinge1",
@@ -5725,6 +5800,7 @@ const EXERCISES = [
       "name": "Einbeiniges Kreuzheben",
       "reps": "10–20 je Bein",
       "equip": "Ohne Gerät",
+      "kurz": "Kreuz­heben 1 Bein",
       "cue": "Auf einem Bein stehen, Knie leicht gebeugt und dort lassen. Hüfte nach hinten schieben, Oberkörper und freies Bein kippen wie eine Wippe, bis es hinten am Oberschenkel zieht. Rücken gerade, Schultern parallel zum Boden, zurück über das Gesäß und nicht über den unteren Rücken. Die Arme hängen locker nach unten. Ohne Zusatzlast zählt das Tempo: drei Sekunden hinunter, oben eine Sekunde Gesäß fest. Wackelt es zu sehr, mit den Fingerspitzen eine Wand berühren – das nimmt nur das Gleichgewicht heraus, nicht die Arbeit.",
       "rest": 120,
       "pattern": "hinge1",
@@ -5799,6 +5875,7 @@ const EXERCISES = [
       "name": "Pike-Liegestütze",
       "reps": "6–15",
       "equip": "Ohne Gerät",
+      "kurz": "Pike-Liege­stütze",
       "cue": "Aus dem Liegestütz die Hüfte hoch schieben, bis der Körper ein umgedrehtes V bildet – Kopf zwischen den Armen, Blick zu den Füßen. Ellenbogen beugen und den Scheitel Richtung Boden senken, dann drücken. Je senkrechter der Oberkörper, desto mehr Schulter und desto weniger Brust. Füße auf einem Hocker machen es deutlich schwerer.",
       "rest": 150,
       "pattern": "pike",
@@ -5821,6 +5898,7 @@ const EXERCISES = [
       "name": "Pike-Liegestütze",
       "reps": "6–15",
       "equip": "Ohne Gerät",
+      "kurz": "Pike-Liege­stütze",
       "cue": "Aus dem Liegestütz die Hüfte hoch schieben, bis der Körper ein umgedrehtes V bildet – Kopf zwischen den Armen, Blick zu den Füßen. Ellenbogen beugen und den Scheitel Richtung Boden senken, dann drücken. Zu schwer? Die Hüfte etwas weniger hoch schieben – dann wandert Last in die Brust. Zu leicht? Füße auf einen Hocker, dann steht der Oberkörper fast senkrecht und die Schulter trägt fast alles.",
       "rest": 150,
       "pattern": "pike",
@@ -5909,6 +5987,7 @@ const EXERCISES = [
       "name": "Kurzhantel-Bodenpresse",
       "reps": "8–15",
       "equip": "Kurzhanteln",
+      "kurz": "Boden­presse",
       "cue": "Rücken am Boden, Knie angewinkelt, in jeder Hand eine Kurzhantel. Oberarme etwa 45 Grad vom Rumpf, bis die Ellenbogen den Boden berühren – dort kurz halten, dann drücken. Der Boden ist die Bremse: Er begrenzt die Tiefe und nimmt der Schulter den Bereich, in dem sie ungeschützt ist.",
       "rest": 150,
       "pattern": "press",
@@ -5932,6 +6011,7 @@ const EXERCISES = [
       "name": "Enge Liegestütze",
       "reps": "8–20",
       "equip": "Ohne Gerät",
+      "kurz": "Enge Liege­stütze",
       "cue": "Liegestütze mit engem Handabstand, Hände etwa schulterbreit, Ellenbogen dicht am Körper. Zu schwer? Hände auf einer Stuhlkante. Zu leicht? Füße erhöht.",
       "rest": 150,
       "pattern": "pushup",
@@ -5992,6 +6072,7 @@ const EXERCISES = [
       "name": "Reverse Snow Angel",
       "reps": "10–20",
       "equip": "Ohne Gerät",
+      "kurz": "Snow Angel",
       "cue": "Bauchlage, Stirn auf einem gefalteten Handtuch, Arme neben dem Körper, die Daumen zeigen zur Decke – die Handflächen also nach außen, weg von den Oberschenkeln. Arme knapp über dem Boden halten und langsam in einem großen Bogen seitlich nach oben über den Kopf führen, bis ein Y entsteht, dann denselben Weg zurück. Der Boden wird nie berührt, die Daumen zeigen die ganze Zeit zur Decke. Zu schwer? Den Weg verkürzen: nur bis Schulterhöhe statt über den Kopf.",
       "rest": 90,
       "pattern": "snowangel",
@@ -6010,6 +6091,7 @@ const EXERCISES = [
       "name": "Reverse Snow Angel",
       "reps": "10–20",
       "equip": "Ohne Gerät",
+      "kurz": "Snow Angel",
       "cue": "Bauchlage, Stirn auf einem gefalteten Handtuch, Arme neben dem Körper, die Daumen zeigen zur Decke – die Handflächen also nach außen, weg von den Oberschenkeln. Arme knapp über dem Boden halten und langsam in einem großen Bogen seitlich nach oben über den Kopf führen, bis ein Y entsteht, dann denselben Weg zurück. Der Boden wird nie berührt, die Daumen zeigen die ganze Zeit zur Decke. Der Reiz kommt aus der Zeit unter Spannung: vier Sekunden hin, vier zurück. Zu schwer? Den Weg verkürzen – nur bis Schulterhöhe statt über den Kopf; das nimmt den Hebel heraus. Wird es zu leicht, langsamer werden, nicht schneller.",
       "rest": 90,
       "pattern": "snowangel",
@@ -6061,6 +6143,7 @@ const EXERCISES = [
       "name": "Knieheben im Liegen",
       "reps": "10–20",
       "equip": "Ohne Gerät",
+      "kurz": "Knie­heben",
       "cue": "Auf dem Rücken, Hände flach unter das Gesäß. Knie anheben – und dann kommt der Teil, um den es geht: das Becken hinten einrollen, bis das Gesäß vom Boden abhebt. Spürst du es nur in den Beinen, war es genau dieser Teil, der gefehlt hat; das Anheben allein macht der Hüftbeuger, nicht der Bauch. Dann lass die Füße aufgestellt und rolle nur das Becken ein – das ist die ganze Übung, nur ohne den Anteil, der am Bauch vorbeigeht. Zu schwer? Ein Bein nach dem anderen. Zu leicht? Den Oberkörper leicht mit anheben, oben kurz halten, drei Sekunden ablassen, die Füße unten nicht absetzen – und gehen so 20 saubere, auf + tippen: das hängende Knieheben.",
       "rest": 120,
       "pattern": "kneeraisefloor",
@@ -6077,6 +6160,7 @@ const EXERCISES = [
       "name": "Knieheben im Liegen",
       "reps": "10–20",
       "equip": "Ohne Gerät",
+      "kurz": "Knie­heben",
       "cue": "Auf dem Rücken, Hände flach unter das Gesäß. Knie anheben – und dann kommt der Teil, um den es geht: das Becken hinten einrollen, bis das Gesäß vom Boden abhebt. Spürst du es nur in den Beinen, war es genau dieser Teil, der gefehlt hat; das Anheben allein macht der Hüftbeuger, nicht der Bauch. Dann lass die Füße aufgestellt und rolle nur das Becken ein – das ist die ganze Übung, nur ohne den Anteil, der am Bauch vorbeigeht. Zu schwer? Ein Bein nach dem anderen. Zu leicht? Den Oberkörper leicht mit anheben, oben kurz halten, drei Sekunden ablassen, die Füße unten nicht absetzen – und gehen so 20 saubere, auf + tippen: das hängende Knieheben.",
       "rest": 120,
       "pattern": "kneeraisefloor",
@@ -6116,6 +6200,7 @@ const EXERCISES = [
       "name": "Seitheben mit Flaschen",
       "reps": "12–20",
       "equip": "zwei volle Flaschen",
+      "kurz": "Seit­heben",
       "cue": "Je eine gefüllte Flasche in die Hand, Arme fast gestreckt zur Seite heben, bis sie waagerecht sind – und keinen Zentimeter höher. Schultern unten lassen, mit dem Ellenbogen führen, kein Schwung aus der Hüfte. Zu schwer? Arme stärker anwinkeln, das verkürzt den Hebel deutlich. Schwerer wird es mit der größeren Flasche.",
       "rest": 120,
       "pattern": "lateralstand",
@@ -6136,6 +6221,7 @@ const EXERCISES = [
       "name": "Seitheben mit Flaschen",
       "reps": "12–20",
       "equip": "zwei volle Flaschen",
+      "kurz": "Seit­heben",
       "cue": "Je eine gefüllte Flasche in die Hand, Arme fast gestreckt zur Seite heben, bis sie waagerecht sind – und keinen Zentimeter höher. Schultern unten lassen, mit dem Ellenbogen führen, kein Schwung aus der Hüfte. Zu schwer? Arme stärker anwinkeln, das verkürzt den Hebel deutlich. Schwerer wird es mit der größeren Flasche.",
       "rest": 120,
       "pattern": "lateralstand",
@@ -6179,6 +6265,7 @@ const EXERCISES = [
       "name": "Rucksack-Curls",
       "reps": "10–20",
       "equip": "Rucksack",
+      "kurz": "Rucksack-Curls",
       "cue": "Rucksack mit Büchern füllen, beide Hände in die Trageschlaufen, Handflächen nach oben. Ellenbogen bleiben am Rumpf, nur der Unterarm bewegt sich, Oberkörper still. Langsam ablassen, kein Schwung. Zu schwer? Ein Buch weniger – das ist hier der Gewichtsschritt.",
       "rest": 120,
       "pattern": "curl",
@@ -6196,6 +6283,7 @@ const EXERCISES = [
       "name": "Rucksack-Curls",
       "reps": "10–20",
       "equip": "Rucksack",
+      "kurz": "Rucksack-Curls",
       "cue": "Rucksack mit Büchern füllen, beide Hände in die Trageschlaufen, Handflächen nach oben. Ellenbogen bleiben am Rumpf, nur der Unterarm bewegt sich, Oberkörper still. Langsam ablassen, kein Schwung. Zu schwer? Ein Buch weniger – das ist hier der Gewichtsschritt.",
       "rest": 120,
       "pattern": "curl",
@@ -6235,6 +6323,7 @@ const EXERCISES = [
       "name": "Einarmiges Band-Rudern im Sitzen",
       "reps": "10–20 je Arm",
       "equip": "Loop-Band",
+      "kurz": "Rudern sitzend",
       "cue": "Auf den Boden setzen, ein Bein fast gestreckt, das andere aufgestellt. Das Loop-Band um die Sohle des gestreckten Beins legen, Zehen anziehen, damit es nicht abrutscht. Rücken gerade. Mit der Hand derselben Seite zum Bauchnabel ziehen, Ellenbogen eng am Körper, hinten kurz halten, drei Sekunden vorlassen, bis der Arm lang ist. Der Rumpf bleibt still. Zu leicht? Das Band kürzer greifen, dann das rote. Zu schwer? Das gelbe Band, oder länger greifen. Dann der andere Arm.",
       "rest": 150,
       "pattern": "rowsit",
@@ -6259,6 +6348,7 @@ const EXERCISES = [
       "name": "Einarmiges Band-Rudern im Sitzen",
       "reps": "10–20 je Arm",
       "equip": "Loop-Band",
+      "kurz": "Rudern sitzend",
       "cue": "Auf den Boden setzen, ein Bein fast gestreckt, das andere aufgestellt. Das Loop-Band um die Sohle des gestreckten Beins legen, Zehen anziehen, damit es nicht abrutscht. Rücken gerade. Mit der Hand derselben Seite zum Bauchnabel ziehen, Ellenbogen eng am Körper, hinten kurz halten, drei Sekunden vorlassen, bis der Arm lang ist. Der Rumpf bleibt still. Zu leicht? Das Band kürzer greifen, dann das rote. Zu schwer? Das gelbe Band, oder länger greifen. Dann der andere Arm.",
       "rest": 150,
       "pattern": "rowsit",
@@ -6307,6 +6397,7 @@ const EXERCISES = [
       "name": "Rucksack-Rudern",
       "reps": "10–20",
       "equip": "Rucksack",
+      "kurz": "Rucksack-Rudern",
       "cue": "Rucksack mit Büchern füllen und die Trageschlaufen greifen. Hüfte nach hinten schieben, Oberkörper bis etwa 45° vorbeugen, Rücken gerade. Den Rucksack zum Bauchnabel ziehen, Ellenbogen dicht am Körper, oben die Schulterblätter kurz zusammenziehen, dann langsam ablassen. Der Oberkörper bleibt still – wer sich mit dem Rumpf hochreißt, trainiert den unteren Rücken statt den oberen. Zu schwer? Ein Buch weniger – das ist hier der Gewichtsschritt. Rucksack zu leicht? Einarmig ziehen, die freie Hand auf dem Oberschenkel abgestützt.",
       "rest": 150,
       "pattern": "rowbar",
@@ -6330,6 +6421,7 @@ const EXERCISES = [
       "name": "Rucksack-Rudern",
       "reps": "10–20",
       "equip": "Rucksack",
+      "kurz": "Rucksack-Rudern",
       "cue": "Rucksack mit Büchern füllen und die Trageschlaufen greifen. Hüfte nach hinten schieben, Oberkörper bis etwa 45° vorbeugen, Rücken gerade. Den Rucksack zum Bauchnabel ziehen, Ellenbogen dicht am Körper, oben die Schulterblätter kurz zusammenziehen, dann langsam ablassen. Der Oberkörper bleibt still – wer sich mit dem Rumpf hochreißt, trainiert den unteren Rücken statt den oberen. Zu schwer? Ein Buch weniger – das ist hier der Gewichtsschritt. Rucksack zu leicht? Einarmig ziehen, die freie Hand auf dem Oberschenkel abgestützt.",
       "rest": 150,
       "pattern": "rowbar",
@@ -6372,6 +6464,7 @@ const EXERCISES = [
       "name": "Sitzendes Seitheben mit Flaschen",
       "reps": "12–20",
       "equip": "zwei volle Flaschen",
+      "kurz": "Seit­heben sitzend",
       "cue": "Auf einen Stuhl setzen, je eine gefüllte Flasche in die Hand. Arme fast gestreckt zur Seite heben, bis sie waagerecht sind – und keinen Zentimeter höher. Schultern unten lassen, mit dem Ellenbogen führen, kein Schwung. Sitzend, weil so weder Beine noch Rumpf nachhelfen können. Zu schwer? Arme stärker anwinkeln, das verkürzt den Hebel deutlich. Schwerer wird es mit der größeren Flasche.",
       "rest": 120,
       "pattern": "lateral",
@@ -6392,6 +6485,7 @@ const EXERCISES = [
       "name": "Sitzendes Seitheben mit Flaschen",
       "reps": "12–20",
       "equip": "zwei volle Flaschen",
+      "kurz": "Seit­heben sitzend",
       "cue": "Auf einen Stuhl setzen, je eine gefüllte Flasche in die Hand. Arme fast gestreckt zur Seite heben, bis sie waagerecht sind – und keinen Zentimeter höher. Schultern unten lassen, mit dem Ellenbogen führen, kein Schwung. Sitzend, weil so weder Beine noch Rumpf nachhelfen können. Zu schwer? Arme stärker anwinkeln, das verkürzt den Hebel deutlich. Schwerer wird es mit der größeren Flasche.",
       "rest": 120,
       "pattern": "lateral",
@@ -6441,6 +6535,7 @@ const EXERCISES = [
       "name": "Face Pull",
       "reps": "12–20",
       "equip": "Loop-Band + Klimmzugstange",
+      "kurz": "Face Pull",
       "cue": "Band über die Klimmzugstange hängen, beide Enden fassen, einen Schritt zurück. Zum Gesicht ziehen, Ellenbogen hoch und nach außen, Hände enden neben den Schläfen. Schulterblätter zusammen, Rumpf bleibt stehen. Schwerer wird es mit dem nächststärkeren Band, leichter mit dem schwächeren – die Bandstärke stellst du in der Übung selbst ein.",
       "rest": 120,
       "pattern": "facepull",
@@ -6462,6 +6557,7 @@ const EXERCISES = [
       "name": "Face Pull",
       "reps": "12–20",
       "equip": "Loop-Band + Klimmzugstange",
+      "kurz": "Face Pull",
       "cue": "Band über die Klimmzugstange hängen, beide Enden fassen, einen Schritt zurück. Zum Gesicht ziehen, Ellenbogen hoch und nach außen, Hände enden neben den Schläfen. Schulterblätter zusammen, Rumpf bleibt stehen. Schwerer wird es mit dem nächststärkeren Band, leichter mit dem schwächeren – die Bandstärke stellst du in der Übung selbst ein.",
       "rest": 120,
       "pattern": "facepull",
@@ -6510,6 +6606,7 @@ const EXERCISES = [
       "name": "Trizepsstrecken an der Tischkante",
       "reps": "8–15",
       "equip": "Tischkante",
+      "kurz": "Trizeps­strecken",
       "cue": "Eine feste Tischkante, etwa auf Höhe der Oberschenkel. Hände schulterbreit darauf, einen Schritt zurück, Körper von Ferse bis Kopf eine schräge Linie. Nur die Ellenbogen beugen, bis der Kopf unter die Kante kommt – die Oberarme bleiben, wo sie sind. Dann strecken. Je tiefer die Kante und je flacher du stehst, desto schwerer.",
       "rest": 120,
       "pattern": "tricepsbar",
@@ -6526,6 +6623,7 @@ const EXERCISES = [
       "name": "Trizepsstrecken an der Tischkante",
       "reps": "10–20",
       "equip": "Tischkante",
+      "kurz": "Trizeps­strecken",
       "cue": "Eine feste Tischkante, etwa auf Höhe der Oberschenkel. Hände schulterbreit darauf, einen Schritt zurück, Körper von Ferse bis Kopf eine schräge Linie. Nur die Ellenbogen beugen, bis der Kopf unter die Kante kommt – die Oberarme bleiben, wo sie sind. Zu schwer? Eine höhere Kante nehmen und aufrechter stehen; das nimmt Last weg, ohne die Bewegung zu verändern.",
       "rest": 120,
       "pattern": "tricepsbar",
@@ -6591,6 +6689,7 @@ const EXERCISES = [
       "name": "Beckenheben mit Langhantel",
       "reps": "8–15",
       "equip": "Langhantel + Polster",
+      "kurz": "Becken­heben",
       "cue": "Rücken flach auf dem Boden, Füße hüftbreit aufgestellt, Fersen so nah, dass du sie mit den Fingerspitzen fast berührst. Die Stange liegt auf der Hüftbeuge, ein dick gefaltetes Handtuch darunter, die Hände halten sie außen fest. Gesäß anspannen und die Hüfte heben, bis Knie, Hüfte und Schulter eine Linie bilden. Oben 1–2 s halten, Rippen unten lassen. Die Stange bleibt die ganze Zeit auf der Hüfte.",
       "rest": 150,
       "pattern": "bridge",
@@ -6612,6 +6711,7 @@ const EXERCISES = [
       "name": "Beckenheben",
       "reps": "15–25",
       "equip": "Ohne Gerät",
+      "kurz": "Becken­heben",
       "cue": "Rücken flach auf dem Boden, Füße hüftbreit aufgestellt, Fersen nah am Gesäß. Gesäß anspannen und die Hüfte heben, bis Knie, Hüfte und Schulter eine Linie bilden. Oben 1–2 s halten, Rippen unten lassen – das Halten ersetzt die fehlende Zusatzlast. Schwerer wird es einbeinig.",
       "rest": 150,
       "pattern": "bridge",
@@ -6657,6 +6757,7 @@ const EXERCISES = [
       "name": "Beckenheben",
       "reps": "10–15",
       "equip": "Scheibe",
+      "kurz": "Becken­heben",
       "cue": "Rücken flach auf dem Boden, Füße hüftbreit aufgestellt, Fersen so nah, dass du sie mit den Fingerspitzen fast berührst. Scheibe flach auf die Hüftbeuge, Handtuch darunter – sie liegt auf, eine Kurzhantel rollt. Gesäß anspannen und die Hüfte heben, bis Knie, Hüfte und Schulter eine Linie bilden. Oben 1–2 s halten, Rippen unten lassen.",
       "rest": 120,
       "pattern": "bridge",
@@ -6678,6 +6779,7 @@ const EXERCISES = [
       "name": "Beckenheben",
       "reps": "15–25",
       "equip": "Ohne Gerät",
+      "kurz": "Becken­heben",
       "cue": "Rücken flach auf dem Boden, Füße hüftbreit aufgestellt, Fersen nah am Gesäß. Gesäß anspannen und die Hüfte heben, bis Knie, Hüfte und Schulter eine Linie bilden. Oben 1–2 s halten, Rippen unten lassen – das Halten ersetzt die fehlende Zusatzlast. Schwerer wird es einbeinig.",
       "rest": 120,
       "pattern": "bridge",
@@ -24253,7 +24355,7 @@ function resolve(item, mode) {
     // diese App nicht macht.
     statt: item.statt || null,
     stattWarum: item.stattWarum || null,
-    name: v.name, reps: stufe.reps, equip: v.equip, cue: v.cue, rest: stufe.rest,
+    name: v.name, kurz: v.kurz, reps: stufe.reps, equip: v.equip, cue: v.cue, rest: stufe.rest,
     pattern: v.pattern, muscles: v.muscles,
     // Wie man die Last allein zu Hause hochnimmt und ablegt – nur in der
     // Hantel-Variante und nur, wo es eine gibt (tools/build-data.py, heben()).
@@ -30240,7 +30342,7 @@ const bildschirmzeitDurchLink = bildschirmzeitStarten('workout', { meldung: (tex
  * (README „Seite und Code aus einer Fassung"). Unter Mehr → Fassung steht
  * weiter der Name des Zwischenspeichers, also was wirklich ausgeliefert wird.
  */
-const APP_FASSUNG = 'v306';
+const APP_FASSUNG = 'v307';
 
 const view = document.getElementById('view');
 const tabbar = document.getElementById('tabbar');
@@ -33008,6 +33110,13 @@ function superWeiter(n, mode, id) {
  * Über den Sätzen stand zuerst noch ein Balken je Übung. Der sagte nichts, was
  * die Felder darunter nicht schon sagen – drei grüne Felder sind eine fertige
  * Übung. Die laufende Übung erkennt man jetzt an den umrandeten Feldern.
+ *
+ *     „Ganz oben soll unter diesem Balken ganz kurz die jeweilige Übung stehen.
+ *      … dass man immer erkennt was grad ansteht" (Tobi, 1.1.2027)
+ *
+ * Unter jeder Gruppe steht deshalb seit v307 ihr kurzer Name (`kurz` in
+ * tools/exercise-meta.json, mit Trennstellen). Vorgelesen wird weiter der
+ * ganze Name aus dem aria-label.
  */
 function progressStrip(n, mode, w, cur) {
   return `
@@ -33032,6 +33141,7 @@ function progressStrip(n, mode, w, cur) {
           <span class="prog-sets">
             ${Array.from({ length: v.sets }, (_, x) => `<i class="${x < done ? 'on' : (x < done + halb ? 'halb' : '')}"></i>`).join('')}
           </span>
+          <span class="prog-name" aria-hidden="true">${esc(v.kurz)}</span>
         </button>`;
       }).join('')}
     </div>`;
@@ -33132,6 +33242,16 @@ function renderFocus() {
     ${speicherWarnung()}
     ${tonHinweis()}
 
+    <!-- Zurück und Weiter in den oberen Ecken der Figur (v307): *„Zurück und
+         weiter Button soll immer auf der gleichen Höhe sein und nicht je Übung
+         springen"* Bis v306 standen sie unter Hinweis, Beschwerden und „Mehr
+         zur Ausführung" – bei jeder Übung woanders und immer erst nach dem
+         Scrollen. Über der Figur steht nichts, was von der Übung abhängt. -->
+    <div class="fo-nav">
+      <button type="button" class="btn btn-ghost" data-act="focus-step" data-d="-1" ${i === 0 ? 'disabled' : ''}>← Zurück</button>
+      <button type="button" class="btn ${exFertig ? 'btn-primary' : 'btn-ghost'}"
+              data-act="focus-step" data-d="1" ${i === w.ex.length - 1 ? 'disabled' : ''}>Weiter →</button>
+    </div>
     <div class="focus-fig" id="focusFig"></div>
 
     <h2 class="focus-name">${esc(it.name)}</h2>
@@ -33216,12 +33336,6 @@ function renderFocus() {
     ${hebenBlock(it)}
     ${schmerzBlock(it)}
     ${detailBlock(it)}
-
-    <div class="btn-row nav">
-      <button type="button" class="btn btn-ghost" data-act="focus-step" data-d="-1" ${i === 0 ? 'disabled' : ''}>← Zurück</button>
-      <button type="button" class="btn ${exFertig ? 'btn-primary' : 'btn-ghost'}"
-              data-act="focus-step" data-d="1" ${i === w.ex.length - 1 ? 'disabled' : ''}>Weiter →</button>
-    </div>
 
     ${i === w.ex.length - 1 ? careBlock(n) : ''}
     ${sessionButtons(n, mode)}

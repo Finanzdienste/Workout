@@ -10378,6 +10378,40 @@ festgehaltenen Stand. In `tests/test-figur.mjs` zählen beim Sitzen auf dem Buch
 darunter darf trotzdem nichts im Boden stecken.
 
 
+### Oben im Training: was ansteht, und Zurück/Weiter fest (v307)
+
+Tobi am 1.1. mitten im Training, den Balken rot eingekreist:
+
+> *„Ganz oben soll unter diesem Balken ganz kurz die jeweilige Übung stehen.
+> Also kann ja Kurzform oder so sein wenns nicht hinpasst. Aber halt dass man
+> immer erkennt was grad ansteht"*
+
+**Jetzt** steht unter jeder Gruppe von Satz-Feldern der kurze Name ihrer
+Übung – „Goblet Squat · Waden stehend · Liegestütze erhöht · Rudern · Reverse
+Fly" –, die laufende in der Farbe des Modus. Die Namen stehen als `kurz` in
+`tools/exercise-meta.json` (`bwKurz`, wo die Fassung ohne Hanteln anders
+heißt), ein `|` ist eine Trennstelle und wird in `tools/build-data.py` zum
+weichen Trennstrich. Keine zwei Übungen einer Einheit heißen gleich; auf 360 px
+mit sechs Übungen sind es höchstens drei Zeilen, auf Tobis Handy meist eine.
+Jede Spalte hat einen Sockel von 26 px, der Rest folgt weiter der Satzzahl.
+Vorgelesen wird der ganze Name (`aria-label`). Eine neue Übung braucht `kurz`,
+sonst bricht der Bau ab.
+
+Und kurz darauf:
+
+> *„Zurück und weiter Button soll immer auf der gleichen Höhe sein und nicht
+> je Übung springen"*
+
+**Vorher** standen beide unter Hinweis, „Wenn etwas weh tut" und „Mehr zur
+Ausführung" – je Übung woanders und immer erst nach dem Scrollen. **Jetzt**
+liegen sie in den oberen Ecken der Figur (`.fo-nav`): Darüber steht nichts,
+was von der Übung abhängt, also springt nichts, auch nicht in der Pause. Sie
+kosten keine Höhe, die Satzknöpfe stehen weiter ohne Scrollen da. Unten stehen
+sie nicht noch einmal.
+
+Geprüft in `tests/test-fokus-kopf.mjs` (360 und 412 px, alle Einheiten aller
+Pläne in beiden Fassungen, mit und ohne Pause); gegen v306 rot.
+
 ### Beide Kurzhanteln: zwei verschiedene Stapel, gleich schwer (v305)
 
 Tobi am 30.12., Kurzhantel-Bodenpresse bei 11,5 kg je Hand: „Wieso kann ich

@@ -143,7 +143,7 @@ const bildschirmzeitDurchLink = bildschirmzeitStarten('workout', { meldung: (tex
  * (README „Seite und Code aus einer Fassung"). Unter Mehr → Fassung steht
  * weiter der Name des Zwischenspeichers, also was wirklich ausgeliefert wird.
  */
-const APP_FASSUNG = 'v306';
+const APP_FASSUNG = 'v307';
 
 const view = document.getElementById('view');
 const tabbar = document.getElementById('tabbar');
@@ -2911,6 +2911,13 @@ function superWeiter(n, mode, id) {
  * Über den Sätzen stand zuerst noch ein Balken je Übung. Der sagte nichts, was
  * die Felder darunter nicht schon sagen – drei grüne Felder sind eine fertige
  * Übung. Die laufende Übung erkennt man jetzt an den umrandeten Feldern.
+ *
+ *     „Ganz oben soll unter diesem Balken ganz kurz die jeweilige Übung stehen.
+ *      … dass man immer erkennt was grad ansteht" (Tobi, 1.1.2027)
+ *
+ * Unter jeder Gruppe steht deshalb seit v307 ihr kurzer Name (`kurz` in
+ * tools/exercise-meta.json, mit Trennstellen). Vorgelesen wird weiter der
+ * ganze Name aus dem aria-label.
  */
 function progressStrip(n, mode, w, cur) {
   return `
@@ -2935,6 +2942,7 @@ function progressStrip(n, mode, w, cur) {
           <span class="prog-sets">
             ${Array.from({ length: v.sets }, (_, x) => `<i class="${x < done ? 'on' : (x < done + halb ? 'halb' : '')}"></i>`).join('')}
           </span>
+          <span class="prog-name" aria-hidden="true">${esc(v.kurz)}</span>
         </button>`;
       }).join('')}
     </div>`;
@@ -3035,6 +3043,16 @@ function renderFocus() {
     ${speicherWarnung()}
     ${tonHinweis()}
 
+    <!-- Zurück und Weiter in den oberen Ecken der Figur (v307): *„Zurück und
+         weiter Button soll immer auf der gleichen Höhe sein und nicht je Übung
+         springen"* Bis v306 standen sie unter Hinweis, Beschwerden und „Mehr
+         zur Ausführung" – bei jeder Übung woanders und immer erst nach dem
+         Scrollen. Über der Figur steht nichts, was von der Übung abhängt. -->
+    <div class="fo-nav">
+      <button type="button" class="btn btn-ghost" data-act="focus-step" data-d="-1" ${i === 0 ? 'disabled' : ''}>← Zurück</button>
+      <button type="button" class="btn ${exFertig ? 'btn-primary' : 'btn-ghost'}"
+              data-act="focus-step" data-d="1" ${i === w.ex.length - 1 ? 'disabled' : ''}>Weiter →</button>
+    </div>
     <div class="focus-fig" id="focusFig"></div>
 
     <h2 class="focus-name">${esc(it.name)}</h2>
@@ -3119,12 +3137,6 @@ function renderFocus() {
     ${hebenBlock(it)}
     ${schmerzBlock(it)}
     ${detailBlock(it)}
-
-    <div class="btn-row nav">
-      <button type="button" class="btn btn-ghost" data-act="focus-step" data-d="-1" ${i === 0 ? 'disabled' : ''}>← Zurück</button>
-      <button type="button" class="btn ${exFertig ? 'btn-primary' : 'btn-ghost'}"
-              data-act="focus-step" data-d="1" ${i === w.ex.length - 1 ? 'disabled' : ''}>Weiter →</button>
-    </div>
 
     ${i === w.ex.length - 1 ? careBlock(n) : ''}
     ${sessionButtons(n, mode)}

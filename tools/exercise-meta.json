@@ -1,5 +1,7 @@
 {
   "goblet-squat": {
+    "kurz": "Goblet Squat",
+    "bwKurz": "1½ Squat",
     "group": "Beine",
     "tier": 1,
     "dbEquip": "Kurzhantel",
@@ -76,6 +78,7 @@
     "zuhause": "last"
   },
   "fersenerhoehter-goblet-squat": {
+    "kurz": "Fersen-Squat",
     "group": "Beine",
     "tier": 1,
     "dbEquip": "Kurzhantel + Hantelscheiben",
@@ -144,6 +147,7 @@
     "zuhause": "last"
   },
   "sliding-leg-curl": {
+    "kurz": "Leg Curl",
     "group": "Beinbeuger",
     "tier": 2,
     "dbEquip": "Handtuch, glatter Boden",
@@ -201,6 +205,7 @@
     "zuhause": "boden"
   },
   "einbeiniger-sliding-leg-curl": {
+    "kurz": "Leg Curl 1 Bein",
     "group": "Beinbeuger",
     "tier": 2,
     "leichter": "sliding-leg-curl",
@@ -255,6 +260,7 @@
     "zuhause": "boden"
   },
   "hip-thrust": {
+    "kurz": "Hip Thrust",
     "group": "Gesäß",
     "tier": 1,
     "dbEquip": "Langhantel + Polster",
@@ -330,6 +336,8 @@
     "zuhause": "last"
   },
   "gewichtete-liegestuetze": {
+    "kurz": "Liege|stütze + kg",
+    "bwKurz": "Liege|stütze lang|sam",
     "group": "Brust",
     "tier": 1,
     "dbEquip": "Rucksack",
@@ -395,6 +403,7 @@
     "bewegung": "liegestuetz"
   },
   "fuesse-erhoehte-liegestuetze": {
+    "kurz": "Liege|stütze erhöht",
     "group": "Brust (oben)",
     "tier": 1,
     "dbEquip": "Stuhl",
@@ -460,6 +469,8 @@
     "bewegung": "liegestuetz"
   },
   "floor-press": {
+    "kurz": "Floor Press",
+    "bwKurz": "Liege|stütze",
     "group": "Brust/Trizeps",
     "tier": 1,
     "dbEquip": "Langhantel",
@@ -554,6 +565,8 @@
     }
   },
   "einarmiges-kh-rudern": {
+    "kurz": "Rudern",
+    "bwKurz": "Band-Rudern",
     "group": "Rücken",
     "tier": 1,
     "dbEquip": "Langhantel",
@@ -628,6 +641,7 @@
     "zuhause": "last"
   },
   "chin-ups": {
+    "kurz": "Chin-ups",
     "group": "Rücken/Bizeps",
     "tier": 1,
     "dbEquip": "Klimmzugstange + Rucksack",
@@ -713,6 +727,7 @@
     "bewegung": "klimmzug"
   },
   "pull-ups": {
+    "kurz": "Pull-ups",
     "group": "Rücken/Bizeps",
     "tier": 1,
     "name": "Pull-ups",
@@ -800,6 +815,7 @@
     "bewegung": "klimmzug"
   },
   "reverse-fly": {
+    "kurz": "Reverse Fly",
     "group": "Schulter (hinten)",
     "tier": 3,
     "dbEquip": "Kurzhanteln",
@@ -849,6 +865,7 @@
     "bewegung": "reverse-fly"
   },
   "sitzendes-seitheben": {
+    "kurz": "Seit|heben sitzend",
     "group": "Schulter",
     "tier": 3,
     "dbEquip": "Kurzhanteln",
@@ -917,6 +934,7 @@
     "bewegung": "seitheben"
   },
   "band-seitheben": {
+    "kurz": "Seit|heben",
     "group": "Schulter",
     "tier": 3,
     "name": "Band-Seitheben",
@@ -982,6 +1000,7 @@
     "bewegung": "seitheben"
   },
   "liegende-trizepsstrecker": {
+    "kurz": "Trizeps|strecker",
     "group": "Trizeps",
     "tier": 3,
     "dbEquip": "Kurzhanteln",
@@ -1044,6 +1063,8 @@
     "reps": "8–12"
   },
   "sz-curls": {
+    "kurz": "SZ-Curls",
+    "bwKurz": "Band-Curls",
     "group": "Bizeps",
     "tier": 3,
     "dbEquip": "SZ-Stange",
@@ -1109,6 +1130,7 @@
     "bewegung": "curl"
   },
   "hammer-curls": {
+    "kurz": "Hammer|curls",
     "group": "Bizeps",
     "tier": 3,
     "name": "Hammercurls",
@@ -1157,6 +1179,7 @@
     "bewegung": "curl"
   },
   "gewichtete-crunches": {
+    "kurz": "Crunches",
     "group": "Bauch",
     "tier": 4,
     "dbEquip": "Scheibe",
@@ -1208,6 +1231,7 @@
     "equip": "plate"
   },
   "einbeiniges-stehendes-wadenheben": {
+    "kurz": "Waden stehend",
     "group": "Waden",
     "tier": 4,
     "dbEquip": "Kurzhantel",
@@ -1265,6 +1289,8 @@
     "equip": "onehand"
   },
   "wadenheben-gebeugtes-knie": {
+    "kurz": "Waden sitzend",
+    "bwKurz": "Waden gebeugt",
     "zuhause": "sitz",
     "group": "Waden (Soleus)",
     "tier": 4,
@@ -1358,6 +1384,7 @@
     "name": "Sitzendes Wadenheben"
   },
   "sitzendes-schulterdruecken": {
+    "kurz": "Schulter|drücken",
     "group": "Schulter",
     "tier": 1,
     "name": "Sitzendes Schulterdrücken",
@@ -1417,6 +1444,7 @@
     "bewegung": "ueberkopfdruecken"
   },
   "rumaenisches-kreuzheben": {
+    "kurz": "Kreuz|heben",
     "group": "Beine",
     "tier": 1,
     "name": "Rumänisches Kreuzheben",
@@ -1508,6 +1536,7 @@
     "zuhause": "last"
   },
   "split-squat": {
+    "kurz": "Split Squat",
     "group": "Beine",
     "tier": 1,
     "name": "Split Squat",
@@ -1577,6 +1606,7 @@
     "zuhause": "last"
   },
   "haengendes-knieheben": {
+    "kurz": "Knie|heben",
     "group": "Bauch",
     "tier": 3,
     "name": "Hängendes Knieheben",
@@ -1642,6 +1672,7 @@
     "anfaenger": "liegendes-knieheben"
   },
   "band-pull-apart": {
+    "kurz": "Pull-Apart",
     "group": "Schulter",
     "tier": 3,
     "name": "Band-Pull-Apart",
@@ -1687,6 +1718,7 @@
     "bewegung": "reverse-fly"
   },
   "inverted-row": {
+    "kurz": "Inverted Row",
     "group": "Rücken",
     "tier": 1,
     "name": "Inverted Row",
@@ -1759,6 +1791,7 @@
     "bewegung": "rudern"
   },
   "einbeiniges-kreuzheben": {
+    "kurz": "Kreuz|heben 1 Bein",
     "group": "Beine",
     "tier": 2,
     "name": "Einbeiniges Kreuzheben",
@@ -1825,6 +1858,7 @@
     "bewegung": "kreuzheben"
   },
   "pike-liegestuetze": {
+    "kurz": "Pike-Liege|stütze",
     "group": "Schulter",
     "tier": 2,
     "name": "Pike-Liegestütze",
@@ -1901,6 +1935,8 @@
     "bewegung": "ueberkopfdruecken"
   },
   "kurzhantel-bodenpresse": {
+    "kurz": "Boden|presse",
+    "bwKurz": "Enge Liege|stütze",
     "group": "Brust",
     "tier": 1,
     "name": "Kurzhantel-Bodenpresse",
@@ -1993,6 +2029,7 @@
     }
   },
   "reverse-snow-angel": {
+    "kurz": "Snow Angel",
     "group": "Schulter (hinten)",
     "tier": 3,
     "name": "Reverse Snow Angel",
@@ -2052,6 +2089,7 @@
     "equip": null
   },
   "liegendes-knieheben": {
+    "kurz": "Knie|heben",
     "group": "Bauch",
     "tier": 3,
     "name": "Knieheben im Liegen",
@@ -2103,6 +2141,7 @@
     "nurErsatz": true
   },
   "flaschen-seitheben": {
+    "kurz": "Seit|heben",
     "group": "Schulter",
     "tier": 3,
     "name": "Seitheben mit Flaschen",
@@ -2149,6 +2188,7 @@
     "bewegung": "seitheben"
   },
   "rucksack-curls": {
+    "kurz": "Rucksack-Curls",
     "group": "Bizeps",
     "tier": 3,
     "name": "Rucksack-Curls",
@@ -2192,6 +2232,7 @@
     "bewegung": "curl"
   },
   "sitzendes-band-rudern": {
+    "kurz": "Rudern sitzend",
     "group": "Rücken",
     "tier": 1,
     "name": "Einarmiges Band-Rudern im Sitzen",
@@ -2241,6 +2282,7 @@
     "zuhause": "last"
   },
   "rucksack-rudern": {
+    "kurz": "Rucksack-Rudern",
     "group": "Rücken",
     "tier": 1,
     "name": "Rucksack-Rudern",
@@ -2291,6 +2333,7 @@
     "zuhause": "last"
   },
   "sitzendes-flaschen-seitheben": {
+    "kurz": "Seit|heben sitzend",
     "group": "Schulter",
     "tier": 3,
     "name": "Sitzendes Seitheben mit Flaschen",
@@ -2333,6 +2376,7 @@
     "bewegung": "seitheben"
   },
   "face-pull": {
+    "kurz": "Face Pull",
     "group": "Schulter",
     "tier": 3,
     "name": "Face Pull",
@@ -2381,6 +2425,7 @@
     "equip": "band"
   },
   "trizeps-strecken-stange": {
+    "kurz": "Trizeps|strecken",
     "group": "Trizeps",
     "tier": 3,
     "name": "Trizepsstrecken an der Tischkante",
@@ -2426,6 +2471,7 @@
     "nurErsatz": true
   },
   "langhantel-beckenheben": {
+    "kurz": "Becken|heben",
     "group": "Gesäß",
     "tier": 1,
     "name": "Beckenheben mit Langhantel",
@@ -2497,6 +2543,7 @@
     "bewegung": "hueftstreckung"
   },
   "beckenheben": {
+    "kurz": "Becken|heben",
     "group": "Gesäß",
     "tier": 2,
     "name": "Beckenheben",

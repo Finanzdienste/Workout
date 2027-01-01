@@ -206,6 +206,16 @@ def braucht(text, wo):
 MIT_LAST = {'dumbbells', 'onehand', 'goblet', 'barbell', 'szbar', 'hipbar', 'plate', 'backpack'}
 
 
+def kurz(m, feld='kurz'):
+    """Der kurze Name fuer die Leiste oben im Training (v307).
+
+    `kurz`, fuer die Fassung ohne Hanteln `bwKurz`, wo sie anders heisst. Ein
+    senkrechter Strich ist eine Trennstelle („Waden|heben") und wird zum
+    weichen Trennstrich - in der JSON-Datei waere der unsichtbar.
+    """
+    return (m.get(feld) or m['kurz']).replace('|', '\u00ad')
+
+
 def heben(m, modus):
     text = m.get(f'{modus}Heben')
     return {'heben': text} if text else {}
@@ -282,7 +292,7 @@ def main():
                     # Übung selbst sich ändert. Dieselbe Mechanik wie bwName.
                     'db': {'name': m.get('name') or db['name'],
                            'reps': m.get('reps') or db['reps'], 'equip': m['dbEquip'],
-                           'cue': m['dbCue'], 'rest': m['dbRest'], 'pattern': m['dbPattern'],
+                           'kurz': kurz(m), 'cue': m['dbCue'], 'rest': m['dbRest'], 'pattern': m['dbPattern'],
                            # Wie man die Last allein zu Hause hochnimmt und
                            # ablegt – nur wo es eine gibt (heben() unten).
                            **heben(m, 'db'),
@@ -299,7 +309,7 @@ def main():
                     # passte die Zuordnung damit nicht mehr.
                     'bw': {'name': m.get('bwName') or bw['name'],
                            'reps': m.get('bwReps') or bw['reps'], 'equip': m['bwEquip'],
-                           'cue': m['bwCue'], 'rest': m['bwRest'], 'pattern': m['bwPattern'],
+                           'kurz': kurz(m, 'bwKurz'), 'cue': m['bwCue'], 'rest': m['bwRest'], 'pattern': m['bwPattern'],
                            'shares': m['bwShares'], 'muscles': muscles(m['bwShares']),
                            'stufen': m.get('bwStufen', {})},
                 }
@@ -342,12 +352,12 @@ def main():
             'detail': m.get('detail', []),
             **({'schmerz': m['schmerz']} if m.get('schmerz') else {}),
             'db': {'name': m['name'], 'reps': m['reps'], 'equip': m['dbEquip'],
-                   'cue': m['dbCue'], 'rest': m['dbRest'], 'pattern': m['dbPattern'],
+                   'kurz': kurz(m), 'cue': m['dbCue'], 'rest': m['dbRest'], 'pattern': m['dbPattern'],
                    **heben(m, 'db'),
                    'shares': m['dbShares'], 'muscles': muscles(m['dbShares']),
                    'stufen': m.get('dbStufen', {})},
             'bw': {'name': m['bwName'], 'reps': m['bwReps'], 'equip': m['bwEquip'],
-                   'cue': m['bwCue'], 'rest': m['bwRest'], 'pattern': m['bwPattern'],
+                   'kurz': kurz(m, 'bwKurz'), 'cue': m['bwCue'], 'rest': m['bwRest'], 'pattern': m['bwPattern'],
                    'shares': m['bwShares'], 'muscles': muscles(m['bwShares']),
                    'stufen': m.get('bwStufen', {})},
         }
