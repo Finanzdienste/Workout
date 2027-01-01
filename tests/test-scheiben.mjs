@@ -851,10 +851,12 @@ check(notizen.hand === 'je Hand', 'andere Zusätze bleiben, wie sie sind');
   check(ohne.liste === '' && ohne.fokus.stapel === '', 'ohne Hanteln keine Scheibe und keine Zeile');
 }
 
-// --- 10. Reverse Fly: je Hand eine Scheibe (v308) -------------------------
+// --- 10. Reverse Fly und Seitheben: je Hand eine Scheibe (v308, v309) -----
 //
 //     „Hier hab ich immer nur eine hantelscheibe in der Hand. Ist das schlimm?
 //      Dann könnte ich ja theoretisch auch 1,25 kg machen" (Tobi, 1.1.2027)
+//
+//     „Seitheben mach ich auch mit Scheiben, stell das auch ein" (v309)
 //
 // Das − sprang von 2,5 auf 0: Als Hantelpaar sind 2,5 kg schon das Kleinste.
 {
@@ -872,9 +874,12 @@ check(notizen.hand === 'je Hand', 'andere Zusätze bleiben, wie sie sind');
       for (let k = 0; k < mal; k++) { const kg = G.naechstesGewicht(was, richtung); store.setWeight(was, kg); w.push(kg); }
       return w;
     };
-    const out = { hoch: lauf(id, 0, 1, 6), runter: lauf(id, 5, -1, 5), seitheben: lauf('sitzendes-seitheben', 0, 1, 2) };
+    const out = { hoch: lauf(id, 0, 1, 6), runter: lauf(id, 5, -1, 5), seitheben: lauf('sitzendes-seitheben', 0, 1, 6),
+      druecken: lauf('sitzendes-schulterdruecken', 0, 1, 2) };
     const zeile = (kg) => { store.setWeight(id, kg); return text(G.ruestHint(1, 'db', [{ id }], 0)); };
     out.zeilen = [1.25, 2, 2.5, 4].map(zeile);
+    store.setWeight('sitzendes-seitheben', 2);
+    out.seitZeile = text(G.ruestHint(1, 'db', [{ id: 'sitzendes-seitheben' }], 0));
     // Die Hanteln bleiben, wie sie sind: Die nächste Übung baut von der davor um.
     store.setWeight(id, 2.5);
     store.setWeight('kurzhantel-bodenpresse', 11.5);
@@ -903,7 +908,9 @@ check(notizen.hand === 'je Hand', 'andere Zusätze bleiben, wie sie sind');
   console.log('     Scheibe je Hand:', JSON.stringify(lose));
   check(JSON.stringify(lose.hoch) === '[0,1.25,2,2.5,4,5,6.5]' && JSON.stringify(lose.runter) === '[5,4,2.5,2,1.25,0]',
     `Reverse Fly: + und − gehen über 1,25, 2 und 2,5 kg (${lose.hoch.join(' → ')})`);
-  check(lose.seitheben[1] === 2.5, `am Seitheben ändert sich nichts (${lose.seitheben.join(' → ')})`);
+  check(JSON.stringify(lose.seitheben) === JSON.stringify(lose.hoch) && lose.seitZeile === '✓ Je Hand eine Scheibe zu 2 kg – keine Hantel nötig',
+    `Seitheben im Sitzen genauso (${lose.seitheben.join(' → ')}, „${lose.seitZeile}")`);
+  check(lose.druecken[1] === 2.5, `am Schulterdrücken ändert sich nichts (${lose.druecken.join(' → ')})`);
   check(lose.zeilen.slice(0, 3).every((z, k) => z === `✓ Je Hand eine Scheibe zu ${['1,25', '2', '2,5'][k]} kg – keine Hantel nötig`)
     && /^Aufbauen: Kurzhanteln auf 4 kg je Hand/.test(lose.zeilen[3]),
     `die Rüstzeile sagt, womit: „${lose.zeilen[2]}", bei 4 kg wieder die Hanteln`);

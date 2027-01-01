@@ -10378,7 +10378,7 @@ festgehaltenen Stand. In `tests/test-figur.mjs` zählen beim Sitzen auf dem Buch
 darunter darf trotzdem nichts im Boden stecken.
 
 
-### Reverse Fly: je Hand eine Scheibe statt einer Hantel (v308)
+### Reverse Fly und Seitheben: je Hand eine Scheibe statt einer Hantel (v308, v309)
 
 Tobi am 1.1., Reverse Fly mit 2,5 kg je Hand:
 
@@ -10392,7 +10392,11 @@ Kleinste, das − sprang auf 0. **Jetzt** gehen + und − über 1,25 → 2 → 2
 5 kg, und die Rüstzeile sagt *„✓ Je Hand eine Scheibe zu 2,5 kg – keine Hantel
 nötig"*.
 
-Das Katalogfeld heißt `handscheibe` und steht nur am Reverse Fly. Es gilt für
+Am selben Nachmittag dazu: *„Seitheben mach ich auch mit Scheiben, stell das auch ein"* –
+seit v309 gilt dasselbe fürs *Sitzende Seitheben* (das andere Seitheben läuft am
+Band).
+
+Das Katalogfeld heißt `handscheibe` und steht nur an diesen beiden. Es gilt für
 jede Größe bis 5 kg, von der zwei daliegen (`haeltScheibe()` in
 `js/gewichte.js`); was dazwischen und darüber liegt, kommt weiter an die Hanteln.
 `equip` bleibt `dumbbells`, die Pläne ändern sich also nicht. Weil die Hanteln

@@ -22,6 +22,8 @@ export const meinSatz = () => normSatz(store.getState().scheiben);
  *     „Hier hab ich immer nur eine hantelscheibe in der Hand. Ist das schlimm?
  *      Dann könnte ich ja theoretisch auch 1,25 kg machen" (Tobi, 1.1.2027)
  *
+ *     „Seitheben mach ich auch mit Scheiben, stell das auch ein" (v309)
+ *
  * Reverse Fly, 2,5 kg je Hand: Als Hantelpaar sind das 1,25 auf jeder Seite, und
  * darunter kommt nur noch 0 – das − sprang von 2,5 auf 0. Mit einer Scheibe in
  * der Hand gibt es 1,25 und 2 auch. Gilt für Übungen mit `handscheibe` im

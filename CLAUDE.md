@@ -244,12 +244,14 @@ Neue Module: Reihenfolge in `MODULES` von `tools/build-single.py`
   Zeit dazwischen ist eine Sendung der App (Web-App).
 
 ## Stand (1.1.2027)
-- Workout v308: **Reverse Fly: je Hand eine Scheibe statt einer Hantel.**
+- Workout v309: **Sitzendes Seitheben ebenso mit einer Scheibe je Hand.** Tobi
+  am 1.1.: „Seitheben mach ich auch mit Scheiben, stell das auch ein".
+- Davor v308: **Reverse Fly: je Hand eine Scheibe statt einer Hantel.**
   Tobi am 1.1.: „Hier hab ich immer nur eine hantelscheibe in der Hand … Dann
   könnte ich ja theoretisch auch 1,25 kg machen" – „Jo". Katalogfeld
-  `handscheibe` (nur dort), `haeltScheibe()`/`geraetJetzt()` in
-  `js/gewichte.js`; + und − über 1,25 → 2 → 2,5 → 4 → 5. README „Reverse Fly:
-  je Hand eine Scheibe", Test `test-scheiben` 10.
+  `handscheibe` (seit v309 auch am sitzenden Seitheben), `haeltScheibe()`/`geraetJetzt()` in
+  `js/gewichte.js`; + und − über 1,25 → 2 → 2,5 → 4 → 5. README „Reverse Fly
+  und Seitheben: je Hand eine Scheibe", Test `test-scheiben` 10.
 - Davor v307: **Oben im Training kurze Namen unter dem Balken, Zurück und
   Weiter fest in den Ecken der Figur.** Tobi am 1.1.: „unter diesem Balken
   ganz kurz die jeweilige Übung"; „Zurück und weiter Button soll immer auf der

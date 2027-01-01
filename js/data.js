@@ -418,6 +418,11 @@ export const EXERCISES = [
       [
         "Die Schulter zieht zum Ohr",
         "Ganz unten bleiben kann sie nicht und soll sie nicht: Hebt sich der Arm, dreht das Schulterblatt mit, und der Nacken arbeitet dabei immer etwas. Nur hochziehen soll sie sich nicht. Drei Dinge helfen. Erstens einarmig, die freie Hand auf dem Nackenmuskel der arbeitenden Seite: Aufhören, sobald er hart wird, auch wenn das erst halbhoch ist – der Teil darunter trainiert die seitliche Schulter trotzdem. Zweitens zur Seite wegschieben statt hochheben, als wolltest du die Hand zur Wand schieben. Drittens die Probe ohne Widerstand: Bleibt der Nacken bei derselben Bewegung ohne Band und ohne Hantel locker, war es zu schwer – am Band die Füße ganz zusammen oder das leichtere Band, mit Hanteln weniger Gewicht. Geht es mit dem Band gar nicht, ist es für dich das falsche Gerät: Mit leichten Hanteln lässt sich das Gewicht feiner wählen."
+      ],
+      [
+        "Eine Scheibe statt der Hantel",
+        "Bei so wenig Gewicht geht es genauso gut mit einer einzelnen Scheibe je Hand – außen greifen, Daumen innen. Es zählt nur, was die Hand hält, und du sparst dir den Umbau. So gibt es auch die kleinen Schritte dazwischen, die an zwei Hanteln nicht gehen.",
+        "db"
       ]
     ],
     "schmerz": [
@@ -436,6 +441,7 @@ export const EXERCISES = [
         ]
       }
     ],
+    "handscheibe": true,
     "db": {
       "name": "Sitzendes Seitheben",
       "reps": "12–20",
